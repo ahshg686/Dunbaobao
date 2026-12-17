@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>墩宝宝学习屋 · 开放版</title>
+<link rel="stylesheet" href="style.css">
+<header><strong>✳　墩宝宝学习屋</strong><a href="https://dunbaobao.com/?tool=center">我的学习中心 ↗</a></header>
+<main>
+<section>
+<div><small>物理 · 离线小实验</small>
+<h1>让跷跷板平衡</h1>
+<p>左边用 6 牛的力，力臂为 2 米。右边用 4 牛的力，力臂应有多长？</p>
+<label>右侧力臂　<output id="length"></output><input type="range" min="1" max="5" step=".5" value="1.5" aria-label="右侧力臂（米）"></label>
+</div>
+<div>
+<svg viewBox="0 0 360 140" role="img" aria-label="杠杆倾斜方向示意图">
+<path d="M160 123L180 74 200 123Z" fill="#187559"/>
+<path d="M24 124H336" stroke="#85bda3" stroke-width="2"/>
+<g id="beam">
+<rect x="16" y="69" width="328" height="10" rx="5" fill="#174c42"/>
+<circle cx="180" cy="74" r="4" fill="white"/>
+<rect x="102" y="32" width="36" height="37" rx="6" fill="#fcba59"/>
+<text x="120" y="56">6 N</text>
+<g id="weight"><rect x="-18" y="40" width="36" height="29" rx="6" fill="#99cef5"/>
+<text y="60">4 N</text></g></g></svg>
+<output id="result" aria-live="polite"></output>
+</div></section>
+<div class="row"><h2>学习工具 <small id="count"></small></h2>
+<input type="search" placeholder="搜索单词、光学、诗词…" aria-label="搜索工具"></div>
+<nav aria-label="按学科筛选"></nav>
+<div id="grid"></div>
+<footer>工具链接需联网访问　·　<a href="https://github.com/ahshg686/Dunbaobao">在 GitHub 参与建设 ↗</a></footer>
+</main>
+<script src="catalog.js"></script>
+<script src="app.js"></script>
+</html>

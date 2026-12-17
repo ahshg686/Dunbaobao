@@ -1,0 +1,39 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+function createElement() {
+  return {
+    value: '', children: [],
+    setAttribute(key, value) { this[key] = value; },
+    append(...items) { this.children.push(...items); },
+    replaceChildren() { this.children = []; },
+    get childElementCount() { return this.children.length; }
+  };
+}
+const nodes = {};
+const querySelector = key => nodes[key] ??= createElement();
+const read = path => fs.readFileSync(path, 'utf8');
+const rows = vm.runInNewContext(read('catalog.js') + '\n' + read('app.js') + '\ntools',
+  {document: {createElement, querySelector}});
+assert.equal(new Set(rows.map(row => row.url)).size, rows.length);
+for (const row of rows) {
+  const url = new URL(row.url);
+  assert.equal(url.protocol, 'https:');
+  assert(!url.username && !url.password);
+  assert(row.subject && row.title && row.description);
+}
+const grid = nodes['#grid'];
+assert.equal(grid.childElementCount, rows.length);
+nodes.nav.children.find(button => button.textContent === '英语').onclick();
+assert.equal(grid.childElementCount, rows.filter(row => row.subject === '英语').length);
+const search = nodes['input[type=search]'];
+search.value = '单词打卡';
+search.oninput();
+assert.equal(grid.childElementCount, 1);
+const arm = nodes['input[type=range]'];
+for (const [value, expected] of [[1,'左侧下沉'], [3,'平衡了'], [5,'右侧下沉']]) {
+  arm.value = value;
+  arm.oninput();
+  assert(nodes['#result'].textContent.includes(expected));
+}
+console.log(rows.length, 'links, filters and balance checks passed');
