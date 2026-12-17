@@ -51,3 +51,31 @@ for (const [h, sign, low, high] of [[0,1,0,4], [3,1,1,25], [1,-1,-9,0], [-3,-1,-
   assert(nodes['#extrema'].textContent.includes('最大值 ' + high + '（'));
 }
 console.log(rows.length, 'links, filters and balance checks passed');
+
+let unitCount = 0;
+let topicCount = 0;
+for (const grade of nodes['#grades'].children) {
+  grade.onclick();
+  for (const term of nodes['#terms'].children) {
+    term.onclick();
+    const key = grade.value + '-' + term.value;
+    assert.equal(new URL(nodes['#daily'].href).searchParams.get('book'),key);
+    assert.equal(nodes['#unit'].value,'');
+    for(const unit of nodes['#unit'].children.slice(1)) {
+      nodes['#unit'].value = unit.value;
+      nodes['#unit'].onchange();
+      const url = new URL(nodes['#dictionary'].href);
+      assert.equal(url.searchParams.get('book'),key);
+      assert.equal(url.searchParams.get('unit'),unit.value);
+      assert.equal(url.hash,'#words');
+      unitCount++;
+    }
+    for(const link of nodes['#topics'].children) {
+      assert.match(link.href,/^https:\/\/(learn\.)?dunbaobao\.com\//);
+      topicCount++;
+    }
+  }
+}
+assert.equal(unitCount,47);
+assert(topicCount >= 28);
+console.log(unitCount,'units and',topicCount,'topic links checked');

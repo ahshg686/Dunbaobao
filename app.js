@@ -58,6 +58,7 @@ function lesson(math) {
 find('#lever').onclick = () => lesson(false);
 find('#curve').onclick = () => lesson(true);
 level.onchange = () => {
+  find('#guide').hidden = level.value === '高中';
   lesson(level.value === '高中');
   render();
 };
@@ -83,3 +84,69 @@ find('#shift').oninput = find('#sign').onchange = plot;
 plot();
 search.oninput = render;
 render();
+
+const grades = {'7':'七年级','8':'八年级','9':'九年级'};
+const terms = {'1':'上册','2':'下册'};
+const learn = 'https://learn.dunbaobao.com/';
+const units = find('#unit');
+let book = '7-1';
+try {
+  const saved = localStorage.getItem('dbb.guide.book');
+  if (Object.hasOwn(guides,saved)) book = saved;
+} catch { /* Private browsing can disable storage. */ }
+
+function picker(selector, labels, index) {
+  const group = find(selector);
+  for (const [value, title] of Object.entries(labels)) {
+    const button = element('button', title);
+    button.value = value;
+    button.onclick = () => {
+      const next = book.split('-');
+      next[index] = value;
+      if (book === next.join('-')) return;
+      book = next.join('-');
+      try { localStorage.setItem('dbb.guide.book',book); } catch {}
+      showBook();
+    };
+    group.append(button);
+  }
+}
+picker('#grades',grades,0);
+picker('#terms',terms,1);
+
+function updateDictionary() {
+  find('#dictionary').href = learn + '?book=' + book +
+    (units.value ? '&unit=' + encodeURIComponent(units.value) : '') + '#words';
+}
+units.onchange = updateDictionary;
+function showBook() {
+  const title = grades[book[0]] + terms[book[2]];
+  const [count, topics] = guides[book];
+  for (const selector of ['#grades','#terms']) {
+    for (const b of find(selector).children) {
+      b.setAttribute('aria-pressed',String(b.value === book[selector === '#grades' ? 0 : 2]));
+    }
+  }
+  find('#bookTitle').textContent = title + ' · 参考词表';
+  find('#daily').href = learn + '?book=' + book;
+  units.replaceChildren();
+  const names = book === '7-1' ? ['Starter 1','Starter 2','Starter 3'] : [];
+  for (let i=1;i<=count;i++) names.push('Unit '+i);
+  for (const name of ['',...names]) {
+    const option = element('option',name || '整册');
+    option.value = name;
+    units.append(option);
+  }
+  units.value = '';
+  updateDictionary();
+  find('#topicTitle').textContent = title + ' · 章节推荐';
+  const container = find('#topics');
+  container.replaceChildren();
+  for (const [subject,topic,path] of topics) {
+    const link = element('a','');
+    link.href = path.startsWith('?tool=') ? 'https://dunbaobao.com/'+path : learn+'#labs/'+path;
+    link.append(element('small',subject+'　↗'),element('b',topic));
+    container.append(link);
+  }
+}
+showBook();

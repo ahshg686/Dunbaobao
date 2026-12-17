@@ -238,3 +238,47 @@ const tools = [
     "stage": "初中"
   }
 ];
+
+// Unit ranges come from the existing reference banks. Topics are recommendations.
+const guides = {
+  '7-1': [7, [
+    ['数学','有理数 · 数轴','math/number-line-integers'],
+    ['数学','方程 · 等式的性质','math/equality-explorer-basics'],
+    ['生物','细胞 · 物质运输','bio/membrane-transport'],
+    ['地理','地球 · 太阳系','space/my-solar-system']
+  ]],
+  '7-2': [8, [
+    ['数学','数据分析 · 平均数','math/mean-share-and-balance'],
+    ['生物','人体循环 · 心率','bio/pulse'],
+    ['生物','神经调节 · 神经元','bio/neuron'],
+    ['地理','气候 · 温室效应','space/greenhouse-effect']
+  ]],
+  '8-1': [8, [
+    ['物理','声现象 · 声音的传播','sound/sound-waves'],
+    ['物理','光现象 · 光的折射','light/bending-light'],
+    ['物理','透镜 · 凸透镜成像','light/geometric-optics'],
+    ['物理','质量与密度 · 密度','science/density'],
+    ['数学','三角形 · 几何探究','?tool=geometry']
+  ]],
+  '8-2': [8, [
+    ['数学','一次函数 · 图像','math/graphing-lines'],
+    ['数学','四边形 · 形状与性质','math/quadrilateral'],
+    ['物理','压强 · 液体压强','motion/under-pressure'],
+    ['物理','浮力 · 浮沉条件','science/buoyancy-basics'],
+    ['物理','简单机械 · 杠杆','motion/balancing-act']
+  ]],
+  '9-1': [8, [
+    ['数学','二次函数 · 抛物线','math/graphing-quadratics'],
+    ['物理','电路 · 串联与并联','power/circuit-construction-kit-dc'],
+    ['物理','电流与电阻 · 欧姆定律','power/ohms-law'],
+    ['化学','物质构成 · 原子结构','chem/build-an-atom'],
+    ['化学','分子与原子 · 分子模型','chem/build-a-molecule']
+  ]],
+  '9-2': [5, [
+    ['数学','相似 · 比例关系','math/ratio-and-proportion'],
+    ['物理','电与磁 · 磁场','power/magnet-and-compass'],
+    ['物理','能源 · 能量转化','science/energy-forms-and-changes'],
+    ['化学','溶液 · 浓度','chem/concentration'],
+    ['化学','酸碱盐 · 酸碱度','chem/ph-scale-basics']
+  ]]
+};
