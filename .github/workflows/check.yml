@@ -15,3 +15,31 @@ jobs:
           persist-credentials: false
       - run: node check.cjs
       - run: node practice.test.cjs
+      - run: node release.cjs > /dev/null
+  publish:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'ahshg686/Dunbaobao' && github.actor == 'ahshg686'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: publish-main
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish the checked browser files
+        run: |
+          set -eu
+          git fetch origin main
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          node release.cjs > "$RUNNER_TEMP/bundle.json"
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          parent=()
+          if git ls-remote --exit-code origin refs/heads/site-release; then
+            git fetch origin site-release
+            parent=(-p "$(git rev-parse FETCH_HEAD)")
+          fi
+          blob=$(git hash-object -w "$RUNNER_TEMP/bundle.json")
+          tree=$(printf '100644 blob %s\tbundle.json\n' "$blob" | git mktree)
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m "Site $GITHUB_SHA")
+          git push origin "$commit:refs/heads/site-release"
