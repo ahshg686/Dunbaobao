@@ -2,15 +2,32 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>墩宝宝学习屋 · 开放版</title>
+<title>墩宝宝学习屋 · 初高中开源学习工具</title>
 <link rel="stylesheet" href="style.css">
 <header><strong>✳　墩宝宝学习屋</strong><a href="https://dunbaobao.com/?tool=center">我的学习中心 ↗</a></header>
 <main>
-<section>
+<div class="row"><h2>初高中开源学习工具</h2>
+<label>适用学段 <select id="stage"><option>全部学段</option><option>初中</option><option>高中</option></select></label></div>
+<div id="lessons"><button id="lever" aria-pressed="true">初中物理 · 杠杆</button>
+<button id="curve" aria-pressed="false">高中数学 · 函数最值</button></div>
+<section id="quadratic" hidden>
+<div><small>数学 · 离线小实验</small><h1>区间上的最值</h1>
+<p>在 [−2, 2] 上，顶点移出区间后，最小值还在顶点吗？</p>
+<label>开口 <select id="sign"><option value="1">向上</option><option value="-1">向下</option></select></label>
+<label>顶点横坐标 <output id="hValue"></output><input id="shift" type="range" min="-3" max="3" step="0.5" value="1"></label>
+<output id="formula"></output></div>
+<div><svg viewBox="0 0 320 210" role="img" aria-label="橙色曲线表示闭区间上的函数，圆点表示最值的位置">
+<path stroke="#71a290" d="M10 105H310M160 5V205M90 8V202M230 8V202" stroke-dasharray="4 4"/>
+<path id="full" fill="none" stroke="#76ac99" stroke-width="2"/>
+<path id="part" fill="none" stroke="#b94a04" stroke-width="4"/>
+<path id="dots" stroke="#193e35" stroke-linecap="round" stroke-width="9"/>
+<text x="90" y="124">−2</text><text x="230" y="124">2</text><text x="307" y="120">x</text></svg>
+<output id="extrema" aria-live="polite"></output></div></section>
+<section id="balance">
 <div><small>物理 · 离线小实验</small>
 <h1>让跷跷板平衡</h1>
 <p>左边用 6 牛的力，力臂为 2 米。右边用 4 牛的力，力臂应有多长？</p>
-<label>右侧力臂　<output id="length"></output><input type="range" min="1" max="5" step=".5" value="1.5" aria-label="右侧力臂（米）"></label>
+<label>右侧力臂　<output id="length"></output><input id="arm" type="range" min="1" max="5" step=".5" value="1.5" aria-label="右侧力臂（米）"></label>
 </div>
 <div>
 <svg viewBox="0 0 360 140" role="img" aria-label="杠杆倾斜方向示意图">

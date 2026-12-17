@@ -30,10 +30,21 @@ const search = nodes['input[type=search]'];
 search.value = '单词打卡';
 search.oninput();
 assert.equal(grid.childElementCount, 1);
-const arm = nodes['input[type=range]'];
+const arm = nodes['#arm'];
 for (const [value, expected] of [[1,'左侧下沉'], [3,'平衡了'], [5,'右侧下沉']]) {
   arm.value = value;
   arm.oninput();
   assert(nodes['#result'].textContent.includes(expected));
+}
+nodes['#stage'].value = '高中';
+nodes['#stage'].onchange();
+assert.equal(grid.childElementCount, 0);
+assert.equal(nodes['#quadratic'].hidden, false);
+for (const [h, sign, low, high] of [[0,1,0,4], [3,1,1,25], [1,-1,-9,0], [-3,-1,-25,-1]]) {
+  nodes['#shift'].value = h;
+  nodes['#sign'].value = sign;
+  nodes['#shift'].oninput();
+  assert(nodes['#extrema'].textContent.includes('最小值 ' + low + '（'));
+  assert(nodes['#extrema'].textContent.includes('最大值 ' + high + '（'));
 }
 console.log(rows.length, 'links, filters and balance checks passed');

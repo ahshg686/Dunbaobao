@@ -23,3 +23,5 @@ button[aria-pressed=true],button:hover{background:#175946;color:white}
 #grid p,footer{font-size:14px;color:#50695f;margin:0}
 footer{padding:16px 0 40px}
 @media(max-width:720px){section{grid-template-columns:1fr;gap:0;padding:22px}header{font-size:13px}strong{font-size:17px}nav{gap:6px}button{padding:6px 12px}input[type=search]{width:100%}}
+
+[hidden]{display:none}select{font:inherit;color:inherit;background:white;padding:6px;border:1px solid #86b39f;border-radius:10px}#lessons{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}#quadratic label{display:block;margin:10px 0}#extrema{display:block;text-align:center;font-weight:bold}
