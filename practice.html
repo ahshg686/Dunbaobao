@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自主练习 · 墩宝宝学习屋</title>
+<link rel="stylesheet" href="style.css">
+<header><a href="index.html">← 墩宝宝学习屋</a><strong>自主练习</strong></header>
+<main class="practice">
+<div class="row"><a href="#english">英语打卡</a><a href="#fractions">分数练习</a></div>
+<p id="warning" role="alert"></p>
+<article id="english">
+<div class="row"><h2>英语打卡</h2><select aria-label="示例词组" id="grade"><option>初中</option><option>高中</option></select></div>
+<p>原创示例词 · 每组 24 词，非教材词表。每天最多 10 词，优先复习到期生词。</p>
+<div class="pad">
+<small id="stats"></small>
+<h1 id="word" lang="en"></h1>
+<p id="meaning"></p>
+<div id="actions"><button id="say">听发音</button> <button id="show">看释义</button>
+<div class="row"><button id="miss">不认识</button><button class="primary" id="know">认识</button></div></div>
+</div>
+<details><summary id="notebook"></summary><ul id="list"></ul></details>
+<p>答错后从次日开始复习。按时答对后，下一次间隔依次为 2、4、7、15 天。连续通过五次到期复习后移出生词本。</p>
+</article>
+<article id="fractions" hidden>
+<div class="row"><h2>分数练习</h2><select id="operation" aria-label="运算"><option>＋</option><option>−</option><option>×</option><option>÷</option></select></div>
+<div class="pad">
+<small id="score"></small><h1 id="problem"></h1>
+<form><label>答案（整数或分数，如 3/4）<input id="answer" maxlength="16" required autocomplete="off"></label>
+<button class="primary" id="submit">核对答案</button></form>
+<p id="steps" aria-live="polite"></p><button id="next" hidden>下一题</button></div>
+</article>
+<footer>进度只保存在当前浏览器。清除网站数据会移除进度。<br>原有记录请前往 <a href="https://learn.dunbaobao.com/">官网英语打卡 ↗</a> 或 <a href="https://dunbaobao.com/?tool=fractions">官网分数练习 ↗</a></footer>
+</main>
+<script src="practice.js"></script>
+</html>
