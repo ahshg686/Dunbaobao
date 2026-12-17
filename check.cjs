@@ -23,6 +23,9 @@ for (const row of rows) {
   assert(row.subject && row.title && row.description);
 }
 const grid = nodes['#grid'];
+assert.equal(nodes['#stage'].value, '初中');
+assert(read('index.html').includes('<option selected>初中</option>'));
+assert(!read('index.html').includes('初高中开源学习工具'));
 assert.equal(grid.childElementCount, rows.length);
 nodes.nav.children.find(button => button.textContent === '英语').onclick();
 assert.equal(grid.childElementCount, rows.filter(row => row.subject === '英语').length);

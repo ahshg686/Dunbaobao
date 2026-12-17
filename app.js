@@ -36,7 +36,7 @@ function render() {
     link.href = url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    link.append(element('small', subject + ' · ' + stage + '　↗'), element('b', title), element('p', description));
+    link.append(element('small', subject + (level.value === '全部学段' ? ' · ' + stage : '') + '　↗'), element('b', title), element('p', description));
     grid.append(link);
   }
   find('#count').textContent = grid.childElementCount + ' 项';
@@ -48,7 +48,7 @@ for (const subject of new Set(['全部', ...tools.map(tool => tool.subject)])) {
   find('nav').append(button);
 }
 const level = find('#stage');
-level.value = '全部学段';
+level.value = '初中';
 function lesson(math) {
   find('#quadratic').hidden = !math;
   find('#balance').hidden = math;
