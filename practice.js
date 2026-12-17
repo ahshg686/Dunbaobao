@@ -1,21 +1,31 @@
 'use strict';
 const examples = {
-  初中: 'river 河流|garden 花园|bridge 桥|weather 天气|cloud 云|travel 旅行|picnic 野餐|healthy 健康的|library 图书馆|borrow 借入|return 归还|lesson 课|quiet 安静的|careful 仔细的|share 分享|choose 选择|future 未来|useful 有用的|habit 习惯|protect 保护|forest 森林|museum 博物馆|invite 邀请|practice 练习',
+  初中: 'river 河流|garden 花园|bridge 桥|weather 天气|cloud 云|travel 旅行|picnic 野餐|healthy 健康的|library 图书馆|borrow 借入|return 归还|lesson 课|quiet 安静的|careful 仔细的|share 分享|choose 选择|future 未来|useful 有用的|habit 习惯|protect 保护|forest 森林|museum 博物馆|invite 邀请|practice 练习|prepare 准备|journey 旅程|improve 改进',
   高中: 'hypothesis 假设|evidence 证据|observe 观察|analyze 分析|variable 变量|estimate 估计|accurate 准确的|conclude 得出结论|significant 显著的|adapt 适应|diverse 多样的|sustainable 可持续的|resource 资源|efficient 高效的|perspective 视角|challenge 挑战|potential 潜力|strategy 策略|evaluate 评价|contrast 对比|consequence 后果|independent 独立的|illustrate 举例说明|essential 必不可少的'
 };
+const dailyLimit = 15;
 const intervals = [1,2,4,7,15];
 function today(date = new Date()) {
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
 }
 function schedule(state, words, day) {
-  if (state.day === day) return;
+  if (state.day === day) {
+    // Keep completed days closed and preserve the order of unfinished cards.
+    if (state.total === 10 && state.queue.length) {
+      const extra = words.filter(w => !state.history[w] && !state.queue.includes(w))
+        .slice(0,dailyLimit-state.total);
+      state.queue.push(...extra);
+      state.total += extra.length;
+    }
+    return;
+  }
   const history = state.history;
   const reviews = words.filter(w => history[w]?.due != null && history[w].due <= day)
     .sort((a,b) => Number(history[b].hard) - Number(history[a].hard)
       || history[a].due - history[b].due || history[b].misses - history[a].misses);
   const fresh = words.filter(w => !history[w]);
-  const count = Math.min(reviews.length, Math.max(3, 10 - fresh.length));
-  state.queue = reviews.slice(0,count).concat(fresh.slice(0,10-count));
+  const count = Math.min(reviews.length, Math.max(3, dailyLimit - fresh.length));
+  state.queue = reviews.slice(0,count).concat(fresh.slice(0,dailyLimit-count));
   state.total = state.queue.length;
   state.day = day;
 }

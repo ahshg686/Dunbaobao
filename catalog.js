@@ -177,7 +177,7 @@ const tools = [
   {
     "subject": "英语",
     "title": "单词打卡",
-    "description": "每天 10 个词，按年级和册次安排复习。",
+    "description": "每天 15 个词，按年级和册次安排复习。",
     "url": "https://learn.dunbaobao.com/",
     "stage": "初中"
   },
