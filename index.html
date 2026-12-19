@@ -8,6 +8,27 @@
 <main>
 <div class="row"><h2>初中开源学习工具</h2>
 <label>适用学段 <select id="stage"><option selected>初中</option><option>全部学段</option><option>高中</option></select></label></div>
+<article id="science" aria-labelledby="curiosity">
+<div class="mhead"><b>每日科学趣题</b><select id="past" aria-label="选择今日或往期趣题"></select></div>
+<h2 id="curiosity"></h2>
+<div id="predict"></div>
+<div id="observe" hidden>
+<p id="prediction" role="status"></p>
+<div class="bench">
+<div><label id="parameter" for="control"></label><input id="control" type="range">
+<output for="control" id="measure"></output></div>
+<svg viewBox="0 0 300 130" aria-hidden="true">
+<path d="M15 6V113H288" stroke="#8cbabb" fill="none"/>
+<path id="trace" stroke="#11696c" stroke-width="3" fill="none"/>
+<circle id="marker" r="6" stroke="#fff" stroke-width="2" fill="#c55b1e"/>
+</svg></div>
+<p id="move">拖动滑杆，观察橙色圆点怎么移动，再看原理。</p>
+<div id="discover" hidden>
+<p id="insight"></p><b>换个条件试试</b><p id="apply"></p>
+<form id="attempt"><input id="guess" inputmode="numeric" aria-label="科学趣题数字答案" placeholder="填数字" required maxlength="8"><button>验证答案</button></form>
+<p id="response" role="status"></p></div></div>
+<div class="mhead"><small id="scienceStatus"></small><button id="restart" hidden>再试一次</button></div>
+</article>
 <div id="guide">
 <div class="pickers">
 <div id="grades" role="group" aria-label="选择年级"></div>

@@ -284,3 +284,120 @@ function challenge(key=book) {
   find('#again').onclick=()=>visitMission(key);
 }
 challenge();
+
+// Count local calendar dates independently of the length of a day.
+function calendarDay(date) {
+  return Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()) / 86400000;
+}
+function dailyIndex(day) {
+  const n=dailyScience.length;
+  return ((day%n)+n)%n;
+}
+const past=find('#past');
+const dayWins=new Set();
+let todayNumber;
+function dateText(day) {
+  const d=new Date(day*86400000);
+  return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日';
+}
+function dailyLabel(day) {
+  return (day===todayNumber?'今天 · ':'')+dateText(day)+(dayWins.has(day)?' ✓':'');
+}
+function dailyCard(day) {
+  const [title,choices,right,[name,unit,min,max,step],result,model,why,question,answer,solution]=dailyScience[dailyIndex(day)];
+  const text=(id,value)=>{find('#'+id).textContent=value;};
+  const slider=find('#control');
+  const input=find('#guess');
+  const status=()=>text('scienceStatus',(dayWins.has(day)?'本题已完成':'先猜后验证')+' · 近 14 天已探索 '+dayWins.size+' 题');
+  text('curiosity',title);
+  text('insight','答案是“'+choices[right]+'”。'+why);
+  text('apply',question);
+  text('response','');
+  input.value='';
+  find('#observe').hidden=true;
+  find('#restart').hidden=true;
+  find('#discover').hidden=true;
+  find('#move').hidden=false;
+  find('#attempt').hidden=false;
+  const guessBox=find('#predict');
+  guessBox.replaceChildren();
+  const peak=Math.max(model(min),model(max));
+  const points=[];
+  for(let v=min;v<=max;v+=step){
+    points.push([15+270*(v-min)/(max-min),113-100*model(v)/peak]);
+  }
+  find('#trace').setAttribute('d','M'+points.map(pair=>pair.join(' ')).join(' L'));
+  slider.min=min;
+  slider.max=max;
+  slider.step=step;
+  slider.value=min;
+  function measure(){
+    const v=Number(slider.value);
+    const [x,y]=points[(v-min)/step];
+    find('#marker').setAttribute('cx',x);
+    find('#marker').setAttribute('cy',y);
+    text('parameter',name+'　'+v+' '+unit);
+    const raw=model(v), rounded=Number(raw.toFixed(2));
+    text('measure',result+(raw===rounded?' = ':' ≈ ')+rounded);
+  }
+  measure();
+  slider.oninput=()=>{
+    measure();
+    find('#move').hidden=true;
+    find('#discover').hidden=false;
+  };
+  choices.forEach((choice,i)=>{
+    const button=element('button',choice);
+    button.onclick=()=>{
+      for(const b of guessBox.children)b.setAttribute('aria-pressed',String(b===button));
+      find('#observe').hidden=false;
+      text('prediction',i===right?'猜对了！现在试试改变条件。':'再观察一下，看看结果和预测有什么不同。');
+    };
+    guessBox.append(button);
+  });
+  find('#attempt').onsubmit=e=>{
+    e.preventDefault();
+    const value=input.value.trim().normalize('NFKC');
+    if(!/^\d+$/.test(value)||Number(value)!==answer){
+      text('response','再想想。'+scienceHints[dailyIndex(day)]);
+      input.select?.();
+      return;
+    }
+    dayWins.add(day);
+    let notice='';
+    try { localStorage.setItem('dbb.science.'+dailyIndex(day),String(day)); }
+    catch { notice='进度仅保留到关闭或刷新页面。'; }
+    past.children[todayNumber-day].textContent=dailyLabel(day);
+    text('response','答对了！'+solution+notice);
+    find('#attempt').hidden=true;
+    find('#restart').hidden=false;
+    status();
+  };
+  find('#restart').onclick=()=>dailyCard(day);
+  status();
+}
+function syncDaily(date=new Date()){
+  const now=calendarDay(date);
+  if(now===todayNumber)return;
+  todayNumber=now;
+  past.replaceChildren();
+  for(const old of dayWins)if(old<=now-dailyScience.length||old>now)dayWins.delete(old);
+  for(let i=0;i<dailyScience.length;i++){
+    const day=now-i;
+    try {
+      if(localStorage.getItem('dbb.science.'+dailyIndex(day))===String(day))dayWins.add(day);
+    }catch{}
+    const option=element('option',dailyLabel(day));
+    option.value=String(day);
+    past.append(option);
+  }
+  past.value=String(now);
+  dailyCard(now);
+}
+past.onchange=()=>dailyCard(Number(past.value));
+syncDaily();
+if(typeof window!=='undefined'){
+  window.addEventListener('pageshow',()=>syncDaily());
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncDaily();});
+  window.setInterval(()=>syncDaily(),30000);
+}
