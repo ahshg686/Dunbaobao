@@ -172,3 +172,11 @@ for (const [i,area] of mapRegions.entries()){
 assert.equal(ids.size,18);
 assert.match(nodes['#atlasCount'].textContent,/18 \/ 18 站 · 6 枚徽章/);
 console.log('Six regions, 18 stops, hints, links and badges OK');
+
+const weekContext={document:{createElement,querySelector},localStorage:{getItem:key=>key==='dbb.week'?JSON.stringify({20458:{a:true},20451:{a:true,b:true}}):null}};
+const report=vm.runInNewContext(read('catalog.js')+'\n'+read('app.js')+';weekReport',weekContext);
+assert.equal(report(20458,false).reduce((sum,d)=>sum+d.tasks,0),1);
+assert.equal(report(20458,true).reduce((sum,d)=>sum+d.tasks,0),2);
+assert.equal(report(20458,false).length,7);
+assert.equal(vm.runInNewContext(read('catalog.js')+';homepageQR.every(row=>/^[01]{37}$/.test(row)) && homepageQR.length===37'),true);
+console.log('Weekly activity boundaries and QR dimensions OK');

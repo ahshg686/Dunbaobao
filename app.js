@@ -257,6 +257,7 @@ function challenge(key=book) {
     }
     const first=!solved.has(key);
     solved.add(key);
+    noteActivity('挑战',key);
     showShelf(key);
     const [icon,name,skill,question,explanation]=rewards[key];
     label('medal',icon+' '+(first?'点亮徽章':'再次完成')+' · '+name);
@@ -364,6 +365,7 @@ function dailyCard(day) {
       return;
     }
     dayWins.add(day);
+    noteActivity('趣题',day);
     let notice='';
     try { localStorage.setItem('dbb.science.'+dailyIndex(day),String(day)); }
     catch { notice='进度仅保留到关闭或刷新页面。'; }
@@ -466,12 +468,15 @@ function chooseRegion(i,position){
       if(finished)return;
       btn.setAttribute('data-result',j===right?'correct':'retry');
       if(j!==right){
+        markRetry(key,true);
         feedback.textContent='再试试。'+hint;
         return;
       }
       finished=true;
       const wasDone=visited.has(key);
       visited.add(key);
+      noteActivity('地图',key);
+      markRetry(key,false);
       let warning='';
       try {localStorage.setItem('dbb.map.'+key,'done');}
       catch {warning='进度只能保留到本次页面关闭或刷新。';}
@@ -505,3 +510,147 @@ regions.forEach((region,i)=>{
 });
 chooseRegion(Math.max(0,regions.findIndex(r=>lit(r)<r.stops.length)));
 if(typeof location!=='undefined' && location.hash==='#atlas') atlas.open=true;
+
+function localData(key){
+  try{return JSON.parse(localStorage.getItem(key))||{};}catch{return {};}
+}
+function noteActivity(kind,id){
+  const now=calendarDay(new Date());
+  const days=localData('dbb.week');
+  for(const d of Object.keys(days))if(Number(d)<now-13)delete days[d];
+  (days[now]??={})[kind+'-'+id]=true;
+  try{localStorage.setItem('dbb.week',JSON.stringify(days));}catch{}
+}
+function markRetry(key,wrong){
+  try{
+    if(wrong)localStorage.setItem('dbb.retry.'+key,'1');
+    else localStorage.removeItem('dbb.retry.'+key);
+  }catch{}
+}
+function weekReport(now,previous){
+  const start=now-(new Date(now*86400000).getUTCDay()+6)%7-(previous?7:0);
+  const days=localData('dbb.week'),practice=localData('dbb.open.v1.weeks');
+  const old=localData('dunbao-learning-1').days||{};
+  return Array.from({length:7},(_,i)=>{
+    const day=start+i;
+    const date=new Date(day*86400000).toISOString().slice(0,10);
+    const rows=Object.values(old[date]||{});
+    const tasks=Object.keys(days[day]||{}).length;
+    const exercises=(practice[day]?.english||0)+(practice[day]?.math||0);
+    const answers=rows.reduce((sum,row)=>sum+(row.n||0),0);
+    const active=tasks+exercises+answers>0||rows.some(row=>row.sec>0);
+    return {day,active,tasks,answers:exercises+answers};
+  });
+}
+function renderGrowth(previous=false){
+  const now=calendarDay(new Date());
+  const week=weekReport(now,previous);
+  find('#weekTitle').textContent=(previous?'上周':'本周')+' · '+dateText(week[0].day)+' – '+dateText(week[6].day);
+  const toggle=find('#weekSwitch');
+  toggle.textContent=previous?'回本周':'看上周';
+  toggle.onclick=()=>renderGrowth(!previous);
+  const strip=find('#weekDays');
+  strip.replaceChildren();
+  week.forEach(({day,active},i)=>{
+    const item=element('span','周'+'一二三四五六日'[i]);
+    item.append(element('b',active?'✓':day>now?'·':'—'));
+    item.setAttribute('data-active',String(active));
+    strip.append(item);
+  });
+  const days=week.filter(w=>w.active).length;
+  find('#summaryText').textContent=days?'学习 '+days+' 天，完成 '+week.reduce((n,w)=>n+w.tasks,0)+' 次探索，练习作答 '+week.reduce((n,w)=>n+w.answers,0)+' 次。':previous?'上周没有可用的练习记录。':'本周还没有记录，从一个感兴趣的问题开始吧。';
+  const subjects=find('#subjectsDone'),wall=find('#trophies');
+  subjects.replaceChildren();
+  wall.replaceChildren();
+  for(const area of regions){
+    const count=lit(area);
+    subjects.append(element('span',area.icon+' '+area.name+' '+count+'/'+area.stops.length));
+    if(count===area.stops.length)wall.append(element('span',area.icon+' '+area.badge));
+  }
+  for(const key of solved)wall.append(element('span',rewards[key][0]+' '+rewards[key][1]));
+  find('#badgeTotal').textContent='徽章收藏 · '+wall.children.length+' / '+(regions.length+Object.keys(rewards).length);
+  if(!wall.children.length)wall.append(element('small','答对一题生活挑战，点亮第一枚徽章。'));
+  const links=find('#suggestions');
+  links.replaceChildren();
+  const retry=stations.filter(([key])=>localData('dbb.retry.'+key)===1);
+  const items=retry.length?retry.slice(0,3):stations.filter(([key])=>!visited.has(key)).slice(0,2);
+  for(const stop of items){
+    const go=element('button',(retry.length?'重试':'探索')+' · '+stop[1]);
+    go.onclick=()=>{
+      find('#growth').close();
+      atlas.open=true;
+      const i=regions.findIndex(r=>r.stops.includes(stop));
+      chooseRegion(i,regions[i].stops.indexOf(stop));
+      find('#mapQuestion').focus();
+    };
+    links.append(go);
+  }
+  if(!items.length)links.append(element('span','地图已经全部点亮，试试今天的科学趣题吧。'));
+  const words=Object.entries(localData('dbb.open.v1.初中').history||{});
+  const mastered=words.filter(([,h])=>h.passes>=5&&!h.hard);
+  const due=words.filter(([,h])=>h.hard&&h.due<=now);
+  find('#englishData').textContent='初中英语示例词 · 已学 '+words.length+'，通过五次复习 '+mastered.length+'，到期生词 '+due.length+'。'+(mastered.length?'已掌握 '+mastered.map(([w])=>w).join('、'):'');
+  if(due.length){
+    const link=element('a','复习示例词 →');
+    link.href=location.protocol==='file:'?'practice.html#english':'/open/practice.html#english';
+    links.append(link);
+  }
+}
+function drawPoster(){
+  const canvas=find('#poster');
+  const c=canvas.getContext('2d');
+  c.fillStyle='#f4f8eb';
+  c.fillRect(0,0,1080,1440);
+  c.fillStyle='#124c40';
+  c.fillRect(0,0,1080,508);
+  c.textAlign='center';
+  function line(text,y,size,color,weight=600){
+    c.fillStyle=color;
+    c.font=weight+' '+size+'px "Microsoft YaHei", "PingFang SC", sans-serif';
+    c.fillText(text,540,y,972);
+  }
+  line('墩宝宝学习屋',113,54,'#bbebbc');
+  line('冰山为什么只露一角？',274,84,'#fff');
+  line('先猜一猜，再动手验证。',376,52,'#ffdf95');
+  line('初中七至九年级  ·  免费使用  ·  无需注册',598,42,'#124c40');
+  line('六学科探索地图   /   每日科学趣题   /   英语打卡',677,36,'#326855',500);
+  c.fillStyle='white';
+  c.fillRect(318,742,444,444);
+  c.fillStyle='#102d29';
+  homepageQR.forEach((row,y)=>[...row].forEach((cell,x)=>{
+    if(cell==='1')c.fillRect(318+12*x,742+12*y,12,12);
+  }));
+  line('扫码开始探索',1270,50,'#124c40');
+  line('dunbaobao.com',1356,46,'#326855');
+}
+function openShare(){
+  const url='https://dunbaobao.com/';
+  const notice=find('#shareNote');
+  notice.textContent='也可以复制网址，粘贴到微信。';
+  drawPoster();
+  find('#share').showModal();
+  find('#copyURL').onclick=async()=>{
+    try{await navigator.clipboard.writeText(url);notice.textContent='链接已复制，可以粘贴到微信。';}
+    catch{find('#publicURL').select();notice.textContent='请长按或按 Ctrl+C 复制选中的网址。';}
+  };
+  find('#savePoster').onclick=()=>{
+    const a=element('a','');
+    a.href=find('#poster').toDataURL('image/png');
+    a.download='墩宝宝学习屋.png';
+    a.click();
+  };
+  const system=find('#systemShare');
+  system.hidden=!navigator.share;
+  system.onclick=async()=>{
+    try{await navigator.share({title:'墩宝宝学习屋',text:'免费的初中互动学习工具，一起试试每日科学趣题。',url});}
+    catch(e){if(e.name!=='AbortError')notice.textContent='请改用复制链接或保存海报。';}
+  };
+}
+find('#growthOpen').onclick=()=>{renderGrowth();find('#growth').showModal();};
+find('#closeGrowth').onclick=()=>find('#growth').close();
+find('#shareOpen').onclick=openShare;
+find('#closeShare').onclick=()=>find('#share').close();
+if(typeof location!=='undefined'){
+  if(location.hash==='#share')openShare();
+  if(location.hash==='#growth')find('#growthOpen').click();
+}

@@ -2,10 +2,32 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="免费初中学习工具，每天一个科学问题，动手做实验，探索六学科知识地图，按年级背单词。">
 <title>墩宝宝学习屋 · 初中开源学习工具</title>
 <link rel="stylesheet" href="style.css">
 <header><strong>✳　墩宝宝学习屋</strong><a href="https://dunbaobao.com/?tool=center">我的学习中心 ↗</a></header>
 <main>
+<div id="shortcuts"><button id="growthOpen">我的成长</button><button id="shareOpen">免费分享给同学 ↗</button></div>
+<dialog id="share" aria-labelledby="shareTitle">
+<div class="mhead"><h2 id="shareTitle">分享墩宝宝学习屋</h2><button id="closeShare">关闭</button></div>
+<p>扫码免费打开，无需注册。只分享公开首页，不含学习记录。</p>
+<canvas width="1080" height="1440" id="poster" aria-label="墩宝宝学习屋免费分享海报，扫描二维码打开官网"></canvas>
+<input id="publicURL" aria-label="官网链接" readonly value="https://dunbaobao.com/">
+<div class="actions"><button id="copyURL">复制链接</button><button id="savePoster">保存海报</button><button id="systemShare" hidden>系统分享</button></div>
+<p id="shareNote" role="status"></p>
+</dialog>
+<dialog id="growth" aria-labelledby="growthTitle">
+<div class="mhead"><h2 id="growthTitle">我的学习成长</h2><button id="closeGrowth">关闭</button></div>
+<div class="mhead"><h3 id="weekTitle">本周足迹</h3><button id="weekSwitch">看上周</button></div>
+<div id="weekDays"></div><p id="summaryText" role="status"></p>
+<small>周一至周日，按实际练习日期记录。仅统计本浏览器的探索、示例练习和本站工具。旧进度缺少日期时只计入累计。</small>
+<h3>六学科探索</h3><div id="subjectsDone"></div>
+<h3 id="badgeTotal"></h3><div id="trophies"></div>
+<h3>接下来练什么</h3><div id="suggestions"></div>
+<p id="englishData"></p>
+<small>教材英语进度单独保存在学习屋，可打开生词本查看「已掌握」。</small>
+<div class="actions"><a href="https://learn.dunbaobao.com/#wrong">教材生词本 ↗</a><a href="https://dunbaobao.com/?tool=center#mistakes">工具错题本 ↗</a></div>
+</dialog>
 <div class="row"><h2>初中开源学习工具</h2>
 <label>适用学段 <select id="stage"><option selected>初中</option><option>全部学段</option><option>高中</option></select></label></div>
 <details id="atlas">

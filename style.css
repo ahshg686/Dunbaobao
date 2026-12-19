@@ -145,3 +145,24 @@ summary{cursor:pointer;font-weight:bold;margin:15px 0}
  #station button{padding:7px 10px;font-size:14px}
 }
 @media(max-width:360px){#regions{grid-template-columns:repeat(2,1fr)}#atlasCount{float:none;display:block}}
+
+#shortcuts,.actions,#suggestions,#trophies{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#shortcuts{justify-content:flex-end;margin-bottom:12px}
+#shareOpen,#copyURL{background:#174c42;color:white}
+dialog{border:1px solid #cedfd7;border-radius:22px;width:min(630px,94vw);max-height:92dvh;padding:clamp(14px,4vw,26px);color:#173f38;background:#fafbf6;overflow-wrap:anywhere}
+dialog::backdrop{background:#102c2bb0}
+dialog h2{font-size:22px}
+dialog h3{font-size:17px}
+dialog p,.actions{margin:14px 0}
+dialog button,#shortcuts button{min-height:44px}
+dialog a{text-decoration:underline;text-underline-offset:4px}
+#poster{width:min(100%,34vh);display:block;margin:12px auto;border:1px solid #cedfd7}
+#publicURL{width:100%;padding:10px;border:1px solid #94baa9;border-radius:10px;font:inherit}
+#weekDays,#subjectsDone{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+#weekDays span{text-align:center;font-size:13px;border-radius:8px;padding:7px 0;background:#edf0e9}
+#weekDays b{display:block}
+#weekDays [data-active=true]{background:#175946;color:white}
+#subjectsDone{grid-template-columns:repeat(2,1fr)}
+#subjectsDone span,#trophies span{font-size:14px;background:#dcf2e7;border-radius:10px;padding:8px}
+#trophies span{background:#ffebbc}
+@media(max-width:500px){dialog button,#shortcuts button{font-size:14px;padding:6px 10px}#subjectsDone span{font-size:13px;padding:6px 3px}}

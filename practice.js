@@ -82,6 +82,14 @@ if (typeof document === 'undefined') {
   }
   const grade = el('grade');
   grade.value = read('preference',{grade:'初中'}).grade;
+  function countPractice(type) {
+    const day=today();
+    const weeks=read('weeks',{});
+    for(const key of Object.keys(weeks)) if(Number(key)<day-13)delete weeks[key];
+    const row=weeks[day]??={english:0,math:0};
+    row[type]++;
+    save('weeks',weeks);
+  }
   function cards() {
     const group = grade.value;
     const bank = Object.fromEntries(examples[group].split('|').map(pair => pair.split(' ')));
@@ -110,7 +118,7 @@ if (typeof document === 'undefined') {
       speechSynthesis.speak(speech);
     };
     function mark(known) {
-      if (state.day === today()) record(state, known);
+      if (state.day === today() && state.queue.length) { record(state, known); countPractice('english'); }
       cards();
     }
     el('know').onclick = () => mark(true);
@@ -159,6 +167,7 @@ if (typeof document === 'undefined') {
       return;
     }
     progress.total++;
+    countPractice('math');
     if (correct) progress.correct++;
     progress.answer = el('answer').value;
     progress.feedback = (correct ? '答对了！' : '再看一遍计算过程：') + result.explanation;
