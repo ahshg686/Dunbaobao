@@ -15,7 +15,7 @@
 </div>
 <article id="mission" aria-labelledby="riddle">
 <div class="mhead"><b id="theme"></b><small id="stars"></small></div>
-<h2 id="riddle"></h2><p id="story"></p>
+<h2 id="riddle" tabindex="-1"></h2><p id="story"></p>
 <div id="guesses"></div>
 <div id="trial" hidden>
 <p id="reason" role="status"></p>
@@ -31,8 +31,15 @@
 <p id="direction" role="status"></p>
 <div id="transfer" hidden><b>换个条件，再试一次</b><p id="question"></p>
 <form id="solve"><input id="number" inputmode="numeric" aria-label="填写数字答案" required maxlength="8" placeholder="填数字"><button>检查答案</button></form>
-<p id="feedback" role="status"></p><button id="again" hidden>再玩一次</button></div>
-</div></article>
+<p id="feedback" role="status"></p><div id="award" hidden>
+<b id="medal"></b><p id="skill"></p>
+<details id="bonus"><summary id="wonder"></summary><p id="explain"></p></details>
+<button id="nextMission"></button> <button id="again" hidden>再玩一次</button>
+</div></div></div>
+<details id="collection"><summary id="shelfTitle">我的探索徽章</summary>
+<p>任选一题，完成实验并答对新问题即可点亮徽章。切换挑战不会改变课本。</p>
+<div id="shelf"></div></details>
+</article>
 <div class="book">
 <div><small id="bookTitle"></small><h2>英语单词打卡</h2><a id="daily" class="start">本册打卡 · 每天 15 词 →</a></div>
 <div><label for="unit">按单元查词</label><div class="unitRow"><select id="unit"></select><a id="dictionary">查看词表 ↗</a></div><small>参考词表 · 查词不计入打卡</small></div>

@@ -103,3 +103,12 @@ for(const [i,grade] of nodes['#grades'].children.entries()){
   }
 }
 assert.match(nodes['#stars'].textContent,/6 \/ 6/);
+
+assert.equal(nodes['#shelf'].children.length,6);
+assert(nodes['#shelf'].children.every(item=>item['data-earned']==='true'));
+assert.match(nodes['#shelfTitle'].textContent,/全部点亮/);
+const dailyLink=nodes['#daily'].href;
+nodes['#shelf'].children[0].onclick();
+assert.match(nodes['#theme'].textContent,/七年级上册/);
+assert.equal(nodes['#daily'].href,dailyLink);
+assert(nodes['#award'].hidden);
