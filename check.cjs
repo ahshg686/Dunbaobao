@@ -112,3 +112,38 @@ nodes['#shelf'].children[0].onclick();
 assert.match(nodes['#theme'].textContent,/七年级上册/);
 assert.equal(nodes['#daily'].href,dailyLink);
 assert(nodes['#award'].hidden);
+
+const expected=[2,1700,72,6,8,20,30,50,120,32,35,8,16,10];
+const plans=vm.runInNewContext(read('catalog.js')+';dailyScience');
+assert.equal(plans.length,14);
+const calendar=vm.runInNewContext(read('catalog.js')+'\n'+read('app.js')+';({dailyIndex,calendarDay,syncDaily})',
+ {document:{createElement,querySelector}});
+calendar.syncDaily(new Date(2026,11,31,23,59));
+const current=Number(nodes['#past'].value);
+assert.equal(nodes['#past'].children.length,14);
+const titles=new Set();
+for(let d=current;d>current-14;d--){
+  const n=calendar.dailyIndex(d);
+  nodes['#past'].value=String(d);
+  nodes['#past'].onchange();
+  titles.add(nodes['#curiosity'].textContent);
+  nodes['#predict'].children[0].onclick();
+  assert(nodes['#discover'].hidden);
+  const slider=nodes['#control'];
+  slider.value=slider.max;
+  slider.oninput();
+  assert(!nodes['#discover'].hidden);
+  assert(Number.isFinite(Number(nodes['#marker'].cy)));
+  for(const v of [9999,expected[n]]){
+    nodes['#guess'].value=String(v);
+    nodes['#attempt'].onsubmit({preventDefault(){}});
+    assert.equal(nodes['#restart'].hidden,v!==expected[n]);
+  }
+}
+assert.equal(titles.size,14);
+assert.match(nodes['#scienceStatus'].textContent,/14 题/);
+calendar.syncDaily(new Date(2027,0,1,0,1));
+assert.equal(Number(nodes['#past'].value),current+1);
+assert.match(nodes['#scienceStatus'].textContent,/13 题/);
+assert(nodes['#observe'].hidden);
+console.log('14 science questions, retries, archive and calendar rollover OK');

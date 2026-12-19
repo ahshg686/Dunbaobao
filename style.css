@@ -99,3 +99,19 @@ summary{cursor:pointer;font-weight:bold;margin:15px 0}
 #bonus summary{color:#19634e}
 @media(max-width:700px){#shelf{grid-template-columns:repeat(2,minmax(0,1fr))}#shelf button{padding:10px}#shelf small{font-size:12px}}
 @media(max-width:350px){#shelf{grid-template-columns:1fr}}
+
+#science{background:#e4f4f5;border:1px solid #b9dfe0;border-radius:22px;padding:clamp(16px,3vw,30px);margin-bottom:20px}
+#science h2{font-size:clamp(21px,3vw,30px);margin:10px 0 14px}
+#predict,#attempt{display:flex;flex-wrap:wrap;gap:10px}
+#science button,#past{min-height:44px;white-space:normal}
+#science [hidden]{display:none}
+#science p,#science small{margin:12px 0 0}
+#science .bench{margin:16px 0}
+#control{height:32px}
+#measure{font-weight:bold}
+#discover b{display:block;margin-top:18px}
+#guess{width:115px;padding:10px;border-radius:12px;border:1px solid #84a99d}
+#attempt,#restart{margin-top:12px}
+#attempt button{color:white;background:#175946}
+#response,#insight{color:#14564e}
+@media(max-width:500px){#past{font-size:14px;max-width:100%}#science button{font-size:15px}}
