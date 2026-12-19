@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="免费初中学习工具，每天一个科学问题，动手做实验，探索六学科知识地图，按年级背单词。">
+<link rel="canonical" href="https://dunbaobao.com/">
 <title>墩宝宝学习屋 · 初中开源学习工具</title>
 <link rel="stylesheet" href="style.css">
 <header><strong>✳　墩宝宝学习屋</strong><a href="https://dunbaobao.com/?tool=center">我的学习中心 ↗</a></header>
@@ -30,6 +31,12 @@
 </dialog>
 <div class="row"><h2>初中开源学习工具</h2>
 <label>适用学段 <select id="stage"><option selected>初中</option><option>全部学段</option><option>高中</option></select></label></div>
+<div id="lookup">
+<label for="lookupText">查知识点</label>
+<input type="search" id="lookupText" placeholder="试试“杠杆”“冰块”“时态”" autocomplete="off">
+<a href="https://dunbaobao.com/open/learn/">全部知识点 ↗</a>
+</div>
+<div id="matches" aria-live="polite" hidden></div>
 <details id="atlas">
 <summary>知识探索地图 <span id="atlasCount"></span></summary>
 <p>任选一片区域，答对一题点亮一站。每区三站都点亮，就能收集一枚学科徽章。</p>

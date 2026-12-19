@@ -11,6 +11,6 @@ for (const name of ['index.html','practice.html','style.css','app.js','practice.
   assert(!/-----BEGIN .*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{30}|github_pat_|AKIA[A-Z0-9]{16}/.test(body));
   files[name] = body;
 }
-const release = JSON.stringify({sha,files});
+const release = JSON.stringify({sha,files,pages:require('./pages.cjs')(files['catalog.js'])});
 assert(Buffer.byteLength(release)<500000);
 process.stdout.write(release);

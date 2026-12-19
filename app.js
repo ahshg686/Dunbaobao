@@ -523,7 +523,12 @@ regions.forEach((region,i)=>{
   tile.onclick=()=>chooseRegion(i);
   find('#regions').append(tile);
 });
-chooseRegion(Math.max(0,regions.findIndex(r=>lit(r)<r.stops.length)));
+const requestedStop=typeof location==='undefined'?null:new URLSearchParams(location.search).get('station');
+const selectedRegion=regions.findIndex(r=>r.stops.some(stop=>stop[0]===requestedStop));
+if(selectedRegion>=0){
+  chooseRegion(selectedRegion,regions[selectedRegion].stops.findIndex(stop=>stop[0]===requestedStop));
+  atlas.open=true;
+}else chooseRegion(Math.max(0,regions.findIndex(r=>lit(r)<r.stops.length)));
 if(typeof location!=='undefined' && location.hash==='#atlas') atlas.open=true;
 
 function localData(key){
@@ -695,3 +700,19 @@ if(typeof location!=='undefined'){
   if(location.hash==='#share')openShare();
   if(location.hash==='#growth')find('#growthOpen').click();
 }
+
+const lookup=find('#lookupText');
+lookup.oninput=()=>{
+  const query=lookup.value.trim().toLowerCase();
+  const panel=find('#matches');
+  panel.replaceChildren();
+  panel.hidden=!query;
+  if(!query)return;
+  const hits=lessons.filter(item=>[item.subject,item.title,item.question,item.answer,...item.choices].join(' ').toLowerCase().includes(query));
+  panel.append(element('small',hits.length?'找到 '+hits.length+' 个知识点':'没有找到，试试更短的词，或浏览全部知识点。'));
+  for(const item of hits){
+    const link=element('a',item.subject+' · '+item.title);
+    link.href='https://dunbaobao.com/open/learn/'+item.id;
+    panel.append(link);
+  }
+};
