@@ -13,6 +13,26 @@
 <div id="grades" role="group" aria-label="选择年级"></div>
 <div id="terms" role="group" aria-label="选择册次"></div>
 </div>
+<article id="mission" aria-labelledby="riddle">
+<div class="mhead"><b id="theme"></b><small id="stars"></small></div>
+<h2 id="riddle"></h2><p id="story"></p>
+<div id="guesses"></div>
+<div id="trial" hidden>
+<p id="reason" role="status"></p>
+<div class="bench">
+<div><b id="target"></b><label for="knob" id="variable"></label>
+<input id="knob" type="range"><output id="reading" for="knob"></output></div>
+<svg viewBox="0 0 300 132" aria-hidden="true">
+<path d="M16 8V114H286" stroke="#91aea6" fill="none"/>
+<path id="goalLine" stroke="#ad5709" stroke-width="2" stroke-dasharray="6 4"/>
+<path id="track" stroke="#187559" stroke-width="3" fill="none"/>
+<circle id="dot" r="6" fill="#174c42" stroke="white" stroke-width="2"/>
+</svg></div>
+<p id="direction" role="status"></p>
+<div id="transfer" hidden><b>换个条件，再试一次</b><p id="question"></p>
+<form id="solve"><input id="number" inputmode="numeric" aria-label="填写数字答案" required maxlength="8" placeholder="填数字"><button>检查答案</button></form>
+<p id="feedback" role="status"></p><button id="again" hidden>再玩一次</button></div>
+</div></article>
 <div class="book">
 <div><small id="bookTitle"></small><h2>英语单词打卡</h2><a id="daily" class="start">本册打卡 · 每天 15 词 →</a></div>
 <div><label for="unit">按单元查词</label><div class="unitRow"><select id="unit"></select><a id="dictionary">查看词表 ↗</a></div><small>参考词表 · 查词不计入打卡</small></div>
