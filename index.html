@@ -8,6 +8,23 @@
 <main>
 <div class="row"><h2>初中开源学习工具</h2>
 <label>适用学段 <select id="stage"><option selected>初中</option><option>全部学段</option><option>高中</option></select></label></div>
+<details id="atlas">
+<summary>知识探索地图 <span id="atlasCount"></span></summary>
+<p>任选一片区域，答对一题点亮一站。每区三站都点亮，就能收集一枚学科徽章。</p>
+<div id="sea">
+<svg viewBox="0 0 600 240" preserveAspectRatio="none" aria-hidden="true">
+<path fill="#badfdd" d="M0 60Q85 0 149 33T336 21T600 62V0H0ZM0 215Q176 157 345 211T600 184V240H0Z"/>
+<path d="M90 56Q183 121 300 56T510 56Q580 129 510 184T300 184T90 184Q20 117 90 56Z" stroke="#598c90" stroke-width="3" stroke-dasharray="4 8" stroke-linecap="round" fill="none"/>
+</svg>
+<div id="regions" role="group" aria-label="选择学科区域"></div></div>
+<div id="station">
+<div class="mhead"><b id="place"></b><small id="regionBadge"></small></div>
+<div id="stops" role="group" aria-label="选择知识点"></div>
+<h3 id="mapQuestion" tabindex="-1"></h3>
+<div id="mapChoices"></div>
+<p role="status" id="mapFeedback"></p>
+<div class="mhead"><a id="mapLab" target="_blank" rel="noopener noreferrer"></a><button id="mapNext" hidden>下一站</button></div>
+</div></details>
 <article id="science" aria-labelledby="curiosity">
 <div class="mhead"><b>每日科学趣题</b><select id="past" aria-label="选择今日或往期趣题"></select></div>
 <h2 id="curiosity"></h2>

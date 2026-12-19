@@ -115,3 +115,33 @@ summary{cursor:pointer;font-weight:bold;margin:15px 0}
 #attempt button{color:white;background:#175946}
 #response,#insight{color:#14564e}
 @media(max-width:500px){#past{font-size:14px;max-width:100%}#science button{font-size:15px}}
+
+#atlas{border:1px solid #b2d5cd;background:white;border-radius:20px;padding:0 20px;margin-bottom:16px;scroll-margin:10px}
+#atlas summary{font-size:18px;margin:0;padding:16px 0}
+#atlasCount{float:right;font-weight:500;font-size:14px;line-height:29px}
+#atlas p{font-size:15px}
+#sea{position:relative;background:#dbf2ef;border-radius:18px;overflow:hidden}
+#sea svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#regions{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:24px 6px;padding:16px 4px;justify-items:center}
+#regions button{display:grid;justify-items:center;align-content:center;padding:6px 3px;width:min(96%,156px);background:#fff9df;border:2px solid #e5cc87;box-shadow:0 4px #c7b27a;color:#214437;border-radius:46% 54% 50% 45% / 50% 42% 58% 50%;min-height:106px}
+#regions button[data-lit=true]{background:#d9f5c1;border-color:#7ab473;box-shadow:0 4px #649365}
+#regions button[aria-pressed=true],#regions button:hover{outline:3px solid #185949;outline-offset:2px}
+#regions span{font-size:26px}
+#regions small{font-size:12px;color:#235847}
+#station{padding:18px 0}
+#stops,#mapChoices{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+#station button{min-height:44px;white-space:normal}
+#mapQuestion{margin:12px 0;font-size:18px}
+#mapChoices [data-result=correct],#mapNext{background:#155c47;color:#fff}
+#mapChoices [data-result=retry]{background:#ffebcc;color:#7a4115}
+#mapLab{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:560px){
+ #atlas{padding:0 10px}
+ #atlas summary{font-size:16px}
+ #atlasCount{font-size:12px;line-height:26px}
+ #regions{gap:16px 4px;padding:12px 5px}
+ #regions button{font-size:14px;min-height:98px;border-radius:30px}
+ #regions small{font-size:11px}
+ #station button{padding:7px 10px;font-size:14px}
+}
+@media(max-width:360px){#regions{grid-template-columns:repeat(2,1fr)}#atlasCount{float:none;display:block}}
