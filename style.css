@@ -166,3 +166,4 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #subjectsDone span,#trophies span{font-size:14px;background:#dcf2e7;border-radius:10px;padding:8px}
 #trophies span{background:#ffebbc}
 @media(max-width:500px){dialog button,#shortcuts button{font-size:14px;padding:6px 10px}#subjectsDone span{font-size:13px;padding:6px 3px}}
+#sendQuestion{margin-top:12px}#shareScience{font-size:15px;background:#155c60;color:white}#backToday{text-decoration:underline}#science{scroll-margin:12px}

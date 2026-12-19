@@ -294,6 +294,11 @@ function dailyIndex(day) {
   const n=dailyScience.length;
   return ((day%n)+n)%n;
 }
+function linkedDay(now,id){
+  const index=scienceLinks.findIndex(item=>item.id===id);
+  return index<0?now:now-(dailyIndex(now)-index+dailyScience.length)%dailyScience.length;
+}
+let sharedId=typeof location==='undefined'?null:new URLSearchParams(location.search).get('science');
 const past=find('#past');
 const dayWins=new Set();
 let todayNumber;
@@ -311,6 +316,8 @@ function dailyCard(day) {
   const input=find('#guess');
   const status=()=>text('scienceStatus',(dayWins.has(day)?'本题已完成':'先猜后验证')+' · 近 14 天已探索 '+dayWins.size+' 题');
   text('curiosity',title);
+  find('#shareScience').onclick=()=>openShare(dailyIndex(day));
+  find('#backToday').hidden=day===todayNumber&&!sharedId;
   text('insight','答案是“'+choices[right]+'”。'+why);
   text('apply',question);
   text('response','');
@@ -393,10 +400,18 @@ function syncDaily(date=new Date()){
     option.value=String(day);
     past.append(option);
   }
-  past.value=String(now);
-  dailyCard(now);
+  const chosen=linkedDay(now,sharedId);
+  past.value=String(chosen);
+  dailyCard(chosen);
 }
-past.onchange=()=>dailyCard(Number(past.value));
+past.onchange=()=>{
+  const day=Number(past.value);
+  if(sharedId){
+    sharedId=day===todayNumber?null:scienceLinks[dailyIndex(day)].id;
+    if(location.protocol==='https:')history.replaceState(null,'',sharedId?'?science='+sharedId+'#science':'/#science');
+  }
+  dailyCard(day);
+};
 syncDaily();
 if(typeof window!=='undefined'){
   window.addEventListener('pageshow',()=>syncDaily());
@@ -596,7 +611,7 @@ function renderGrowth(previous=false){
     links.append(link);
   }
 }
-function drawPoster(){
+function drawPoster(index){
   const canvas=find('#poster');
   const c=canvas.getContext('2d');
   c.fillStyle='#f4f8eb';
@@ -609,25 +624,51 @@ function drawPoster(){
     c.font=weight+' '+size+'px "Microsoft YaHei", "PingFang SC", sans-serif';
     c.fillText(text,540,y,972);
   }
+  const card=scienceLinks[index];
+  if(card){
+    const [title,options]=dailyScience[index];
+    line('墩宝宝学习屋   /   每日科学趣题',102,44,'#bbebbc');
+    const cut=title.indexOf('，')+1;
+    const parts=cut?[title.slice(0,cut),title.slice(cut)]:[title];
+    parts.forEach((part,i)=>line(part,parts.length===1?303:238+i*101,74,'#fff'));
+    line('先选一个答案，再扫码验证',442,42,'#ffdf95');
+    options.forEach((opt,i)=>{
+      c.fillStyle='#d9ecdf';
+      c.fillRect(84+i*470,566,442,112);
+      c.fillStyle='#154e40';
+      c.font='bold 46px "Microsoft YaHei", "PingFang SC", sans-serif';
+      c.fillText((i?'B  ':'A  ')+opt,305+i*470,640,410);
+    });
+  }else{
   line('墩宝宝学习屋',113,54,'#bbebbc');
   line('冰山为什么只露一角？',274,84,'#fff');
   line('先猜一猜，再动手验证。',376,52,'#ffdf95');
   line('初中七至九年级  ·  免费使用  ·  无需注册',598,42,'#124c40');
   line('六学科探索地图   /   每日科学趣题   /   英语打卡',677,36,'#326855',500);
+  }
+  const pixels=card?card.rows:homepageQR;
+  const scale=Math.floor(444/pixels.length);
+  const side=scale*pixels.length, left=Math.floor((1080-side)/2);
   c.fillStyle='white';
-  c.fillRect(318,742,444,444);
+  c.fillRect(left,742,side,side);
   c.fillStyle='#102d29';
-  homepageQR.forEach((row,y)=>[...row].forEach((cell,x)=>{
-    if(cell==='1')c.fillRect(318+12*x,742+12*y,12,12);
+  pixels.forEach((row,y)=>[...row].forEach((cell,x)=>{
+    if(cell==='1')c.fillRect(left+scale*x,742+scale*y,scale,scale);
   }));
-  line('扫码开始探索',1270,50,'#124c40');
+  line(card?'扫码打开这道题':'扫码开始探索',1270,50,'#124c40');
   line('dunbaobao.com',1356,46,'#326855');
 }
-function openShare(){
-  const url='https://dunbaobao.com/';
+function openShare(index){
+  const card=scienceLinks[index];
+  const url=card?card.url:'https://dunbaobao.com/';
+  const title=card?dailyScience[index][0]:'墩宝宝学习屋';
+  find('#publicURL').value=url;
+  find('#shareTitle').textContent=card?'分享这道科学趣题':'分享墩宝宝学习屋';
+  find('#shareIntro').textContent=card?'扫码直达这道题，答案和学习进度不会分享。':'扫码免费打开，无需注册，不含学习记录。';
+  find('#poster').setAttribute('aria-label',title+' · 扫码打开');
   const notice=find('#shareNote');
   notice.textContent='也可以复制网址，粘贴到微信。';
-  drawPoster();
+  drawPoster(index);
   find('#share').showModal();
   find('#copyURL').onclick=async()=>{
     try{await navigator.clipboard.writeText(url);notice.textContent='链接已复制，可以粘贴到微信。';}
@@ -636,19 +677,19 @@ function openShare(){
   find('#savePoster').onclick=()=>{
     const a=element('a','');
     a.href=find('#poster').toDataURL('image/png');
-    a.download='墩宝宝学习屋.png';
+    a.download=card?'科学趣题-'+card.id+'.png':'墩宝宝学习屋.png';
     a.click();
   };
   const system=find('#systemShare');
   system.hidden=!navigator.share;
   system.onclick=async()=>{
-    try{await navigator.share({title:'墩宝宝学习屋',text:'免费的初中互动学习工具，一起试试每日科学趣题。',url});}
+    try{await navigator.share({title,text:card?title+' 你猜会怎样？':'免费的初中互动学习工具，一起试试每日科学趣题。',url});}
     catch(e){if(e.name!=='AbortError')notice.textContent='请改用复制链接或保存海报。';}
   };
 }
 find('#growthOpen').onclick=()=>{renderGrowth();find('#growth').showModal();};
 find('#closeGrowth').onclick=()=>find('#growth').close();
-find('#shareOpen').onclick=openShare;
+find('#shareOpen').onclick=()=>openShare();
 find('#closeShare').onclick=()=>find('#share').close();
 if(typeof location!=='undefined'){
   if(location.hash==='#share')openShare();
