@@ -401,3 +401,107 @@ if(typeof window!=='undefined'){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncDaily();});
   window.setInterval(()=>syncDaily(),30000);
 }
+
+const atlas=find('#atlas');
+const visited=new Set();
+const stations=regions.flatMap(r=>r.stops);
+try {
+  for(const [key] of stations) {
+    if(localStorage.getItem('dbb.map.'+key)==='done')visited.add(key);
+  }
+} catch {}
+function mapURL(path){
+  return path.includes('/') ? learn+'#labs/'+path : tools.find(item=>item.title===path).url;
+}
+function lit(region){
+  return region.stops.filter(([id])=>visited.has(id)).length;
+}
+function updateAtlas(){
+  const badges=regions.filter(r=>lit(r)===r.stops.length).length;
+  find('#atlasCount').textContent=visited.size+' / '+stations.length+' 站 · '+badges+' 枚徽章';
+  regions.forEach((region,i)=>{
+    const tile=find('#regions').children[i];
+    const count=lit(region);
+    const complete=count===region.stops.length;
+    tile.setAttribute('data-lit',String(complete));
+    tile.children[2].textContent=complete?'★ '+region.badge:count+' / '+region.stops.length+' 站';
+  });
+}
+function chooseRegion(i,position){
+  const region=regions[i];
+  const index=position ?? Math.max(0,region.stops.findIndex(([key])=>!visited.has(key)));
+  const [key,topic,path,question,choices,right,hint,why]=region.stops[index];
+  const next=find('#mapNext'), feedback=find('#mapFeedback');
+  regions.forEach((_,j)=>find('#regions').children[j].setAttribute('aria-pressed',String(i===j)));
+  find('#place').textContent=region.name+' · '+topic;
+  const buttons=find('#stops');
+  buttons.replaceChildren();
+  region.stops.forEach(([,label],j)=>{
+    const stop=element('button',label);
+    stop.setAttribute('aria-pressed',String(j===index));
+    stop.onclick=()=>chooseRegion(i,j);
+    buttons.append(stop);
+  });
+  function refresh(){
+    updateAtlas();
+    region.stops.forEach(([id,label],j)=>{
+      buttons.children[j].textContent=(visited.has(id)?'✓ ':'')+label;
+    });
+    const complete=lit(region)===region.stops.length;
+    find('#regionBadge').textContent=(complete?'★ 已点亮 · ':'目标 · ')+region.badge;
+  }
+  refresh();
+  const lab=find('#mapLab');
+  lab.href=mapURL(path);
+  lab.textContent='动手试试 · '+topic+' ↗';
+  find('#mapQuestion').textContent=question;
+  feedback.textContent=visited.has(key)?'这一站已点亮，可以再试一次。':'';
+  const answers=find('#mapChoices');
+  answers.replaceChildren();
+  next.hidden=true;
+  let finished=false;
+  choices.forEach((choice,j)=>{
+    const btn=element('button',choice);
+    btn.onclick=()=>{
+      if(finished)return;
+      btn.setAttribute('data-result',j===right?'correct':'retry');
+      if(j!==right){
+        feedback.textContent='再试试。'+hint;
+        return;
+      }
+      finished=true;
+      const wasDone=visited.has(key);
+      visited.add(key);
+      let warning='';
+      try {localStorage.setItem('dbb.map.'+key,'done');}
+      catch {warning='进度只能保留到本次页面关闭或刷新。';}
+      for(const b of answers.children)b.disabled=true;
+      refresh();
+      const earned=!wasDone&&lit(region)===region.stops.length;
+      feedback.textContent=(earned?'获得「'+region.badge+'」徽章！':wasDone?'答对了！':'点亮一站！')+why+warning;
+      const start=stations.indexOf(region.stops[index])+1;
+      const target=stations.slice(start).concat(stations.slice(0,start)).find(([id])=>!visited.has(id));
+      next.hidden=false;
+      next.textContent=target?'下一站 · '+target[1]+' →':'已集齐六枚徽章 · 回看地图';
+      next.onclick=()=>{
+        if(!target){
+          find('#regions').children[0].focus?.();
+          atlas.scrollIntoView?.({block:'start'});
+          return;
+        }
+        const area=regions.findIndex(r=>r.stops.includes(target));
+        chooseRegion(area,regions[area].stops.indexOf(target));
+        find('#mapQuestion').focus?.();
+      };
+    };
+    answers.append(btn);
+  });
+}
+regions.forEach((region,i)=>{
+  const tile=element('button','');
+  tile.append(element('span',region.icon),element('b',region.name),element('small',''));
+  tile.onclick=()=>chooseRegion(i);
+  find('#regions').append(tile);
+});
+chooseRegion(Math.max(0,regions.findIndex(r=>lit(r)<r.stops.length)));
+if(typeof location!=='undefined' && location.hash==='#atlas') atlas.open=true;

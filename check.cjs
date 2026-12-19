@@ -147,3 +147,28 @@ assert.equal(Number(nodes['#past'].value),current+1);
 assert.match(nodes['#scienceStatus'].textContent,/13 题/);
 assert(nodes['#observe'].hidden);
 console.log('14 science questions, retries, archive and calendar rollover OK');
+
+const mapRegions=vm.runInNewContext(read('catalog.js')+';regions');
+assert.equal(mapRegions.length,6);
+const ids=new Set();
+let earnedStations=0;
+for (const [i,area] of mapRegions.entries()){
+  nodes['#regions'].children[i].onclick();
+  assert.equal(area.stops.length,3);
+  for(const [j,stop] of area.stops.entries()){
+    ids.add(stop[0]);
+    nodes['#stops'].children[j].onclick();
+    assert.match(nodes['#mapLab'].href,/^https:\/\/(learn\.)?dunbaobao\.com\//);
+    assert.equal(nodes['#mapQuestion'].textContent,stop[3]);
+    nodes['#mapChoices'].children[(stop[5]+1)%3].onclick();
+    assert(nodes['#mapNext'].hidden);
+    nodes['#mapChoices'].children[stop[5]].onclick();
+    assert(!nodes['#mapNext'].hidden);
+    assert.equal(parseInt(nodes['#atlasCount'].textContent),++earnedStations);
+    nodes['#mapNext'].onclick();
+  }
+  assert.equal(nodes['#regions'].children[i]['data-lit'],'true');
+}
+assert.equal(ids.size,18);
+assert.match(nodes['#atlasCount'].textContent,/18 \/ 18 站 · 6 枚徽章/);
+console.log('Six regions, 18 stops, hints, links and badges OK');
