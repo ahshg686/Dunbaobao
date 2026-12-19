@@ -81,3 +81,21 @@ summary{cursor:pointer;font-weight:bold;margin:15px 0}
 #solve button{background:#174c42;color:white}
 @media(max-width:650px){.bench{grid-template-columns:1fr;padding:12px}#guesses{gap:6px}.bench svg{max-height:135px}}
 #mission [hidden]{display:none}
+
+#mission{scroll-margin-top:14px}
+#collection{border-top:1px solid #d8bd86;margin-top:18px}
+#collection summary{margin-bottom:0}
+#collection[open] summary,#bonus summary{margin-bottom:12px}
+#shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#shelf button{border-radius:16px;text-align:left;padding:14px;display:grid;align-content:start;gap:4px;background:#fffdf6;color:#20493c}
+#shelf button:hover,#shelf [aria-current=true]{outline:2px solid #237359}
+#shelf button[data-earned=true]{background:#dcf5e6;border-color:#7cb893}
+#shelf span:first-child{font-size:26px}
+#shelf [data-earned=false] span:first-child{filter:grayscale(1)}
+#shelf span:last-child{font-size:14px}
+#award{padding:16px;background:#fffdf6;border-radius:16px}
+#medal{font-size:19px}
+#nextMission{background:#175946;color:#fff;margin:4px 0}
+#bonus summary{color:#19634e}
+@media(max-width:700px){#shelf{grid-template-columns:repeat(2,minmax(0,1fr))}#shelf button{padding:10px}#shelf small{font-size:12px}}
+@media(max-width:350px){#shelf{grid-template-columns:1fr}}

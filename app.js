@@ -103,7 +103,7 @@ function picker(selector, labels, index) {
     button.onclick = () => {
       const next = book.split('-');
       next[index] = value;
-      if (book === next.join('-')) return;
+      if (book === next.join('-')) { if(activeMission!==book) challenge(); return; }
       book = next.join('-');
       try { localStorage.setItem('dbb.guide.book',book); } catch {}
       showBook();
@@ -158,12 +158,47 @@ try {
     if (localStorage.getItem('dbb.explore.' + key) === 'done') solved.add(key);
   }
 } catch {}
-function challenge() {
-  const m = missions[book];
+const rewards = {
+  '7-1':['🤿','深海探险家','你能用正负数表示海面上下的位置。','从水下 8 米上浮 8 米，会到水上吗？','−8 + 8 = 0，刚好到达海面。还要继续向上，位置才是正数。'],
+  '7-2':['🏀','球场分析师','你能用平均分反推出一场比赛的得分。','想让三场平均分再多 1 分，最后一场要多得几分？','前两场不变，三场总分要多 3 分，所以最后一场要多得 3 分。'],
+  '8-1':['⛰️','回声侦探','你会把声音的往返路程换算成单程距离。','向山崖走近 170 米，回声会早多久？','去和回各缩短 170 米。按每秒 340 米计算，回声会早 1 秒。'],
+  '8-2':['⚖️','平衡设计师','你能用力和力臂的乘积判断杠杆能否平衡。','为什么门把手常常装在远离门轴的一侧？','垂直门面用力时，离门轴越远，力臂越长。产生同样的力矩需要的力就越小。'],
+  '9-1':['⚡','电路侦探','你能根据电压和电阻计算电流。','电压和电阻同时变为两倍，电流怎么变？','电流不变。电压除以电阻，分子和分母都乘 2，商不变。'],
+  '9-2':['🧪','溶液研究员','你能分清糖的质量和糖水的总质量。','如果刚加的水又全部蒸发，甜度会恢复吗？','假设只失去水、糖没有损失且全部溶解，糖和糖水的质量都回到原值，糖的质量分数也会恢复。']
+};
+function visitMission(key) {
+  challenge(key);
+  find('#collection').open=false;
+  find('#riddle').focus?.({preventScroll:true});
+  find('#mission').scrollIntoView?.({block:'start'});
+}
+function showShelf(current) {
+  const shelf=find('#shelf');
+  shelf.replaceChildren();
+  find('#shelfTitle').textContent='我的探索徽章 · '+solved.size+' / 6　'+(solved.size===6?'全部点亮':'选一题');
+  for(const [key,[icon,name,skill]] of Object.entries(rewards)){
+    const earned=solved.has(key);
+    const tile=element('button','');
+    tile.setAttribute('data-earned',String(earned));
+    tile.setAttribute('aria-current',String(key===current));
+    tile.append(element('span',icon),element('b',name),
+      element('small',grades[key[0]]+terms[key[2]]+' · '+(earned?'已点亮':'去探索')),
+      element('span',earned?skill:missions[key].title));
+    tile.onclick=()=>visitMission(key);
+    shelf.append(tile);
+  }
+}
+let activeMission;
+function challenge(key=book) {
+  activeMission=key;
+  const m = missions[key];
   const label = (key,text) => { find('#'+key).textContent=text; };
-  const progress = () => label('stars',(solved.has(book)?'本题已完成 · ':'')+'已探索 '+solved.size+' / 6');
+  const progress = () => label('stars',(solved.has(key)?'本题已完成 · ':'')+'已探索 '+solved.size+' / 6');
   progress();
-  label('theme','先猜一猜 · '+m.topic);
+  showShelf(key);
+  find('#award').hidden=true;
+  find('#bonus').open=false;
+  label('theme',grades[key[0]]+terms[key[2]]+' · 先猜一猜 · '+m.topic);
   label('riddle',m.title);
   label('story',m.story);
   const trial=find('#trial'), guesses=find('#guesses'), slider=find('#knob');
@@ -220,15 +255,32 @@ function challenge() {
       find('#number').select();
       return;
     }
-    solved.add(book);
+    const first=!solved.has(key);
+    solved.add(key);
+    showShelf(key);
+    const [icon,name,skill,question,explanation]=rewards[key];
+    label('medal',icon+' '+(first?'点亮徽章':'再次完成')+' · '+name);
+    label('skill',skill);
+    label('wonder','再想想 · '+question);
+    label('explain',explanation);
+    const keys=Object.keys(rewards);
+    const start=keys.indexOf(key)+1;
+    const next=keys.slice(start).concat(keys.slice(0,start)).find(k=>!solved.has(k));
+    label('nextMission',next?'下一题 · '+rewards[next][1]+' →':'查看全部徽章');
+    find('#nextMission').onclick=()=>{
+      if(next) return visitMission(next);
+      find('#collection').open=true;
+      find('#shelfTitle').focus?.();
+    };
+    find('#award').hidden=false;
     progress();
     let note='';
-    try { localStorage.setItem('dbb.explore.'+book,'done'); }
+    try { localStorage.setItem('dbb.explore.'+key,'done'); }
     catch { note='本次完成记录仅在当前页面有效。'; }
     label('feedback','答对了！'+m.solution+note);
     find('#solve').hidden=true;
     find('#again').hidden=false;
   };
-  find('#again').onclick=challenge;
+  find('#again').onclick=()=>visitMission(key);
 }
 challenge();
