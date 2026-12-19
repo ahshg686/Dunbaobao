@@ -195,3 +195,18 @@ for(const [index,card] of linksTest.scienceLinks.entries()){
 }
 assert.equal(linksTest.linkedDay(20400,'invalid'),20400);
 console.log('14 permanent links across 31 calendar days OK');
+
+const pages=require('./pages.cjs')(read('catalog.js'));
+const sitemap=pages['/open/sitemap.xml'];
+assert.equal((sitemap.match(/<loc>/g)||[]).length,34);
+for(const [key,html] of Object.entries(pages)){
+  if(!key.startsWith('/open/learn/'))continue;
+  assert(html.includes('rel="canonical" href="https://dunbaobao.com'+key+'"'));
+  assert(sitemap.includes('<loc>https://dunbaobao.com'+key+'</loc>'));
+  assert(html.includes('<h1>'));
+  if(key!=='/open/learn/')assert(html.includes('查看答案和原因'));
+}
+nodes['#lookupText'].value='杠杆';
+nodes['#lookupText'].oninput();
+assert(nodes['#matches'].children.some(el=>el.href?.endsWith('/seesaw')));
+console.log('32 lesson pages, directory, search and sitemap OK');

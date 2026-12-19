@@ -167,3 +167,18 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #trophies span{background:#ffebbc}
 @media(max-width:500px){dialog button,#shortcuts button{font-size:14px;padding:6px 10px}#subjectsDone span{font-size:13px;padding:6px 3px}}
 #sendQuestion{margin-top:12px}#shareScience{font-size:15px;background:#155c60;color:white}#backToday{text-decoration:underline}#science{scroll-margin:12px}
+
+#lookup{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:16px 0}
+#lookup label{font-weight:700}
+#lookupText{flex:1;min-width:160px;cursor:text}
+#matches{margin-bottom:20px;padding:16px;background:#fff;border:1px solid #d4e5de;border-radius:16px;max-height:42vh;overflow:auto}
+#matches a,.directory a{display:block;padding:12px 0;border-bottom:1px solid #dbebe1}
+#matches a:hover,.directory a:hover{text-decoration:underline}
+.reading{max-width:800px;margin:0 auto 44px}
+.reading h1{font-size:clamp(26px,4vw,38px);line-height:1.4;margin:12px 0 20px}
+.reading article{padding:clamp(16px,4vw,32px);border:1px solid #d2e4d9;background:white;border-radius:22px}
+.reading details{border-top:1px solid #d2e4d9}
+.reading summary{padding:6px 0;cursor:pointer;color:#185949}
+.reading .go{display:inline-block;color:white;background:#174c42;border-radius:24px;padding:10px 18px;margin:12px 12px 16px 0}
+.reading h2{margin:22px 0 10px;font-size:21px}
+@media(max-width:580px){#lookupText{order:3;flex-basis:100%;width:100%}#lookup{justify-content:space-between}}
