@@ -180,3 +180,18 @@ assert.equal(report(20458,true).reduce((sum,d)=>sum+d.tasks,0),2);
 assert.equal(report(20458,false).length,7);
 assert.equal(vm.runInNewContext(read('catalog.js')+';homepageQR.every(row=>/^[01]{37}$/.test(row)) && homepageQR.length===37'),true);
 console.log('Weekly activity boundaries and QR dimensions OK');
+
+const linksTest=vm.runInNewContext(read('catalog.js')+'\n'+read('app.js')+';({scienceLinks,linkedDay,dailyIndex})',
+ {document:{createElement,querySelector}});
+assert.equal(new Set(linksTest.scienceLinks.map(card=>card.id)).size,14);
+for(const [index,card] of linksTest.scienceLinks.entries()){
+  assert.equal(card.url,'https://dunbaobao.com/?science='+card.id+'#science');
+  assert(card.rows.every(row=>row.length===card.rows.length));
+  for(let day=20400;day<20431;day++){
+    const selected=linksTest.linkedDay(day,card.id);
+    assert(selected<=day && selected>day-14);
+    assert.equal(linksTest.dailyIndex(selected),index);
+  }
+}
+assert.equal(linksTest.linkedDay(20400,'invalid'),20400);
+console.log('14 permanent links across 31 calendar days OK');

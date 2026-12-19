@@ -10,7 +10,7 @@
 <div id="shortcuts"><button id="growthOpen">我的成长</button><button id="shareOpen">免费分享给同学 ↗</button></div>
 <dialog id="share" aria-labelledby="shareTitle">
 <div class="mhead"><h2 id="shareTitle">分享墩宝宝学习屋</h2><button id="closeShare">关闭</button></div>
-<p>扫码免费打开，无需注册。只分享公开首页，不含学习记录。</p>
+<p id="shareIntro">扫码免费打开，无需注册，不含学习记录。</p>
 <canvas width="1080" height="1440" id="poster" aria-label="墩宝宝学习屋免费分享海报，扫描二维码打开官网"></canvas>
 <input id="publicURL" aria-label="官网链接" readonly value="https://dunbaobao.com/">
 <div class="actions"><button id="copyURL">复制链接</button><button id="savePoster">保存海报</button><button id="systemShare" hidden>系统分享</button></div>
@@ -51,6 +51,7 @@
 <div class="mhead"><b>每日科学趣题</b><select id="past" aria-label="选择今日或往期趣题"></select></div>
 <h2 id="curiosity"></h2>
 <div id="predict"></div>
+<div class="mhead" id="sendQuestion"><button id="shareScience">分享这道题 ↗</button><a href="https://dunbaobao.com/#science" id="backToday" hidden>回到今日趣题</a></div>
 <div id="observe" hidden>
 <p id="prediction" role="status"></p>
 <div class="bench">
