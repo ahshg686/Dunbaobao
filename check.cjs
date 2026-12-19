@@ -79,3 +79,27 @@ for (const grade of nodes['#grades'].children) {
 assert.equal(unitCount,47);
 assert(topicCount >= 28);
 console.log(unitCount,'units and',topicCount,'topic links checked');
+
+for(const [i,grade] of nodes['#grades'].children.entries()){
+  grade.onclick();
+  for(const [j,term] of nodes['#terms'].children.entries()){
+    term.onclick();
+    const [prediction,target,answer]=[[1,10,15],[2,24,18],[0,4,510],[2,3,4],[1,6,3],[0,150,4]][i*2+j];
+    assert(nodes['#trial'].hidden);
+    nodes['#guesses'].children[prediction].onclick();
+    assert.match(nodes['#reason'].textContent,/猜对/);
+    assert(nodes['#transfer'].hidden);
+    nodes['#knob'].value=target;
+    nodes['#knob'].oninput();
+    assert(!nodes['#transfer'].hidden);
+    for(const value of [999,answer]){
+      nodes['#number'].value=String(value);
+      nodes['#number'].select=()=>{};
+      nodes['#solve'].onsubmit({preventDefault(){}});
+      assert.equal(nodes['#again'].hidden,value!==answer);
+    }
+    nodes['#again'].onclick();
+    assert(nodes['#trial'].hidden);
+  }
+}
+assert.match(nodes['#stars'].textContent,/6 \/ 6/);

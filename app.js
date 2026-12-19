@@ -107,6 +107,7 @@ function picker(selector, labels, index) {
       book = next.join('-');
       try { localStorage.setItem('dbb.guide.book',book); } catch {}
       showBook();
+      challenge();
     };
     group.append(button);
   }
@@ -150,3 +151,84 @@ function showBook() {
   }
 }
 showBook();
+
+const solved = new Set();
+try {
+  for (const key of Object.keys(missions)) {
+    if (localStorage.getItem('dbb.explore.' + key) === 'done') solved.add(key);
+  }
+} catch {}
+function challenge() {
+  const m = missions[book];
+  const label = (key,text) => { find('#'+key).textContent=text; };
+  const progress = () => label('stars',(solved.has(book)?'本题已完成 · ':'')+'已探索 '+solved.size+' / 6');
+  progress();
+  label('theme','先猜一猜 · '+m.topic);
+  label('riddle',m.title);
+  label('story',m.story);
+  const trial=find('#trial'), guesses=find('#guesses'), slider=find('#knob');
+  trial.hidden=true;
+  guesses.replaceChildren();
+  find('#transfer').hidden=true;
+  find('#again').hidden=true;
+  find('#solve').hidden=false;
+  find('#number').value='';
+  label('feedback','');
+  const min=m.min||0;
+  slider.min=min;
+  slider.max=m.max;
+  slider.step=m.step||1;
+  slider.value=m.start;
+  const low=Math.min(m.model(min),m.model(m.max));
+  const high=Math.max(m.model(min),m.model(m.max));
+  const x=v=>16+270*(v-min)/(m.max-min);
+  const y=v=>106-94*(v-low)/(high-low);
+  const path=Array.from({length:101},(_,i)=>{
+    const v=min+(m.max-min)*i/100;
+    return (i?'L':'M')+x(v)+' '+y(m.model(v));
+  });
+  find('#track').setAttribute('d',path.join(' '));
+  find('#goalLine').setAttribute('d','M16 '+y(m.goal)+'H286');
+  label('target','拖动滑杆，让'+m.result+'达到 '+m.goal+' '+m.suffix);
+  slider.oninput=()=>{
+    const v=Number(slider.value), value=m.model(v);
+    label('variable',m.label+'　'+v+' '+m.unit);
+    label('reading',m.result+'　'+Number(value.toFixed(2))+' '+m.suffix);
+    find('#dot').setAttribute('cx',x(v));
+    find('#dot').setAttribute('cy',y(value));
+    if(value===m.goal){
+      label('direction','达成目标！现在试试下面的新问题。');
+      find('#transfer').hidden=false;
+    } else label('direction','圆点是当前结果，虚线是目标。结果还要再'+(value<m.goal?'大':'小')+'一点。');
+  };
+  m.choices.forEach((choice,i)=>{
+    const btn=element('button',choice);
+    btn.onclick=()=>{
+      for(const item of guesses.children) item.setAttribute('aria-pressed',String(item===btn));
+      label('reason',(i===m.correct?'猜对了！':'答案是“'+m.choices[m.correct]+'”。')+m.why);
+      trial.hidden=false;
+      slider.oninput();
+    };
+    guesses.append(btn);
+  });
+  label('question',m.test);
+  find('#solve').onsubmit=e=>{
+    e.preventDefault();
+    const answer=find('#number').value.trim().normalize('NFKC');
+    if(!/^\d+$/.test(answer)||Number(answer)!==m.answer){
+      label('feedback','再试试。'+m.hint);
+      find('#number').select();
+      return;
+    }
+    solved.add(book);
+    progress();
+    let note='';
+    try { localStorage.setItem('dbb.explore.'+book,'done'); }
+    catch { note='本次完成记录仅在当前页面有效。'; }
+    label('feedback','答对了！'+m.solution+note);
+    find('#solve').hidden=true;
+    find('#again').hidden=false;
+  };
+  find('#again').onclick=challenge;
+}
+challenge();

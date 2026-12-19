@@ -65,3 +65,19 @@ summary{cursor:pointer;font-weight:bold;margin:15px 0}
  #topics a{padding:10px;font-size:14px}
  .pickers h3,.pickers a{font-size:15px}
 }
+
+#mission{margin:16px 0;padding:clamp(16px,3vw,30px);border-radius:22px;background:#fff3d9;border:1px solid #f5dfaf}
+.mhead,#guesses,#solve{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.mhead{justify-content:space-between;font-size:14px}
+#mission h2{margin:10px 0 4px;font-size:clamp(21px,3vw,30px)}
+#mission button{min-height:44px}
+#trial{margin-top:16px}
+.bench{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:18px;border-radius:14px;background:white;align-items:center}
+.bench label{display:block;margin-top:14px}
+#knob{height:30px;margin:6px 0}
+#direction,#feedback{margin:10px 0;color:#195745}
+#transfer{border-top:1px solid #d8bd86;padding-top:14px}
+#number{font:inherit;border:1px solid #84a99d;border-radius:12px;padding:10px;width:110px}
+#solve button{background:#174c42;color:white}
+@media(max-width:650px){.bench{grid-template-columns:1fr;padding:12px}#guesses{gap:6px}.bench svg{max-height:135px}}
+#mission [hidden]{display:none}
