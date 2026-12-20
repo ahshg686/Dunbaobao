@@ -292,15 +292,46 @@ function calendarDay(date) {
 }
 function dailyIndex(day) {
   const n=dailyScience.length;
-  return ((day%n)+n)%n;
+  return scienceOrder[((day%n)+n)%n];
 }
 function linkedDay(now,id){
   const index=scienceLinks.findIndex(item=>item.id===id);
-  return index<0?now:now-(dailyIndex(now)-index+dailyScience.length)%dailyScience.length;
+  return index<0?now:now-((now-scienceOrder.indexOf(index))%scienceOrder.length+scienceOrder.length)%scienceOrder.length;
 }
 let sharedId=typeof location==='undefined'?null:new URLSearchParams(location.search).get('science');
 const past=find('#past');
 const dayWins=new Set();
+const subjectPicker=find('#scienceSubject'),questionPicker=find('#sciencePick');
+for(const name of ['全部分类',...new Set(scienceSubjects)]){
+  const option=element('option',name);
+  option.value=name;
+  subjectPicker.append(option);
+}
+function listQuestions(day){
+  const current=dailyIndex(day);
+  if(subjectPicker.value!==scienceSubjects[current])subjectPicker.value='全部分类';
+  questionPicker.replaceChildren();
+  dailyScience.forEach(([title],i)=>{
+    if(subjectPicker.value!=='全部分类'&&subjectPicker.value!==scienceSubjects[i])return;
+    const option=element('option',(dayWins.has(linkedDay(todayNumber,scienceLinks[i].id))?'✓ ':'')+title);
+    option.value=scienceLinks[i].id;
+    questionPicker.append(option);
+  });
+  questionPicker.value=scienceLinks[current].id;
+}
+function pickQuestion(id){
+  sharedId=id;
+  const day=linkedDay(todayNumber,id);
+  past.value=String(day);
+  if(typeof location!=='undefined'&&location.protocol==='https:')history.replaceState(null,'','?science='+id+'#science');
+  dailyCard(day);
+}
+subjectPicker.onchange=()=>{
+  const first=scienceSubjects.indexOf(subjectPicker.value);
+  if(first===-1)listQuestions(Number(past.value));
+  else pickQuestion(scienceLinks[first].id);
+};
+questionPicker.onchange=()=>pickQuestion(questionPicker.value);
 let todayNumber;
 function dateText(day) {
   const d=new Date(day*86400000);
@@ -310,11 +341,12 @@ function dailyLabel(day) {
   return (day===todayNumber?'今天 · ':'')+dateText(day)+(dayWins.has(day)?' ✓':'');
 }
 function dailyCard(day) {
+  listQuestions(day);
   const [title,choices,right,[name,unit,min,max,step],result,model,why,question,answer,solution]=dailyScience[dailyIndex(day)];
   const text=(id,value)=>{find('#'+id).textContent=value;};
   const slider=find('#control');
   const input=find('#guess');
-  const status=()=>text('scienceStatus',(dayWins.has(day)?'本题已完成':'先猜后验证')+' · 近 14 天已探索 '+dayWins.size+' 题');
+  const status=()=>text('scienceStatus',(dayWins.has(day)?'本题已完成':'先猜后验证')+' · '+scienceSubjects[dailyIndex(day)]+' · 已探索 '+dayWins.size+' / 100 题');
   text('curiosity',title);
   find('#shareScience').onclick=()=>openShare(dailyIndex(day));
   find('#backToday').hidden=day===todayNumber&&!sharedId;
@@ -372,6 +404,7 @@ function dailyCard(day) {
       return;
     }
     dayWins.add(day);
+    listQuestions(day);
     noteActivity('趣题',day);
     let notice='';
     try { localStorage.setItem('dbb.science.'+dailyIndex(day),String(day)); }
@@ -390,11 +423,14 @@ function syncDaily(date=new Date()){
   if(now===todayNumber)return;
   todayNumber=now;
   past.replaceChildren();
-  for(const old of dayWins)if(old<=now-dailyScience.length||old>now)dayWins.delete(old);
+  const completed=Array.from(dayWins,dailyIndex);
+  dayWins.clear();
+  for(const index of completed)dayWins.add(linkedDay(now,scienceLinks[index].id));
   for(let i=0;i<dailyScience.length;i++){
     const day=now-i;
     try {
-      if(localStorage.getItem('dbb.science.'+dailyIndex(day))===String(day))dayWins.add(day);
+      const stored=localStorage.getItem('dbb.science.'+dailyIndex(day));
+      if(stored!==null && /^\d+$/.test(stored) && Number(stored)<=now)dayWins.add(day);
     }catch{}
     const option=element('option',dailyLabel(day));
     option.value=String(day);
@@ -634,7 +670,8 @@ function drawPoster(index){
     const [title,options]=dailyScience[index];
     line('墩宝宝学习屋   /   每日科学趣题',102,44,'#bbebbc');
     const cut=title.indexOf('，')+1;
-    const parts=cut?[title.slice(0,cut),title.slice(cut)]:[title];
+    const split=cut|| (title.length>14 ? Math.ceil(title.length/2) : 0);
+    const parts=split?[title.slice(0,split),title.slice(split)]:[title];
     parts.forEach((part,i)=>line(part,parts.length===1?303:238+i*101,74,'#fff'));
     line('先选一个答案，再扫码验证',442,42,'#ffdf95');
     options.forEach((opt,i)=>{

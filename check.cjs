@@ -115,14 +115,26 @@ assert(nodes['#award'].hidden);
 
 const expected=[2,1700,72,6,8,20,30,50,120,32,35,8,16,10];
 const plans=vm.runInNewContext(read('catalog.js')+';dailyScience');
-assert.equal(plans.length,14);
+assert.equal(plans.length,100);
+const subjects=vm.runInNewContext(read('catalog.js')+';scienceSubjects');
+for(const [name,count] of Object.entries({'生活物理':25,'趣味数学':20,'神奇化学':15,'生命科学':15,'地理天文':15,'科技与人工智能':10})){
+  assert.equal(subjects.filter(s=>s===name).length,count);
+}
+for(const row of plans.slice(14)){
+  const [,choices,correct,[,,min,max,step],,model,,question,answer]=row;
+  const input=Number(question.match(/为 (\d+) /)[1]);
+  assert(choices[correct]&&Number.isInteger(answer)&&input>=min&&input<=max&&(input-min)%step===0);
+  assert.equal(model(input),answer);
+  for(let i=min;i<=max;i+=step)assert(Number.isFinite(model(i))&&model(i)>=0);
+  expected.push(answer);
+}
 const calendar=vm.runInNewContext(read('catalog.js')+'\n'+read('app.js')+';({dailyIndex,calendarDay,syncDaily})',
  {document:{createElement,querySelector}});
 calendar.syncDaily(new Date(2026,11,31,23,59));
 const current=Number(nodes['#past'].value);
-assert.equal(nodes['#past'].children.length,14);
+assert.equal(nodes['#past'].children.length,100);
 const titles=new Set();
-for(let d=current;d>current-14;d--){
+for(let d=current;d>current-100;d--){
   const n=calendar.dailyIndex(d);
   nodes['#past'].value=String(d);
   nodes['#past'].onchange();
@@ -140,13 +152,13 @@ for(let d=current;d>current-14;d--){
     assert.equal(nodes['#restart'].hidden,v!==expected[n]);
   }
 }
-assert.equal(titles.size,14);
-assert.match(nodes['#scienceStatus'].textContent,/14 题/);
+assert.equal(titles.size,100);
+assert.match(nodes['#scienceStatus'].textContent,/100 题/);
 calendar.syncDaily(new Date(2027,0,1,0,1));
 assert.equal(Number(nodes['#past'].value),current+1);
-assert.match(nodes['#scienceStatus'].textContent,/13 题/);
+assert.match(nodes['#scienceStatus'].textContent,/100 题/);
 assert(nodes['#observe'].hidden);
-console.log('14 science questions, retries, archive and calendar rollover OK');
+console.log('100 science questions, retries, archive and calendar rollover OK');
 
 const mapRegions=vm.runInNewContext(read('catalog.js')+';regions');
 assert.equal(mapRegions.length,6);
@@ -183,22 +195,22 @@ console.log('Weekly activity boundaries and QR dimensions OK');
 
 const linksTest=vm.runInNewContext(read('catalog.js')+'\n'+read('app.js')+';({scienceLinks,linkedDay,dailyIndex})',
  {document:{createElement,querySelector}});
-assert.equal(new Set(linksTest.scienceLinks.map(card=>card.id)).size,14);
+assert.equal(new Set(linksTest.scienceLinks.map(card=>card.id)).size,100);
 for(const [index,card] of linksTest.scienceLinks.entries()){
   assert.equal(card.url,'https://dunbaobao.com/?science='+card.id+'#science');
   assert(card.rows.every(row=>row.length===card.rows.length));
   for(let day=20400;day<20431;day++){
     const selected=linksTest.linkedDay(day,card.id);
-    assert(selected<=day && selected>day-14);
+    assert(selected<=day && selected>day-100);
     assert.equal(linksTest.dailyIndex(selected),index);
   }
 }
 assert.equal(linksTest.linkedDay(20400,'invalid'),20400);
-console.log('14 permanent links across 31 calendar days OK');
+console.log('100 permanent links across 31 calendar days OK');
 
 const pages=require('./pages.cjs')(read('catalog.js'));
 const sitemap=pages['/open/sitemap.xml'];
-assert.equal((sitemap.match(/<loc>/g)||[]).length,34);
+assert.equal((sitemap.match(/<loc>/g)||[]).length,120);
 for(const [key,html] of Object.entries(pages)){
   if(!key.startsWith('/open/learn/'))continue;
   assert(html.includes('rel="canonical" href="https://dunbaobao.com'+key+'"'));
@@ -209,4 +221,4 @@ for(const [key,html] of Object.entries(pages)){
 nodes['#lookupText'].value='杠杆';
 nodes['#lookupText'].oninput();
 assert(nodes['#matches'].children.some(el=>el.href?.endsWith('/seesaw')));
-console.log('32 lesson pages, directory, search and sitemap OK');
+console.log('118 lesson pages, directory, search and sitemap OK');
