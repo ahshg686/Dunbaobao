@@ -245,3 +245,28 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #pet a{display:block;padding:6px 0;text-decoration:underline}
 #pet:not([data-crack=yes]) #crack,#pet:not([data-stage="0"]) #shell,#pet[data-stage="0"] #chick,#pet[data-stage="1"] #scarf,#pet:not([data-stage="3"]) #crown{display:none}
 @media(max-width:520px){#pet{display:block;position:relative}#pet svg{float:right}#pet h2{font-size:20px}#pet p{font-size:14px}#pet progress{width:58%}#pet details{clear:both}}
+
+#pet{--spot:#6fc8a4;--wall:#fff8df;--roof:#51ac87}
+#pet[data-paint=sky]{--wall:#dfedff;--roof:#618fc7}
+#pet[data-paint=peach]{--wall:#ffe6ce;--roof:#e87e66}
+#pet[data-type=dino]{--fur:#83d8a0;--spot:#399766}
+#pet[data-type=dragon]{--fur:#bfadff;--spot:#9d7cda}
+#pet[data-type=cat]{--fur:#f8b05c;--spot:#eea145}
+#pet[data-type=redpanda]{--fur:#e47747;--spot:#bd5837}
+#pet[data-type=bird] #friends,#pet:not([data-type=bird]) #bird,
+#pet:not([data-type=dino]) #dino,#pet:not([data-type=dragon]) #dragon,
+#pet:not([data-type=cat]) :is(#cat,#stripes),#pet:not([data-type=redpanda]) :is(#redpanda,#mask){display:none}
+#pet:not([data-type=bird]) #scarf{transform:translateY(9px)}
+#pet #cottage{width:clamp(220px,31vw,344px);float:none}
+#pet>div{min-width:0;overflow-wrap:anywhere}
+.petChoice{display:inline-flex;align-items:center;gap:6px;margin:0 0 6px 10px}
+#nickname{width:10em;max-width:75%;font:inherit;border:1px solid #86b39f;border-radius:10px;padding:7px;color:inherit}
+#furniture{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#furniture button:disabled{background:#f4f6ed;color:#52685f}
+#pet button{min-height:44px}
+@media(max-width:650px){
+ #pet{display:block}
+ #pet #cottage{margin:auto;width:min(100%,220px)}
+ #pet progress{width:100%}
+ #decorate button{margin-top:4px}
+}
