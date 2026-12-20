@@ -37,6 +37,36 @@
 <a href="https://dunbaobao.com/open/learn/">全部知识点 ↗</a>
 </div>
 <div id="matches" aria-live="polite" hidden></div>
+<details id="camp">
+<summary>21 天科学实验挑战营 <span id="campCount"></span></summary>
+<p>每天一个虚拟实验，按自己的节奏完成。每组点亮七格获得一枚徽章，集齐三枚可下载纪念证书。</p>
+<div id="campDays"></div>
+<div id="campDesk">
+<small id="campTheme"></small><h2 id="campName" tabindex="-1"></h2>
+<p id="campStory"></p>
+<div id="campPredict"></div>
+<div id="campRun" hidden>
+<canvas id="campScene" width="800" height="250" aria-label="当前实验的简化示意图"></canvas>
+<div class="campDisplay">
+<div><b id="campAim"></b>
+<label id="campLabel" for="campInput"></label>
+<input id="campInput" type="range">
+<output id="campValue" for="campInput"></output></div>
+<canvas id="campPlot" width="680" height="340" aria-label="实验曲线，圆点表示当前读数，虚线表示目标值"></canvas>
+</div>
+<p id="campTip" role="status"></p>
+<div id="campExplain" hidden><b>你会怎样解释？</b><div id="campReasons"></div></div>
+<p id="campMessage" role="status"></p>
+<div id="campFinish" hidden><button id="campNext"></button> <button id="campAgain">再做一次</button></div>
+</div>
+</div>
+<div id="certificate" hidden><h3>完成 21 项实验 · 探索纪念证书</h3>
+<p>可以填写昵称，也可以留空。昵称仅用于本次绘制，不会保存或上传。</p>
+<label>昵称 <input id="campNickname" maxlength="12" autocomplete="off" placeholder="小小科学探索者"></label>
+<canvas id="campPaper" width="1440" height="1040" aria-label="个人科学实验挑战完成纪念证书"></canvas>
+<button id="campSave">下载证书图片</button></div>
+<small id="campStorage">进度保存在当前浏览器。实验为简化模型，读数最多保留两位小数。</small>
+</details>
 <details id="atlas">
 <summary>知识探索地图 <span id="atlasCount"></span></summary>
 <p>任选一片区域，答对一题点亮一站。每区三站都点亮，就能收集一枚学科徽章。</p>

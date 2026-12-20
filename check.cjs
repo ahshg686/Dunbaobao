@@ -222,3 +222,28 @@ nodes['#lookupText'].value='杠杆';
 nodes['#lookupText'].oninput();
 assert(nodes['#matches'].children.some(el=>el.href?.endsWith('/seesaw')));
 console.log('118 lesson pages, directory, search and sitemap OK');
+
+const labs=vm.runInNewContext(read('catalog.js')+';campLabs');
+assert.equal(new Set(labs.map(row=>row[0])).size,21);
+const settings=[12,3,1050,6,60,25,102,5,4,8,6,7,5,40,140,44,7,13,25,45,6];
+assert(nodes['#certificate'].hidden);
+for(const [index,lab] of labs.entries()){
+  const [,,,,min,max,step,,,model,target,,correct]=lab;
+  const v=settings[index];
+  assert(v>=min&&v<=max&&(v-min)%step===0);
+  assert(Math.abs(model(v)-target)<1e-7);
+  assert.equal(nodes['#campName'].textContent,lab[0]);
+  nodes['#campPredict'].children[1].onclick();
+  assert(nodes['#campExplain'].hidden);
+  nodes['#campInput'].value=v;
+  nodes['#campInput'].oninput();
+  assert(!nodes['#campExplain'].hidden);
+  nodes['#campReasons'].children[1-correct].onclick();
+  assert(nodes['#campFinish'].hidden);
+  nodes['#campReasons'].children[correct].onclick();
+  assert(!nodes['#campFinish'].hidden);
+  assert.equal(nodes['#certificate'].hidden,index!==20);
+  if(index!==20)nodes['#campNext'].onclick();
+}
+assert.equal(nodes['#campCount'].textContent,'21 / 21');
+console.log('21 camp experiments, retry and certificate gate OK');

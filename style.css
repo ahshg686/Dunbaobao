@@ -186,3 +186,29 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #scienceBrowse{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
 #scienceBrowse select{min-width:0;max-width:100%;min-height:44px}
 #sciencePick{flex:1 1 260px}
+
+#camp{border:1px solid #b0d9c4;border-radius:20px;margin-bottom:14px;background:#ebf7ee;padding:0 clamp(12px,3vw,26px);scroll-margin:12px}
+#camp summary{margin:0;padding:16px 0;font-size:18px}
+#campCount{float:right;font-size:15px}
+#campDays{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+#campDays div{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#campDays small{grid-column:1/-1}
+#camp button{min-height:44px;white-space:normal}
+#campDays button{border-radius:10px;font-size:14px;padding:3px 0}
+#campDesk,#certificate{margin:18px 0;padding:clamp(14px,2vw,25px);border-radius:16px;background:white}
+#camp h2{margin:6px 0 12px}
+#campPredict button,#campFinish button{margin:4px 4px 4px 0}
+#campReasons{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+#campPlot,#campPaper{width:100%;display:block}
+#campPaper{max-width:650px;margin:14px auto}
+#campNickname{font:inherit;max-width:90%;padding:8px;border-radius:10px;border:1px solid #689a88}
+#campSave,#campNext{background:#175946;color:white}
+.campDisplay{display:grid;grid-template-columns:1fr 1fr;align-items:center;background:#f6f7ed;padding:14px;border-radius:14px;margin:14px 0;gap:10px}
+#campLabel{display:block;margin-top:12px}
+#campInput{height:32px;margin:5px 0}
+#campValue{color:#125747;font-weight:bold}
+#campMessage{color:#175946;font-weight:600}
+#campStorage{display:block;margin-bottom:18px}
+@media(max-width:700px){.campDisplay{grid-template-columns:1fr}#camp summary{font-size:16px}#campDays button{font-size:13px}#campReasons button{width:100%}}
+@media(max-width:360px){#campCount{float:none;display:block}}
+#campScene{display:block;width:100%;max-width:610px;margin:12px auto;background:#f0f8f6;border-radius:14px}
