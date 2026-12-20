@@ -52,3 +52,22 @@ for (const [op,answer] of [['＋','10/12'],['−','-1/6'],['×','1/6'],['÷','2/
 }
 assert(matches('0',calculate(1,2,'−',2,4)));
 console.log('Both decks, schedule, mastery and all four operators passed');
+
+const {pairDeck}=require('./practice.js');
+const [science,labs]=require('node:vm').runInNewContext(
+  require('node:fs').readFileSync(__dirname+'/catalog.js','utf8')+';[dailyScience,campLabs]');
+for (let topic=0;topic<4;topic++) {
+  for (let n=0;n<50;n++) {
+    const deck=pairDeck(topic,science,labs);
+    assert.equal(new Set(deck.map(q=>q[0])).size,5);
+    for (const [question,choices,answer,why] of deck) {
+      assert(question && why && choices[answer]);
+      assert.equal(new Set(choices).size,2);
+      if (topic===3) {
+        const [c,a,b]=question.match(/\d+/g).map(Number);
+        assert.equal(Number(choices[answer]),c-a*b);
+      }
+    }
+  }
+}
+console.log('Four pair decks passed');

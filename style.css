@@ -212,3 +212,19 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 @media(max-width:700px){.campDisplay{grid-template-columns:1fr}#camp summary{font-size:16px}#campDays button{font-size:13px}#campReasons button{width:100%}}
 @media(max-width:360px){#campCount{float:none;display:block}}
 #campScene{display:block;width:100%;max-width:610px;margin:12px auto;background:#f0f8f6;border-radius:14px}
+
+.pairLink{background:#175946;color:white;border-radius:24px;padding:9px 16px;margin-right:auto}
+.playing{max-width:900px}
+#pair{text-align:center;border:1px solid #d2e4d9;background:white;border-radius:22px;padding:clamp(10px,3vw,28px)}
+#pair .row{margin:0 0 10px}
+#ask{margin:12px auto 20px;font-size:clamp(19px,3vw,26px);line-height:1.4;outline:none}
+#sides:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+#sides>div{background:#def3e7;padding:10px;border-radius:16px}
+#sides>div+div{background:#e5f1ff;color:#174775}
+#sides button{display:block;width:100%;margin:6px 0;min-height:48px;padding:8px;border-radius:12px;touch-action:manipulation}
+#pair p{margin:12px auto;max-width:660px}
+@media(max-height:500px) and (orientation:landscape){
+ #pair,#sides>div{padding:6px}
+ #ask,#pair .row,#pair p{margin:4px auto}
+ #sides button{margin:3px auto;min-height:44px;padding:4px}
+}

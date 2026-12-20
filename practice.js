@@ -179,10 +179,120 @@ if (typeof document === 'undefined') {
   };
   function route() {
     const math = location.hash === '#fractions';
+    const pair = location.hash === '#pair';
+    el('pair').hidden = !pair;
+    document.querySelector('main').classList.toggle('playing',pair);
     el('fractions').hidden = !math;
-    el('english').hidden = math;
+    el('english').hidden = math || pair;
+    document.querySelector('footer').hidden=pair;
+    if (pair) return;
     if (math) problem(); else cards();
   }
   window.onhashchange = route;
   route();
+  setupPair(el);
+}
+
+function shuffled(items) {
+  const result = items.slice();
+  for (let i=result.length-1; i>0; i--) {
+    const j=Math.floor(Math.random()*(i+1));
+    [result[i],result[j]]=[result[j],result[i]];
+  }
+  return result;
+}
+
+function pairDeck(topic,science,labs) {
+  if (topic===0) return shuffled(science).slice(0,5).map(q=>[q[0],q[1],q[2],q[6]]);
+  if (topic===1) return shuffled(labs).slice(0,5).map(q=>[q[0]+' '+q[1],q[11],q[12],q[13]]);
+  if (topic===2) {
+    const words=shuffled(examples.初中.split('|')).map(s=>s.split(' '));
+    return words.slice(0,5).map(([word,meaning],i)=>{
+      const [other,translation]=words[i+5];
+      return [word,[meaning,translation],0,word+' 是“'+meaning+'”，'+other+' 是“'+translation+'”。'];
+    });
+  }
+  return shuffled(Array.from({length:18},(_,i)=>i+2)).slice(0,5).map(a=>{
+    const b=2+Math.floor(Math.random()*10);
+    const c=1+Math.floor(Math.random()*12);
+    return [c+' − '+a+' × '+b+' = ?',[String(c-a*b),String((c-a)*b)],0,
+      '先算乘法，'+a+' × '+b+' = '+a*b+'，再算 '+c+' − '+a*b+' = '+(c-a*b)+'。'];
+  });
+}
+if (typeof document==='undefined') module.exports.pairDeck=pairDeck;
+
+function setupPair(el) {
+  const sides=['left','right'], keys=['AS','KL'];
+  const next=el('advance'), retry=el('retry'), topic=el('topic');
+  let deck, index, scores, misses, picks;
+  function start(cards) {
+    deck=cards;
+    index=0;
+    scores=[0,0];
+    misses=[];
+    retry.hidden=topic.disabled=true;
+    show();
+  }
+  function scoreboard() {
+    sides.forEach((side,i)=>{
+      el(side+'Score').textContent=['青竹','蓝鲸'][i]+' · '+scores[i]+' 分';
+    });
+  }
+  function show() {
+    const [question,choices,answer,why]=deck[index];
+    picks=[null,null];
+    next.hidden=true;
+    el('sides').hidden=false;
+    el('round').textContent='第 '+(index+1)+' / '+deck.length+' 题';
+    el('ask').textContent=question;
+    el('reveal').textContent='请各自选择，左右选项顺序可能不同。';
+    scoreboard();
+    sides.forEach((side,i)=>{
+      const box=el(side+'Keys');
+      box.replaceChildren();
+      shuffled([0,1]).forEach((choice,j)=>{
+        const btn=document.createElement('button');
+        btn.textContent=keys[i][j]+' · '+choices[choice];
+        btn.onclick=()=>{
+          if (picks[i]!==null) return;
+          picks[i]=choice;
+          box.textContent='已选好 ✓';
+          if (picks.includes(null)) return;
+          picks.forEach((pick,k)=>{
+            if (pick===answer) scores[k]++;
+            el(sides[k]+'Keys').textContent=(pick===answer?'答对了 · ':'再想想 · ')+choices[pick];
+          });
+          if (picks.some(p=>p!==answer)) misses.push(deck[index]);
+          scoreboard();
+          el('reveal').textContent='答案是「'+choices[answer]+'」。'+why;
+          next.textContent=index+1===deck.length?'查看战报':'下一题';
+          next.hidden=false;
+        };
+        box.append(btn);
+      });
+    });
+    el('ask').focus({preventScroll:true});
+    el('round').scrollIntoView({block:'start'});
+  }
+  next.onclick=()=>{
+    if (!topic.disabled) return start(pairDeck(topic.selectedIndex,dailyScience,campLabs));
+    if (++index<deck.length) return show();
+    topic.disabled=false;
+    el('round').textContent=deck.length+' 题完成';
+    el('ask').textContent=scores[0]===scores[1]?'平分秋色！':(scores[0]>scores[1]?'青竹':'蓝鲸')+'领先！';
+    sides.forEach(side=>el(side+'Keys').replaceChildren());
+    el('reveal').textContent='共同答对 '+(deck.length-misses.length)+' / '+deck.length+' 题。'+
+      (misses.length?'还有 '+misses.length+' 题可以一起再试试。':'默契满分！试试换个主题吧。');
+    retry.hidden=!misses.length;
+    next.textContent='再来一局';
+  };
+  topic.onchange=()=>{ retry.hidden=true; };
+  retry.onclick=()=>start(shuffled(misses));
+  window.addEventListener('keydown',event=>{
+    if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || el('pair').hidden || !next.hidden) return;
+    keys.forEach((letters,i)=>{
+      const j=letters.indexOf(event.key.toUpperCase());
+      if (j>=0) el(sides[i]+'Keys').children[j]?.click();
+    });
+  });
 }
