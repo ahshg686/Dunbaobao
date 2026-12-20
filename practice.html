@@ -6,7 +6,15 @@
 <link rel="stylesheet" href="style.css">
 <header><a href="index.html">← 墩宝宝学习屋</a><strong>自主练习</strong></header>
 <main class="practice">
-<div class="row"><a href="#english">英语打卡</a><a href="#fractions">分数练习</a><a href="#pair">双人挑战</a></div>
+<div class="row"><a href="#daily">每日闯关</a><a href="#english">英语打卡</a><a href="#fractions">分数练习</a><a href="#pair">双人挑战</a></div>
+<article id="daily" hidden>
+<small id="stars"></small>
+<h2>每日闯关</h2>
+<p>英语、数学、科学各 3 题。每答对一题得一颗星，完成 9 题计一天。</p>
+<progress id="meter" max="9" aria-label="今日进度"></progress>
+<div id="quest" aria-live="polite"></div>
+<small>进度仅保存在当前浏览器，按本地日期换题。英语使用初中示例词。</small>
+</article>
 <article id="pair" hidden>
 <div class="row"><h2>双人挑战</h2><select id="topic" aria-label="挑战主题">
 <option>科学趣题</option><option>实验推理</option><option>英语词义</option><option>整数心算</option></select></div>

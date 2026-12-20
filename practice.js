@@ -177,14 +177,18 @@ if (typeof document === 'undefined') {
     progress.question = progress.answer = progress.feedback = null;
     problem();
   };
+  const daily=setupDaily(el,warning);
   function route() {
+    const active=location.hash==='#daily';
+    el('daily').hidden=!active;
     const math = location.hash === '#fractions';
     const pair = location.hash === '#pair';
     el('pair').hidden = !pair;
     document.querySelector('main').classList.toggle('playing',pair);
     el('fractions').hidden = !math;
-    el('english').hidden = math || pair;
-    document.querySelector('footer').hidden=pair;
+    el('english').hidden = math || pair || active;
+    document.querySelector('footer').hidden=pair || active;
+    if(active) return daily();
     if (pair) return;
     if (math) problem(); else cards();
   }
@@ -295,4 +299,92 @@ function setupPair(el) {
       if (j>=0) el(sides[i]+'Keys').children[j]?.click();
     });
   });
+}
+
+function dailyDeck(day,science) {
+  const words=examples.初中.split('|').map(w=>w.split(' '));
+  const deck=[];
+  for(let i=0;i<3;i++){
+    const n=day*3+i;
+    const [word,meaning]=words[n%words.length];
+    const [other,wrong]=words[(n+1+day%23)%words.length];
+    deck.push([word,[meaning,wrong],0,other+' 的意思是“'+wrong+'”。']);
+    const a=3+n%13,b=2+n%8,c=2+n%15;
+    deck.push([c+' − '+a+' × '+b+' = ?',[String(c-a*b),String((c-a)*b)],0,
+      '先算乘法，'+a+' × '+b+' = '+a*b+'，再用 '+c+' 减去 '+a*b+'。']);
+    const q=science[n%science.length];
+    deck.push([q[0],q[1],q[2],q[6]]);
+  }
+  return deck.map(([q,options,key,why],i)=>{
+    const flip=Math.floor(Math.abs(Math.sin(day*9+i))*10000)%2;
+    return [q,flip?options.slice().reverse():options,key^flip,why];
+  });
+}
+if(typeof document==='undefined')module.exports.dailyDeck=dailyDeck;
+
+function setupDaily(el,warning){
+  const panel=el('quest');
+  let history={},volatile=false;
+  function load(){
+    if(volatile)return;
+    try{history=JSON.parse(localStorage.getItem('dbb.daily'))||history;}
+    catch{volatile=true;warning();}
+  }
+  function add(tag,text,action){
+    const node=document.createElement(tag);
+    node.textContent=text;
+    if(action)node.onclick=action;
+    panel.append(node);
+    return node;
+  }
+  function render(feedback=false){
+    load();
+    const day=today(),deck=dailyDeck(day,dailyScience);
+    const answers=history[day]??[];
+    const count=answers.length;
+    if(!count)feedback=false;
+    const stars=answers.filter((a,i)=>a===deck[i][2]).length;
+    let streak=0;
+    while(history[day-(count===9?0:1)-streak]?.length===9)streak++;
+    el('stars').textContent='★ '+stars+' / 9　·　连续完成 '+streak+' 天';
+    el('meter').value=count;
+    panel.replaceChildren();
+    if(count===9&&!feedback){
+      add('h2','今日通关！获得 '+stars+' 颗星');
+      const goal=[1,3,7,21].find(n=>n>streak);
+      add('p',([1,3,7,21].includes(streak)?'达成「连闯 '+streak+' 天」！':'')+
+        (goal?'再坚持 '+(goal-streak)+' 天获得下一枚徽章。':'已集齐连续闯关徽章！'));
+      add('a','查看我的成长 →').href='index.html#growth';
+      if(stars<9)add('h3','今日错题回顾');
+      deck.forEach(([q,opts,key,why],i)=>{
+        if(answers[i]!==key){
+          add('b',q+' → '+opts[key]);
+          add('p',why);
+        }
+      });
+      return;
+    }
+    const i=count-Number(feedback);
+    const [q,opts,key,why]=deck[i];
+    add('small',['英语','数学','科学'][i%3]+' · 第 '+(i+1)+' / 9 题');
+    add('h2',q);
+    if(feedback){
+      add('p',(answers[i]===key?'答对了！':'再看一遍。')+'答案是「'+opts[key]+'」。'+why);
+      add('button',count===9?'查看今日成果':'下一题',()=>render()).className='primary';
+    }else opts.forEach((opt,j)=>add('button',opt,()=>{
+      load();
+      if(day!==today()||(history[day]?.length||0)!==count)return render();
+      history[day]=answers.concat(j);
+      try{localStorage.setItem('dbb.daily',JSON.stringify(history));}
+      catch{volatile=true;warning();}
+      render(true);
+    }));
+  }
+  function refresh(){
+    if(!el('daily').hidden)render();
+  }
+  window.addEventListener('storage',e=>{if(e.key==='dbb.daily')refresh();});
+  let date=today();
+  setInterval(()=>{if(date!==today()){date=today();refresh();}},10000);
+  return render;
 }

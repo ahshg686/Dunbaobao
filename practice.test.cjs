@@ -71,3 +71,23 @@ for (let topic=0;topic<4;topic++) {
   }
 }
 console.log('Four pair decks passed');
+
+const {dailyDeck}=require('./practice.js');
+for(let d=20000;d<20365;d++){
+  const deck=dailyDeck(d,science);
+  assert.deepEqual(deck,dailyDeck(d,science));
+  assert.equal(new Set(deck.map(q=>q[0])).size,9);
+  deck.forEach(([q,opts,key,why],i)=>{
+    assert(why && opts[key] && opts[0]!==opts[1]);
+    if(i%3===0)assert(examples.初中.split('|').includes(q+' '+opts[key]));
+    if(i%3===1){
+      const [c,a,b]=q.match(/\d+/g).map(Number);
+      assert.equal(Number(opts[key]),c-a*b);
+    }
+    if(i%3===2){
+      const row=science.find(row=>row[0]===q);
+      assert.equal(row[1][row[2]],opts[key]);
+    }
+  });
+}
+console.log('365 daily decks verified');
