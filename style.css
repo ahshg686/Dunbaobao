@@ -270,3 +270,32 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
  #pet progress{width:100%}
  #decorate button{margin-top:4px}
 }
+
+#playArea{flex:none;text-align:center;max-width:100%}
+#pet #petTouch{display:block;padding:0;border:0;background:transparent;width:100%;border-radius:14px;touch-action:manipulation}
+#petTouch:focus-visible{outline:3px solid #126d54}
+#petTouch #cottage{margin:auto}
+#petMood{display:block;min-height:24px;margin:4px auto;max-width:220px}
+#pet :is(.snooze,#pieces,#spark,#dream,#love){opacity:0}
+#pet[data-mood=nap] .eyes{opacity:0}
+#pet[data-mood=nap] :is(.snooze,#dream),#pet[data-mood=hello] #love,#pet:is([data-mood=cheer],[data-mood=hatch]) #spark{opacity:1}
+#pet :is(#chick,#shell,.eyes,#pieces path){transform-box:fill-box;transform-origin:center bottom}
+#pet .eyes{transform-origin:center}
+@media(prefers-reduced-motion:no-preference){
+ #pet :is(#chick,#shell,#love,#petTouch,.eyes){transition:transform 160ms cubic-bezier(.23,1,.32,1)}
+ #pet #petTouch:active{transform:scale(.97)}
+ #pet.blink .eyes{transform:scaleY(.14)}
+ #pet[data-mood=nap] #chick{transform:rotate(-6deg) scaleY(.91)}
+ #pet[data-mood=hello] #shell{transform:rotate(7deg)}
+ #pet[data-mood=hello] #chick{transform:rotate(4deg)}
+ #pet[data-mood=hello] #love{transform:translateY(-6px)}
+ #pet[data-mood=cheer] :is(#shell,#chick){animation:petJump 250ms ease-out 2}
+ #pet[data-mood=hatch] #chick{animation:petJump 250ms ease-out}
+ #pet[data-mood=hatch] #pieces{opacity:1}
+ #pet[data-mood=hatch] #pieces path{animation:splitEgg 250ms ease-out both}
+ #pet[data-mood=hatch] #pieces path+path{animation-name:splitRight}
+}
+@keyframes petJump{0%,100%{transform:translateY(0)}45%{transform:translateY(-13%) rotate(-4deg)}80%{transform:scaleY(.94)}}
+@keyframes splitEgg{to{transform:translateX(-90%) rotate(-45deg);opacity:0}}
+@keyframes splitRight{to{transform:translateX(90%) rotate(45deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){#pet :is(#love,#spark,#dream){transition:opacity 160ms ease-out}}
