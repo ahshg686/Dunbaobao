@@ -247,3 +247,16 @@ for(const [index,lab] of labs.entries()){
 }
 assert.equal(nodes['#campCount'].textContent,'21 / 21');
 console.log('21 camp experiments, retry and certificate gate OK');
+
+const pet=vm.runInNewContext(read('catalog.js')+'\n'+read('app.js')+'\n;petProgress',{document:{createElement,querySelector}});
+const egg={rounds:4,labs:8};
+assert.equal(pet(egg,4,8,0).points,0);
+assert.equal(pet(egg,5,8,0).points,9);
+assert.equal(pet(egg,4,11,0).points,9);
+assert.equal(pet(egg,4,8,9).points,9);
+assert.equal(pet(egg,5,9,1).stage,0);
+egg.hatched=true;
+for(const [n,stage] of [[9,1],[17,1],[18,2],[35,2],[36,3]]){
+  assert.equal(pet(egg,4,8,n).stage,stage);
+}
+console.log('Egg, hatch and accessories passed');

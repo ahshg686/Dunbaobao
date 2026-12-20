@@ -902,6 +902,7 @@ function selectCamp(index,focus=false){
       campText('Theme','第 '+(index+1)+' 天 · 已完成，可重做');
       const group=Math.floor(index/7),earned=campEarned(group);
       campDone.add(index);
+      if(typeof window!=='undefined')showPet();
       try{localStorage.setItem('dbb.camp.v1.'+index,'done');}
       catch{campText('Storage','无法保存进度，本次完成标记仅在页面打开时有效。');}
       noteActivity('实验营',index);
@@ -1036,4 +1037,58 @@ function campScene(i,v,lab){
       for(let j=0;j<12-v;j++)for(let n=0;n<v;n++)rect(400-9*v+18*n,127-9*(12-v)+18*j,16,16,green);
       words(v+' × '+(12-v),615,134);break;
   }
+}
+
+function petProgress(egg,rounds,labs,words){
+  const points=Math.max(0,rounds-egg.rounds)*9+Math.max(0,labs-egg.labs)*3+words;
+  const stage=!egg.hatched?0:points>=36?3:points>=18?2:1;
+  return {points,stage,goal:[9,18,36,36][stage]};
+}
+function showPet(){
+  campRead();
+  const egg=localData('dbb.egg');
+  const rounds=Object.values(localData('dbb.daily')).filter(a=>a.length===9).length;
+  const words=Object.values(localData('dbb.pet.words')).reduce((n,row)=>n+row.length,0);
+  const adopted=Number.isInteger(egg.rounds);
+  const {points,stage,goal}=petProgress(adopted?egg:{rounds,labs:campDone.size},rounds,campDone.size,adopted?words:0);
+  const button=find('#petAction'),note=find('#petNote'),meter=find('#petMeter');
+  const ready=adopted&&!stage&&points>=9;
+  find('#pet').setAttribute('data-stage',stage);
+  find('#pet').setAttribute('data-crack',points>=3?'yes':'no');
+  find('#petName').textContent=stage?['','芽芽 · 破壳啦','芽芽 · 薄荷围巾','芽芽 · 星光皇冠'][stage]:
+    ready?'听，蛋壳里有动静！':points>=3?'蛋壳裂开了一条缝':'一枚薄荷斑点蛋';
+  meter.max=goal;
+  meter.value=Math.min(points,goal);
+  meter.hidden=!adopted;
+  note.textContent=!adopted?'领养后集满 9 点成长值，帮它破壳。':
+    '成长值 '+points+' · '+(ready?'可以破壳了！':stage===3?'装饰已集齐，继续一起学习吧！':
+      '再得 '+(goal-points)+' 点'+['就能破壳','解锁围巾','解锁皇冠'][stage]);
+  find('#petVisit').textContent=adopted?'学习宠物 · '+points+' 点成长值'+(ready?' · 可破壳':''):'领养宠物蛋';
+  button.textContent=!adopted?'领养宠物蛋':ready?'帮它破壳':'去学习';
+  button.onclick=()=>{
+    if(adopted&&!ready){
+      find('#pet details').open=true;
+      find('#pet details a').focus();
+      return;
+    }
+    try{
+      if(!adopted&&!localStorage.getItem('dbb.egg')){
+        localStorage.setItem('dbb.egg',JSON.stringify({rounds,labs:campDone.size}));
+      }else if(ready){
+        localStorage.setItem('dbb.egg',JSON.stringify({...egg,hatched:true}));
+      }
+      showPet();
+    }catch{note.textContent='浏览器无法保存宠物，请允许本站存储后重试。';}
+  };
+}
+if(typeof window!=='undefined'){
+  showPet();
+  window.addEventListener('pageshow',showPet);
+  window.addEventListener('storage',showPet);
+  find('#petVisit').onclick=()=>{
+    find('#growth').close();
+    find('#pet').scrollIntoView({block:'center'});
+    find('#petAction').focus();
+  };
+  find('#petLab').onclick=()=>{find('#camp').open=true;};
 }

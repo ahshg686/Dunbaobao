@@ -118,7 +118,24 @@ if (typeof document === 'undefined') {
       speechSynthesis.speak(speech);
     };
     function mark(known) {
-      if (state.day === today() && state.queue.length) { record(state, known); countPractice('english'); }
+      if (state.day === today() && state.queue.length) {
+        const word=state.queue[0];
+        record(state, known);
+        countPractice('english');
+        if(group==='初中'){
+          try{
+            if(localStorage.getItem('dbb.egg')){
+              const key='dbb.pet.words';
+              const log=JSON.parse(localStorage.getItem(key)||'{}');
+              const seen=log[today()]??=[];
+              if(!seen.includes(word)){
+                seen.push(word);
+                localStorage.setItem(key,JSON.stringify(log));
+              }
+            }
+          }catch{warning();}
+        }
+      }
       cards();
     }
     el('know').onclick = () => mark(true);

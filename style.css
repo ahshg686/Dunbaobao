@@ -236,3 +236,12 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #quest button{display:block;width:100%;min-height:48px;margin-top:12px;border-color:#82af99}
 #quest a{font-weight:bold;text-decoration:underline}
 #shortcuts .pairLink:first-child{margin-right:0}
+
+#pet{display:flex;align-items:center;gap:clamp(10px,3vw,32px);background:linear-gradient(115deg,#e1f4e6,#fff8dd);padding:14px 4%;border-radius:22px;margin:16px 0}
+#pet svg{width:clamp(95px,21vw,166px);flex:none}
+#pet p{margin:3px 0 8px}
+#pet progress{accent-color:#17815f;width:min(100%,320px)}
+#pet summary{margin:6px 0;font-size:14px}
+#pet a{display:block;padding:6px 0;text-decoration:underline}
+#pet:not([data-crack=yes]) #crack,#pet:not([data-stage="0"]) #shell,#pet[data-stage="0"] #chick,#pet[data-stage="1"] #scarf,#pet:not([data-stage="3"]) #crown{display:none}
+@media(max-width:520px){#pet{display:block;position:relative}#pet svg{float:right}#pet h2{font-size:20px}#pet p{font-size:14px}#pet progress{width:58%}#pet details{clear:both}}

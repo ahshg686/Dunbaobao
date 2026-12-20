@@ -12,5 +12,6 @@ for (const name of ['index.html','practice.html','style.css','app.js','practice.
   files[name] = body;
 }
 const release = JSON.stringify({sha,files,pages:require('./pages.cjs')(files['catalog.js'])});
-assert(Buffer.byteLength(release)<500000);
+// Match the Worker response.text() limit and retain a byte ceiling.
+assert(release.length<500000 && Buffer.byteLength(release)<650000);
 process.stdout.write(release);
