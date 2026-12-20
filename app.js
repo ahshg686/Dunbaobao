@@ -586,13 +586,14 @@ function markRetry(key,wrong){
 function weekReport(now,previous){
   const start=now-(new Date(now*86400000).getUTCDay()+6)%7-(previous?7:0);
   const days=localData('dbb.week'),practice=localData('dbb.open.v1.weeks');
+  const quests=localData('dbb.daily');
   const old=localData('dunbao-learning-1').days||{};
   return Array.from({length:7},(_,i)=>{
     const day=start+i;
     const date=new Date(day*86400000).toISOString().slice(0,10);
     const rows=Object.values(old[date]||{});
     const tasks=Object.keys(days[day]||{}).length;
-    const exercises=(practice[day]?.english||0)+(practice[day]?.math||0);
+    const exercises=(practice[day]?.english||0)+(practice[day]?.math||0)+(quests[day]?.length||0);
     const answers=rows.reduce((sum,row)=>sum+(row.n||0),0);
     const active=tasks+exercises+answers>0||rows.some(row=>row.sec>0);
     return {day,active,tasks,answers:exercises+answers};
@@ -627,7 +628,16 @@ function renderGrowth(previous=false){
   campGroups.forEach((name,i)=>{
     if(campEarned(i))wall.append(element('span','🏅 '+name));
   });
-  find('#badgeTotal').textContent='徽章收藏 · '+wall.children.length+' / '+(regions.length+Object.keys(rewards).length+campGroups.length);
+  const history=localData('dbb.daily');
+  let run=0,last=-2,best=0;
+  for(const date of Object.keys(history).map(Number).sort((a,b)=>a-b)){
+    if(history[date].length!==9)continue;
+    run=date===last+1?run+1:1;
+    best=Math.max(best,run);
+    last=date;
+  }
+  for(const n of [1,3,7,21])if(best>=n)wall.append(element('span','★ 连闯 '+n+' 天'));
+  find('#badgeTotal').textContent='徽章收藏 · '+wall.children.length+' / '+(regions.length+Object.keys(rewards).length+campGroups.length+4);
   if(!wall.children.length)wall.append(element('small','答对一题生活挑战，点亮第一枚徽章。'));
   const links=find('#suggestions');
   links.replaceChildren();

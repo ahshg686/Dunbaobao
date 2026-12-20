@@ -228,3 +228,11 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
  #ask,#pair .row,#pair p{margin:4px auto}
  #sides button{margin:3px auto;min-height:44px;padding:4px}
 }
+
+#daily{background:white;border:1px solid #d2e4d9;border-radius:22px;padding:5%}
+#meter{width:100%;accent-color:#187755}
+#quest{background:#e7f6ec;border-radius:16px;margin:16px 0;padding:5%}
+#quest h2{margin:10px 0 18px}
+#quest button{display:block;width:100%;min-height:48px;margin-top:12px;border-color:#82af99}
+#quest a{font-weight:bold;text-decoration:underline}
+#shortcuts .pairLink:first-child{margin-right:0}
