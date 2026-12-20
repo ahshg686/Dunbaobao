@@ -624,7 +624,10 @@ function renderGrowth(previous=false){
     if(count===area.stops.length)wall.append(element('span',area.icon+' '+area.badge));
   }
   for(const key of solved)wall.append(element('span',rewards[key][0]+' '+rewards[key][1]));
-  find('#badgeTotal').textContent='徽章收藏 · '+wall.children.length+' / '+(regions.length+Object.keys(rewards).length);
+  campGroups.forEach((name,i)=>{
+    if(campEarned(i))wall.append(element('span','🏅 '+name));
+  });
+  find('#badgeTotal').textContent='徽章收藏 · '+wall.children.length+' / '+(regions.length+Object.keys(rewards).length+campGroups.length);
   if(!wall.children.length)wall.append(element('small','答对一题生活挑战，点亮第一枚徽章。'));
   const links=find('#suggestions');
   links.replaceChildren();
@@ -735,7 +738,7 @@ find('#shareOpen').onclick=()=>openShare();
 find('#closeShare').onclick=()=>find('#share').close();
 if(typeof location!=='undefined'){
   if(location.hash==='#share')openShare();
-  if(location.hash==='#growth')find('#growthOpen').click();
+  if(location.hash==='#growth')queueMicrotask(()=>find('#growthOpen').click());
 }
 
 const lookup=find('#lookupText');
@@ -753,3 +756,274 @@ lookup.oninput=()=>{
     panel.append(link);
   }
 };
+
+const campGroups=['现象观察员','力学实验员','生活研究员'];
+const campDone=new Set();
+const campText=(id,value)=>{find('#camp'+id).textContent=value;};
+const campEarned=group=>campLabs.slice(group*7,group*7+7).every((_,i)=>campDone.has(group*7+i));
+function campRead(){
+  for(let i=0;i<campLabs.length;i++){
+    try{if(localStorage.getItem('dbb.camp.v1.'+i)==='done')campDone.add(i);}
+    catch{campText('Storage','浏览器限制存储，关闭或刷新页面后进度可能丢失。');}
+  }
+}
+function campChart(lab,value){
+  const canvas=find('#campPlot');
+  if(!canvas.getContext)return;
+  const c=canvas.getContext('2d');
+  const [,,label,,min,max,step,,,model,target]=lab;
+  const xs=Array.from({length:(max-min)/step+1},(_,i)=>min+i*step);
+  const peak=Math.max(...xs.map(model));
+  const x=v=>48+(v-min)/(max-min)*580,y=v=>268-222*v/peak;
+  function line(points,color,width=4){
+    c.strokeStyle=color;c.lineWidth=width;c.beginPath();
+    points.forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b));c.stroke();
+  }
+  c.clearRect(0,0,680,340);
+  line([[48,28],[48,268],[630,268]],'#9eccc0',3);
+  c.setLineDash([10,10]);
+  line([[48,y(target)],[634,y(target)]],'#af5816');
+  c.setLineDash([]);
+  line(xs.map(v=>[x(v),y(model(v))]),'#197560',5);
+  c.fillStyle='#143e38';c.font='24px sans-serif';c.textAlign='center';
+  for(const n of [min,max])c.fillText(n,x(n),308);
+  c.fillText(label,338,310);
+  c.beginPath();c.arc(x(value),y(model(value)),12,0,Math.PI*2);
+  c.fillStyle='#e65a16';c.fill();c.strokeStyle='white';c.lineWidth=3;c.stroke();
+}
+function campCertificate(){
+  const paper=find('#campPaper');
+  if(campDone.size!==21||!paper.getContext)return;
+  const c=paper.getContext('2d');
+  c.fillStyle='#fff8e6';c.fillRect(0,0,1440,1040);
+  c.strokeStyle='#185648';c.lineWidth=9;c.strokeRect(34,34,1372,972);
+  c.strokeStyle='#be8832';c.lineWidth=3;c.strokeRect(54,54,1332,932);
+  c.textAlign='center';
+  function line(s,y,size,color='#144c40'){
+    c.fillStyle=color;c.font='bold '+size+'px "Microsoft YaHei", sans-serif';
+    c.fillText(s,720,y,1260);
+  }
+  line('墩宝宝学习屋    ✳    科学实验挑战营',164,44);
+  line('探索纪念证书',324,102);
+  line(find('#campNickname').value.trim()||'小小科学探索者',475,64,'#94601c');
+  line('完成全部 21 项虚拟实验',590,52);
+  line(campGroups.join('   ·   '),710,42);
+  line('愿你继续大胆猜想，动手验证，寻找自己的答案。',840,36);
+  line('dunbaobao.com   ·   自主学习纪念',945,30,'#94601c');
+}
+function campBoard(index){
+  const menu=find('#campDays');
+  menu.replaceChildren();
+  campText('Count',campDone.size+' / 21');
+  campGroups.forEach((name,g)=>{
+    const row=element('div','');
+    const week=element('small','第 '+(g+1)+' 周 · '+name+(campEarned(g)?' ✓ 已点亮':''));
+    row.append(week);
+    for(let j=0;j<7;j++){
+      const n=g*7+j;
+      const btn=element('button',String(n+1)+(campDone.has(n)?'✓':''));
+      btn.setAttribute('aria-pressed',String(index===n));
+      btn.setAttribute('aria-label','第 '+(n+1)+' 天 '+campLabs[n][0]+(campDone.has(n)?' 已完成':''));
+      btn.title=campLabs[n][0];
+      btn.onclick=()=>selectCamp(n,true);
+      row.append(btn);
+    }
+    menu.append(row);
+  });
+  find('#certificate').hidden=campDone.size!==21;
+  if(campDone.size===21)campCertificate();
+}
+function selectCamp(index,focus=false){
+  const lab=campLabs[index];
+  const [name,story,label,unit,min,max,step,metric,suffix,model,target,reasons,right,principle]=lab;
+  const slider=find('#campInput'),predict=find('#campPredict'),choices=find('#campReasons');
+  campBoard(index);
+  campText('Theme','第 '+(index+1)+' 天 · '+(campDone.has(index)?'已完成，可重做':'先预测，再验证'));
+  campText('Name',name);
+  campText('Story',story);
+  find('#campRun').hidden=true;
+  find('#campExplain').hidden=true;
+  find('#campFinish').hidden=true;
+  campText('Message','');
+  slider.min=min;slider.max=max;slider.step=step;slider.value=min;
+  const mid=min+Math.max(1,Math.floor((max-min)/step/2))*step;
+  const compare=model(mid)-model(min);
+  predict.replaceChildren();
+  predict.append(element('p','把'+label+'从 '+min+' 调到 '+mid+' '+unit+'，'+metric+'会怎样？'));
+  let forecast=null,finished=false;
+  function read(){
+    const v=Number(slider.value),result=model(v);
+    campText('Label',label+'　'+v+' '+unit);
+    campText('Value',metric+'　'+Number(result.toFixed(2))+' '+suffix);
+    campScene(index,v,lab);
+    campChart(lab,v);
+    const hit=Math.abs(result-target)<1e-7;
+    const prediction=(forecast===Math.sign(compare)?'猜对了！':'和预测不同。')+min+' → '+mid+' '+unit+'，读数从 '+Number(model(min).toFixed(2))+' 变为 '+Number(model(mid).toFixed(2))+' '+suffix+'。';
+    campText('Tip',prediction+(hit?'达到目标！':result<target?'当前低于目标。':'当前高于目标。'));
+    find('#campExplain').hidden=!hit||finished;
+  }
+  for(const [i,answer] of ['减小','不变','增大'].entries()){
+    const button=element('button',answer);
+    button.onclick=()=>{
+      if(forecast!==null)return;
+      forecast=i-1;
+      button.setAttribute('aria-pressed','true');
+      for(const b of predict.children)if(b!==predict.children[0])b.disabled=true;
+      find('#campRun').hidden=false;
+      campText('Aim','拖动滑杆，让橙点到达虚线，'+metric+'达到 '+target+' '+suffix+'。');
+      read();
+    };
+    predict.append(button);
+  }
+  slider.oninput=()=>{
+    if(!finished)campText('Message','');
+    read();
+  };
+  choices.replaceChildren();
+  reasons.forEach((reason,i)=>{
+    const btn=element('button',reason);
+    btn.onclick=()=>{
+      if(finished||find('#campExplain').hidden)return;
+      if(i!==right){
+        campText('Message','试试对比曲线两端的读数，再选一次。');
+        return;
+      }
+      finished=true;
+      campText('Theme','第 '+(index+1)+' 天 · 已完成，可重做');
+      const group=Math.floor(index/7),earned=campEarned(group);
+      campDone.add(index);
+      try{localStorage.setItem('dbb.camp.v1.'+index,'done');}
+      catch{campText('Storage','无法保存进度，本次完成标记仅在页面打开时有效。');}
+      noteActivity('实验营',index);
+      campBoard(index);
+      campText('Message','解释正确！'+principle+(!earned&&campEarned(group)?'　获得「'+campGroups[group]+'」徽章。':''));
+      find('#campExplain').hidden=true;
+      find('#campFinish').hidden=false;
+      const next=Array.from({length:21},(_,k)=>(index+k+1)%21).find(k=>!campDone.has(k));
+      campText('Next',next===undefined?'领取纪念证书':'下一项 · '+campLabs[next][0]);
+      find('#campNext').onclick=()=>next===undefined?find('#certificate').scrollIntoView({block:'center'}):selectCamp(next,true);
+    };
+    choices.append(btn);
+  });
+  find('#campAgain').onclick=()=>selectCamp(index,true);
+  if(focus)find('#campName').focus?.();
+}
+campRead();
+selectCamp(Math.max(0,campLabs.findIndex((_,i)=>!campDone.has(i))));
+find('#campNickname').oninput=campCertificate;
+find('#campSave').onclick=()=>{
+  if(campDone.size!==21)return;
+  const a=element('a','');
+  a.download='墩宝宝科学实验纪念证书.png';
+  a.href=find('#campPaper').toDataURL('image/png');
+  a.click();
+};
+if(typeof window!=='undefined'){
+  const openCamp=()=>{if(location.hash==='#camp')find('#camp').open=true;};
+  openCamp();
+  window.addEventListener('hashchange',openCamp);
+}
+
+// Simplified visual models. The adjacent graph shows numerical values.
+function campScene(i,v,lab){
+  const canvas=find('#campScene');
+  if(!canvas.getContext)return;
+  const c=canvas.getContext('2d'),y=lab[9](v),t=(v-lab[4])/(lab[5]-lab[4]);
+  const green='#164f46',gold='#ed9b3a',blue='#3185aa',aqua='#c1e6ed';
+  function line(points,color=green,size=6){
+    c.strokeStyle=color;c.lineWidth=size;c.beginPath();
+    points.forEach(([a,b],j)=>j?c.lineTo(a,b):c.moveTo(a,b));c.stroke();
+  }
+  function rect(x,y,w,h,col=green){c.fillStyle=col;c.fillRect(x,y,w,h);}
+  function disk(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();}
+  function words(s,x,y){c.textAlign='center';c.font='bold 28px sans-serif';c.fillStyle=green;c.fillText(s,x,y,320);}
+  function tank(x,w,depth,col){
+    rect(x,222-depth,w,depth,col);
+    line([[x,25],[x,222],[x+w,222],[x+w,25]]);
+  }
+  c.clearRect(0,0,800,250);
+  switch(i){
+    case 0:
+      rect(0,95,800,155,aqua);
+      line([[250,10],[390,95],[390+v*9,95+v*6]],'#83a6a2',7);
+      line([[250,10],[390,95],[390+v*9,95+y*6]],gold,13);
+      words('橙色为看到的位置',590,55);break;
+    case 1:
+      rect(350,157,100,38,green);
+      disk(400,104,74,'#d3dcd5');disk(400,104,68,'#fff6dd');
+      if(v)disk(400,104,20+7*v,'rgba(255,180,0,'+(0.25+0.75*t)+')');
+      line([[365,155],[380,92],[420,92],[435,155]],green,5);break;
+    case 2:
+      tank(205,390,154,aqua);
+      c.beginPath();c.ellipse(400,v<1050?179:v===1050?139:108-0.12*(v-1050),34,41,0,0,2*Math.PI);
+      c.fillStyle='#bd7841';c.fill();words(v<1050?'下沉':v===1050?'悬浮':'漂浮',400,43);break;
+    case 3:
+      for(let j=0;j<4;j++)rect(60,48+j*42,35+120*t,6,blue);
+      c.beginPath();c.moveTo(235,170);c.quadraticCurveTo(265,77,585,177);c.closePath();c.fillStyle=green;c.fill();
+      line([[410,120],[410,115-0.98*y]],gold,10);
+      line([[397,128-0.98*y],[410,115-0.98*y],[423,128-0.98*y]],gold,6);
+      words('升力',645,78);break;
+    case 4:
+      rect(115,88,570,74,green);
+      for(let j=0;j<v;j++)line([[165+470*j/v,75],[177+470*j/v,174]],gold,v>60?3:5);
+      words(v+' 匝',400,225);break;
+    case 5:{
+      const r=v*Math.PI/180;
+      line([[400-120*Math.cos(r),173+120*Math.sin(r)],[400+120*Math.cos(r),173-120*Math.sin(r)]],blue,12);
+      line([[210,72],[400,173]],gold);
+      const a=Math.atan2(101,190)+2*r;
+      line([[400,173],[400+160*Math.cos(a),173-160*Math.sin(a)]],green);break;
+    }
+    case 6:
+      rect(80,90,30,105);rect(174+500*t,24,32,196,blue);
+      line([[110,105],[167+500*t,105],[110,164]],gold);
+      words('往返 '+(2*v)+' 米',400,233);break;
+    case 7:{
+      const d=60*Math.sqrt(v*v-1);
+      line([[65,193],[65+d,133],[65+d,193],[65,193]]);
+      rect(44+d,92,42,42,gold);words('高度不变',405,55);break;
+    }
+    case 8:{
+      const angle=(y-24)/140;
+      c.save();c.translate(400,129);c.rotate(angle);
+      rect(-330,-6,660,12);rect(-145,-68,50,62,blue);rect(40*v-22,-48,44,42,gold);
+      c.restore();line([[365,218],[400,136],[435,218]]);break;
+    }
+    case 9:
+      rect(0,30,800,220,aqua);disk(400,52+160*t,20,green);words('水面',145,68);break;
+    case 10:
+      rect(0,172,800,78,aqua);rect(355-180*t,150,90+360*t,22,blue);
+      rect(368,67,64,83,green);words('压力不变',591,80);break;
+    case 11:
+      rect(0,180,800,8);rect(130,87,161,76,gold);disk(165,162,18,green);disk(255,162,18,green);
+      rect(307,117,395*t,9,blue);words('速度 '+v+' 米/秒',480,68);break;
+    case 12:
+      for(const [n,r,x] of [[24,90,340],[8,30,470]]){
+        disk(x,120,r,n===8?gold:blue);disk(x,120,9,'white');
+        for(let j=0;j<n;j++)disk(x+r*Math.cos(j*2*Math.PI/n),120+r*Math.sin(j*2*Math.PI/n),6,green);
+      }
+      words(v+' 圈',135,135);words(y+' 圈',645,135);break;
+    case 13:{
+      const w=68+v*5;tank(400-w/2,w,7*y,aqua);break;
+    }
+    case 14:tank(240,320,0.6*(100+v),'rgba(226,147,33,'+(y/12)+')');words('糖 12 克',400,204);break;
+    case 15:tank(240,320,145,aqua);rect(245,218-3*y,310,3*y,gold);words('杯底 '+y+' 克',400,48);break;
+    case 16:
+      for(let n=0;n<v;n++){
+        const x=135+106*(n%6),h=n<6?62:161;
+        disk(x,h,24,blue);disk(x-22,h+20,13,gold);disk(x+22,h+20,13,gold);
+      }
+      words('蓝为氧，橙为氢',400,237);break;
+    case 17:tank(250,300,1.8*y,aqua);words(y+' 升',400,199);break;
+    case 18:
+      disk(400,120,110,green);disk(400,120,102,'#daf4db');disk(400,120,2*v,blue);disk(400,120,v/2,green);break;
+    case 19:
+      rect(50,215,702,6);rect(330,124,8,91);
+      rect(338,211,90*y,8,blue);
+      line([[334-85*Math.cos(v*Math.PI/180),125-85*Math.sin(v*Math.PI/180)],[334+90*y,215]],gold);
+      disk(334-85*Math.cos(v*Math.PI/180),125-85*Math.sin(v*Math.PI/180),17,gold);break;
+    case 20:
+      for(let j=0;j<12-v;j++)for(let n=0;n<v;n++)rect(400-9*v+18*n,127-9*(12-v)+18*j,16,16,green);
+      words(v+' × '+(12-v),615,134);break;
+  }
+}
