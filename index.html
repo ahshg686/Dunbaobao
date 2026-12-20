@@ -9,6 +9,37 @@
 <header><strong>✳　墩宝宝学习屋</strong><a href="https://dunbaobao.com/?tool=center">我的学习中心 ↗</a></header>
 <main>
 <div id="shortcuts"><a class="pairLink" href="practice.html#daily">每日闯关 · 9 题</a><a class="pairLink" href="practice.html#pair">双人挑战 · 5 题</a><button id="growthOpen">我的成长</button><button id="shareOpen">免费分享给同学 ↗</button></div>
+<aside id="pet">
+<svg viewBox="0 0 160 144" aria-hidden="true" stroke="#245346" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<ellipse cx="80" cy="128" rx="65" ry="10" fill="#b4d8bd" stroke="none"/>
+<path d="M14 43h16m-8-8v16m106 17h14m-7-7v14" stroke="#e69c25"/>
+<g id="shell">
+<path d="M80 15C40 15 6 125 80 125S120 15 80 15Z" fill="#fffdf1"/>
+<g fill="#6fc8a4" stroke="none"><circle cx="60" cy="63" r="10"/><circle cx="98" cy="93" r="14"/><circle cx="63" cy="107" r="6"/><circle cx="94" cy="46" r="5"/></g>
+<path id="crack" d="M109 43 86 60 92 70 74 82 81 92" fill="none"/>
+</g>
+<g id="chick">
+<path fill="#ffab41" d="M70 117q-28 13 0 10zm20 0q28 13 0 10z"/>
+<path fill="#ffda63" d="M78 34Q59 11 81 23Q99 10 89 35C137 41 151 124 80 124S20 39 78 34Z"/>
+<path d="M46 84Q15 94 31 72L45 61M115 66Q148 95 116 95" fill="#ffda63"/>
+<path fill="#fff6ce" stroke="none" d="M51 109Q80 63 109 109Q80 131 51 109"/>
+<circle cx="63" cy="62" r="4"/><circle cx="97" cy="62" r="4"/>
+<path fill="#f69837" d="M71 71Q80 62 89 71Q80 82 71 71Z"/>
+<path stroke="#ff9270" stroke-width="6" d="M51 73h7m44 0h7"/>
+<path id="scarf" fill="#41b398" d="M44 82Q80 92 116 82L114 94 103 96 115 112 99 114 90 97Q64 99 45 94Z"/>
+<path id="crown" fill="#ffb636" d="M61 33 54 10 73 20 81 4 91 20 107 10 100 33Z"/>
+</g></svg>
+<div><small>我的学习宠物</small>
+<h2 id="petName" aria-live="polite">一枚薄荷斑点蛋</h2>
+<progress id="petMeter" aria-label="成长值"></progress>
+<p id="petNote"></p>
+<button id="petAction" class="primary">领养宠物蛋</button>
+<details><summary>怎样获得成长值？</summary>
+<a href="practice.html#daily">每日闯关 · 完成一轮 +9</a>
+<a href="practice.html#english">初中示例词 · 每学一词 +1</a>
+<a id="petLab" href="#camp">实验营 · 每个首次完成的实验 +3</a>
+<small>从领养后开始计算，休息不扣分。仅保存在本浏览器，清除网站数据会重置宠物。教材背词站暂不计入。</small>
+</details></div></aside>
 <dialog id="share" aria-labelledby="shareTitle">
 <div class="mhead"><h2 id="shareTitle">分享墩宝宝学习屋</h2><button id="closeShare">关闭</button></div>
 <p id="shareIntro">扫码免费打开，无需注册，不含学习记录。</p>
@@ -22,6 +53,7 @@
 <div class="mhead"><h3 id="weekTitle">本周足迹</h3><button id="weekSwitch">看上周</button></div>
 <div id="weekDays"></div><p id="summaryText" role="status"></p>
 <small>周一至周日，按实际练习日期记录。仅统计本浏览器的探索、示例练习和本站工具。旧进度缺少日期时只计入累计。</small>
+<button id="petVisit">看看我的学习宠物</button>
 <h3>六学科探索</h3><div id="subjectsDone"></div>
 <h3 id="badgeTotal"></h3><div id="trophies"></div>
 <h3>接下来练什么</h3><div id="suggestions"></div>
