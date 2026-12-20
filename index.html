@@ -10,6 +10,7 @@
 <main>
 <div id="shortcuts"><a class="pairLink" href="practice.html#daily">每日闯关 · 9 题</a><a class="pairLink" href="practice.html#pair">双人挑战 · 5 题</a><button id="growthOpen">我的成长</button><button id="shareOpen">免费分享给同学 ↗</button></div>
 <aside id="pet">
+<div id="playArea"><button id="petTouch" aria-label="轻敲宠物蛋">
 <svg viewBox="0 0 300 208" id="cottage" aria-hidden="true" stroke="#245346" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
 <path d="M18 88 150 16 282 88V187Q282 195 274 195H26Q18 195 18 187Z" fill="var(--wall)"/>
 <path d="M7 88 150 8 293 88 286 101 150 26 14 101Z" fill="var(--roof)"/>
@@ -37,7 +38,7 @@
 <path fill="#ffda63" d="M78 34Q59 11 81 23Q99 10 89 35C137 41 151 124 80 124S20 39 78 34Z"/>
 <path d="M46 84Q15 94 31 72L45 61M115 66Q148 95 116 95" fill="#ffda63"/>
 <path fill="#fff6ce" stroke="none" d="M51 109Q80 63 109 109Q80 131 51 109"/>
-<circle cx="63" cy="62" r="4"/><circle cx="97" cy="62" r="4"/>
+<g class="eyes"><circle cx="63" cy="62" r="4"/><circle cx="97" cy="62" r="4"/></g><path class="snooze" d="M57 61q6 7 12 0m22 0q6 7 12 0" fill="none"/>
 <path fill="#f69837" d="M71 71Q80 62 89 71Q80 82 71 71Z"/>
 <path stroke="#ff9270" stroke-width="6" d="M51 73h7m44 0h7"/>
 </g>
@@ -59,20 +60,26 @@
 <path id="mask" fill="#fff5da" stroke="none" d="M28 62Q47 67 52 42L69 63Q80 52 91 63L108 42Q113 67 132 62Q123 91 80 91T28 62"/>
 <path id="stripes" d="M64 30 67 39M80 28V40M96 30 93 39" stroke="#b46432" stroke-width="6"/>
 <ellipse cx="80" cy="74" rx="24" ry="13" fill="#fff6df" stroke="none"/>
-<circle cx="56" cy="58" r="5"/><circle cx="104" cy="58" r="5"/>
+<g class="eyes"><circle cx="56" cy="58" r="5"/><circle cx="104" cy="58" r="5"/></g><path class="snooze" d="M49 57q7 8 14 0m34 0q7 8 14 0" fill="none"/>
 <path d="M75 68H85L80 73ZM80 73Q74 83 68 75M80 73Q86 83 92 75" fill="#245346"/>
 <path d="M40 69H48M112 69H120" stroke="#ff9377" stroke-width="5"/>
 </g>
 <path id="scarf" fill="#41b398" d="M44 82Q80 92 116 82L114 94 103 96 115 112 99 114 90 97Q64 99 45 94Z"/>
 <path id="crown" fill="#ffb636" d="M61 33 54 10 73 20 81 4 91 20 107 10 100 33Z"/>
-</g></g></svg>
+</g>
+<g id="pieces" fill="#fffdf1"><path d="M36 91 55 103 63 90 79 109V125Q41 122 36 91Z"/><path d="M81 109 102 88 108 99 124 89Q121 122 81 125Z"/></g>
+<path id="love" fill="#ff887f" d="M132 26C110 10 130 0 132 12C137 0 155 10 132 26Z"/>
+<path id="dream" fill="none" d="M128 46h10l-10 11h10m-2-34h15l-15 16h15"/>
+<path id="spark" fill="#ffdb57" d="M13 17l4 10 10 4-10 4-4 10-4-10-10-4 10-4ZM148 12l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z"/>
+</g></svg></button>
+<small id="petMood" role="status">点点蛋壳，听听里面的动静</small></div>
 <div><small>我的学习宠物</small>
 <div class="petChoice"><label for="species">伙伴</label>
 <select id="species"><option value="bird">小黄鸟</option><option value="dino">小恐龙</option><option value="dragon">小龙</option><option value="cat">小猫</option><option value="redpanda">小熊猫</option></select></div>
 <h2 id="petName" aria-live="polite">一枚薄荷斑点蛋</h2>
 <progress id="petMeter" aria-label="成长值"></progress>
 <p id="petNote"></p>
-<button id="petAction" class="primary">领养宠物蛋</button>
+<button id="petAction" class="primary">领养宠物蛋</button> <button id="nap" hidden>打个盹</button>
 <details><summary>怎样获得成长值？</summary>
 <a href="practice.html#daily">每日闯关 · 完成一轮 +9</a>
 <a href="practice.html#english">初中示例词 · 每学一词 +1</a>

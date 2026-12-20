@@ -1084,6 +1084,29 @@ function drawRoom(adopted,points){
   }
   return [name,petTypes[type][1]];
 }
+let petTimer,blinkTimer,petVisible=false;
+function petMood(mode,message){
+  const pet=find('#pet'), awake=pet.dataset.stage!=='0';
+  clearTimeout(petTimer);
+  pet.dataset.mood=mode;
+  find('#petMood').textContent=message;
+  find('#nap').textContent=mode==='nap'?'叫醒它':'打个盹';
+  find('#petTouch').setAttribute('aria-label',mode==='nap'?'叫醒伙伴':awake?'摸摸伙伴':'轻敲宠物蛋');
+  if(mode!=='nap'&&mode!=='idle')petTimer=setTimeout(()=>petMood('idle',awake?'点点小屋，摸摸伙伴':'点点蛋壳，和它打招呼'),2500);
+}
+function updateMood(points,stage,adopted){
+  const pet=find('#pet');
+  find('#nap').hidden=!stage;
+  if(!pet.dataset.mood)petMood('idle',stage?'点点小屋，摸摸伙伴':'点点蛋壳，和它打招呼');
+  if(!adopted)return;
+  const previous=localData('dbb.petSeen').points;
+  if(previous===points)return;
+  if(Number.isInteger(previous)&&points>previous&&(!petVisible||document.hidden))return;
+  try{localStorage.setItem('dbb.petSeen',JSON.stringify({points}));}catch{}
+  if(Number.isInteger(previous)&&points>previous){
+    petMood('cheer','一起进步啦！成长值 +'+(points-previous));
+  }
+}
 function showPet(){
   campRead();
   const egg=localData('dbb.egg');
@@ -1095,6 +1118,7 @@ function showPet(){
   const ready=adopted&&!stage&&points>=9;
   find('#pet').setAttribute('data-stage',stage);
   find('#pet').setAttribute('data-crack',points>=3?'yes':'no');
+  updateMood(points,stage,adopted);
   const [name,shell]=drawRoom(adopted,points);
   find('#petName').textContent=(adopted?name+' · ':'')+(stage?['','破壳啦','薄荷围巾','星光皇冠'][stage]:
     ready?'听，蛋壳里有动静！':points>=3?'蛋壳裂开了一条缝':shell);
@@ -1106,7 +1130,7 @@ function showPet(){
       '再得 '+(goal-points)+' 点'+['就能破壳','解锁围巾','解锁皇冠'][stage]);
   find('#petVisit').textContent=adopted?'学习宠物 · '+points+' 点成长值'+(ready?' · 可破壳':''):'领养宠物蛋';
   button.textContent=!adopted?'领养宠物蛋':ready?'帮它破壳':'去学习';
-  button.onclick=()=>{
+  button.onclick=event=>{
     if(adopted&&!ready){
       find('#pet details').open=true;
       find('#pet details a').focus();
@@ -1119,11 +1143,33 @@ function showPet(){
         localStorage.setItem('dbb.egg',JSON.stringify({...egg,hatched:true}));
       }
       showPet();
+      if(ready)petMood(event.detail?'hatch':'hello','破壳成功！很高兴见到你！');
+      else petMood('hello','一起学习，帮我破壳吧！');
     }catch{note.textContent='浏览器无法保存宠物，请允许本站存储后重试。';}
   };
 }
 if(typeof window!=='undefined'){
   showPet();
+  const petBox=find('#pet');
+  if('IntersectionObserver' in window){
+    const observer=new IntersectionObserver(([entry])=>{
+      petVisible=entry.isIntersecting&&entry.intersectionRatio>=.5;
+      if(petVisible)showPet();
+    },{threshold:[0,.5]});
+    observer.observe(find('#petTouch'));
+  }else{petVisible=true;showPet();}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)showPet();});
+  find('#nap').onclick=()=>petBox.dataset.mood==='nap'?petMood('hello','睡醒啦，一起学习吧！'):petMood('nap','嘘，正在打盹。点一下就醒啦');
+  find('#petTouch').onclick=()=>{
+    if(petBox.dataset.mood==='nap')return petMood('hello','睡醒啦，一起学习吧！');
+    petMood('hello',petBox.dataset.stage==='0'?'咚咚！里面的小家伙回应你了':'收到你的摸摸啦！');
+  };
+  window.setInterval(()=>{
+    if(!petVisible||document.hidden||petBox.dataset.stage==='0'||petBox.dataset.mood!=='idle'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    petBox.classList.add('blink');
+    clearTimeout(blinkTimer);
+    blinkTimer=setTimeout(()=>petBox.classList.remove('blink'),160);
+  },4500);
   find('#species').onchange=e=>{saveRoom({type:e.target.value});};
   find('#paint').onchange=e=>{saveRoom({paint:e.target.value});};
   find('#saveName').onclick=()=>{
