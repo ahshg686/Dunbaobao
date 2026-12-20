@@ -182,3 +182,7 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 .reading .go{display:inline-block;color:white;background:#174c42;border-radius:24px;padding:10px 18px;margin:12px 12px 16px 0}
 .reading h2{margin:22px 0 10px;font-size:21px}
 @media(max-width:580px){#lookupText{order:3;flex-basis:100%;width:100%}#lookup{justify-content:space-between}}
+
+#scienceBrowse{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+#scienceBrowse select{min-width:0;max-width:100%;min-height:44px}
+#sciencePick{flex:1 1 260px}
