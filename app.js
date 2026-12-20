@@ -1044,6 +1044,46 @@ function petProgress(egg,rounds,labs,words){
   const stage=!egg.hatched?0:points>=36?3:points>=18?2:1;
   return {points,stage,goal:[9,18,36,36][stage]};
 }
+const petTypes={
+  bird:['芽芽','薄荷斑点蛋'],dino:['团团','青苔恐龙蛋'],dragon:['星星','紫晶龙蛋'],
+  cat:['橘子','蜜糖猫咪蛋'],redpanda:['栗子','红栗斑点蛋']
+};
+const furniture=[['plant','小盆栽',3],['books','小书架',9],['lamp','星星灯',18]];
+function saveRoom(change){
+  try{
+    localStorage.setItem('dbb.room',JSON.stringify({...localData('dbb.room'),...change}));
+    showPet();
+    return true;
+  }catch{
+    find('#petNote').textContent='小屋未保存，请允许本站存储后重试。';
+    return false;
+  }
+}
+function drawRoom(adopted,points){
+  const room=localData('dbb.room');
+  const type=Object.hasOwn(petTypes,room.type)?room.type:'bird';
+  const paint=['mint','sky','peach'].includes(room.paint)?room.paint:'mint';
+  const name=room.nickname||petTypes[type][0];
+  find('#species').value=type;
+  find('#paint').value=paint;
+  find('#pet').setAttribute('data-type',type);
+  find('#pet').setAttribute('data-paint',paint);
+  find('#decorate').hidden=!adopted;
+  find('#nickname').placeholder='默认叫'+petTypes[type][0];
+  if(document.activeElement!==find('#nickname'))find('#nickname').value=room.nickname||'';
+  const box=find('#furniture');
+  box.replaceChildren();
+  for(const [id,title,cost] of furniture){
+    const open=points>=cost,visible=open&&room[id]!==false;
+    find('#'+id).setAttribute('display',visible?'inline':'none');
+    const btn=element('button',title+(open?(visible?' ✓':''):' · '+cost+' 点'));
+    btn.disabled=!open;
+    btn.setAttribute('aria-pressed',String(visible));
+    btn.onclick=()=>{if(saveRoom({[id]:!visible}))box.children[furniture.findIndex(item=>item[0]===id)].focus();};
+    box.append(btn);
+  }
+  return [name,petTypes[type][1]];
+}
 function showPet(){
   campRead();
   const egg=localData('dbb.egg');
@@ -1055,8 +1095,9 @@ function showPet(){
   const ready=adopted&&!stage&&points>=9;
   find('#pet').setAttribute('data-stage',stage);
   find('#pet').setAttribute('data-crack',points>=3?'yes':'no');
-  find('#petName').textContent=stage?['','芽芽 · 破壳啦','芽芽 · 薄荷围巾','芽芽 · 星光皇冠'][stage]:
-    ready?'听，蛋壳里有动静！':points>=3?'蛋壳裂开了一条缝':'一枚薄荷斑点蛋';
+  const [name,shell]=drawRoom(adopted,points);
+  find('#petName').textContent=(adopted?name+' · ':'')+(stage?['','破壳啦','薄荷围巾','星光皇冠'][stage]:
+    ready?'听，蛋壳里有动静！':points>=3?'蛋壳裂开了一条缝':shell);
   meter.max=goal;
   meter.value=Math.min(points,goal);
   meter.hidden=!adopted;
@@ -1083,6 +1124,13 @@ function showPet(){
 }
 if(typeof window!=='undefined'){
   showPet();
+  find('#species').onchange=e=>{saveRoom({type:e.target.value});};
+  find('#paint').onchange=e=>{saveRoom({paint:e.target.value});};
+  find('#saveName').onclick=()=>{
+    const nickname=find('#nickname').value.trim().slice(0,12);
+    if(saveRoom({nickname}))find('#petSaved').textContent=nickname?'昵称已保存':'已恢复默认昵称';
+  };
+  find('#nickname').oninput=()=>{find('#petSaved').textContent='';};
   window.addEventListener('pageshow',showPet);
   window.addEventListener('storage',showPet);
   find('#petVisit').onclick=()=>{

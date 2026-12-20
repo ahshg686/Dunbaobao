@@ -10,15 +10,29 @@
 <main>
 <div id="shortcuts"><a class="pairLink" href="practice.html#daily">每日闯关 · 9 题</a><a class="pairLink" href="practice.html#pair">双人挑战 · 5 题</a><button id="growthOpen">我的成长</button><button id="shareOpen">免费分享给同学 ↗</button></div>
 <aside id="pet">
-<svg viewBox="0 0 160 144" aria-hidden="true" stroke="#245346" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<svg viewBox="0 0 300 208" id="cottage" aria-hidden="true" stroke="#245346" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<path d="M18 88 150 16 282 88V187Q282 195 274 195H26Q18 195 18 187Z" fill="var(--wall)"/>
+<path d="M7 88 150 8 293 88 286 101 150 26 14 101Z" fill="var(--roof)"/>
+<path d="M19 159H281V186Q281 194 274 194H26Q19 194 19 186Z" fill="#f5ca8e"/>
+<path d="M19 176H281M54 159 41 194M246 159 259 194" stroke="#cd9657" stroke-width="2"/>
+<rect x="35" y="97" width="46" height="50" rx="8" fill="#c4ebff"/>
+<circle cx="68" cy="109" r="7" fill="#ffce59" stroke="none"/>
+<path d="M58 98V147M35 121H81M31 147H85"/>
+<g id="plant"><path d="M50 164Q24 168 25 144Q46 142 50 164Q51 135 74 137Q79 161 50 164" fill="#71c885"/>
+<path d="M32 162H68L63 184H37Z" fill="#fa9265"/></g>
+<g id="books"><path d="M219 142H271M225 140V110H236V140" fill="#ff8b61"/>
+<path d="M237 140V101H249V140" fill="#7ed3c8"/><path d="M260 140 250 112 261 108 271 136Z" fill="#ffdc71"/></g>
+<g id="lamp"><path d="M151 26V42"/><path d="M150 37 156 49 170 51 160 61 163 75 150 68 137 75 140 61 130 51 144 49Z" fill="#ffdc64"/></g>
+<g transform="translate(86 76) scale(.8)">
 <ellipse cx="80" cy="128" rx="65" ry="10" fill="#b4d8bd" stroke="none"/>
 <path d="M14 43h16m-8-8v16m106 17h14m-7-7v14" stroke="#e69c25"/>
 <g id="shell">
 <path d="M80 15C40 15 6 125 80 125S120 15 80 15Z" fill="#fffdf1"/>
-<g fill="#6fc8a4" stroke="none"><circle cx="60" cy="63" r="10"/><circle cx="98" cy="93" r="14"/><circle cx="63" cy="107" r="6"/><circle cx="94" cy="46" r="5"/></g>
+<g fill="var(--spot)" stroke="none"><circle cx="60" cy="63" r="10"/><circle cx="98" cy="93" r="14"/><circle cx="63" cy="107" r="6"/><circle cx="94" cy="46" r="5"/></g>
 <path id="crack" d="M109 43 86 60 92 70 74 82 81 92" fill="none"/>
 </g>
 <g id="chick">
+<g id="bird">
 <path fill="#ffab41" d="M70 117q-28 13 0 10zm20 0q28 13 0 10z"/>
 <path fill="#ffda63" d="M78 34Q59 11 81 23Q99 10 89 35C137 41 151 124 80 124S20 39 78 34Z"/>
 <path d="M46 84Q15 94 31 72L45 61M115 66Q148 95 116 95" fill="#ffda63"/>
@@ -26,10 +40,35 @@
 <circle cx="63" cy="62" r="4"/><circle cx="97" cy="62" r="4"/>
 <path fill="#f69837" d="M71 71Q80 62 89 71Q80 82 71 71Z"/>
 <path stroke="#ff9270" stroke-width="6" d="M51 73h7m44 0h7"/>
+</g>
+<g id="friends">
+<g id="dino">
+<path fill="#ffb848" d="M40 81 14 75 34 60 16 42 43 40 39 18 70 35Z"/>
+<path fill="#83d8a0" d="M50 82Q25 113 5 88Q7 123 68 118Z"/></g>
+<g id="dragon" fill="#baa6ff">
+<path d="M47 82 7 52Q20 73 8 97L25 90 40 109M113 82 153 52Q140 73 152 97L135 90 120 109"/>
+<path fill="#ffcf75" d="M36 50Q12 21 37 6Q33 29 60 31M124 50Q148 21 123 6Q127 29 100 31"/></g>
+<g id="redpanda">
+<path d="M91 108Q146 103 127 67Q155 56 155 95Q155 130 99 120Z" fill="#e47747"/>
+<path d="M129 78 151 72M131 98 154 101M117 105 125 120" stroke="#6f392b" stroke-width="8"/>
+<path d="M37 57Q1 9 58 28M123 57Q159 9 102 28" fill="#fff7df"/></g>
+<path fill="var(--fur)" d="M44 80Q21 128 61 122L80 120 99 122Q139 128 116 80Z"/>
+<ellipse cx="80" cy="105" rx="21" ry="15" fill="#fff5da" stroke="none"/>
+<path id="cat" fill="#f8b05c" d="M30 58 32 9 72 35H88L128 9 130 58Z"/>
+<path fill="var(--fur)" d="M80 26C12 26 9 94 80 94S148 26 80 26Z"/>
+<path id="mask" fill="#fff5da" stroke="none" d="M28 62Q47 67 52 42L69 63Q80 52 91 63L108 42Q113 67 132 62Q123 91 80 91T28 62"/>
+<path id="stripes" d="M64 30 67 39M80 28V40M96 30 93 39" stroke="#b46432" stroke-width="6"/>
+<ellipse cx="80" cy="74" rx="24" ry="13" fill="#fff6df" stroke="none"/>
+<circle cx="56" cy="58" r="5"/><circle cx="104" cy="58" r="5"/>
+<path d="M75 68H85L80 73ZM80 73Q74 83 68 75M80 73Q86 83 92 75" fill="#245346"/>
+<path d="M40 69H48M112 69H120" stroke="#ff9377" stroke-width="5"/>
+</g>
 <path id="scarf" fill="#41b398" d="M44 82Q80 92 116 82L114 94 103 96 115 112 99 114 90 97Q64 99 45 94Z"/>
 <path id="crown" fill="#ffb636" d="M61 33 54 10 73 20 81 4 91 20 107 10 100 33Z"/>
-</g></svg>
+</g></g></svg>
 <div><small>我的学习宠物</small>
+<div class="petChoice"><label for="species">伙伴</label>
+<select id="species"><option value="bird">小黄鸟</option><option value="dino">小恐龙</option><option value="dragon">小龙</option><option value="cat">小猫</option><option value="redpanda">小熊猫</option></select></div>
 <h2 id="petName" aria-live="polite">一枚薄荷斑点蛋</h2>
 <progress id="petMeter" aria-label="成长值"></progress>
 <p id="petNote"></p>
@@ -39,6 +78,14 @@
 <a href="practice.html#english">初中示例词 · 每学一词 +1</a>
 <a id="petLab" href="#camp">实验营 · 每个首次完成的实验 +3</a>
 <small>从领养后开始计算，休息不扣分。仅保存在本浏览器，清除网站数据会重置宠物。教材背词站暂不计入。</small>
+</details>
+<details id="decorate" hidden><summary>取名字 · 布置小屋</summary>
+<label>昵称 <input id="nickname" maxlength="12" placeholder="请勿填写真实姓名" autocomplete="off"></label>
+<button id="saveName">保存昵称</button>
+<p><small id="petSaved" role="status"></small></p>
+<label>屋顶与墙面 <select id="paint"><option value="mint">薄荷森林</option><option value="sky">蓝莓晴空</option><option value="peach">蜜桃夕阳</option></select></label>
+<div id="furniture"></div>
+<small>点亮或收起装饰，随时换伙伴，成长值不变。昵称只存本浏览器。</small>
 </details></div></aside>
 <dialog id="share" aria-labelledby="shareTitle">
 <div class="mhead"><h2 id="shareTitle">分享墩宝宝学习屋</h2><button id="closeShare">关闭</button></div>
