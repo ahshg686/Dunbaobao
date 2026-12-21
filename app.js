@@ -107,6 +107,7 @@ function picker(selector, labels, index) {
       book = next.join('-');
       try { localStorage.setItem('dbb.guide.book',book); } catch {}
       showBook();
+      if(typeof window!=='undefined')selectTaskBook(book);
       challenge();
     };
     group.append(button);
@@ -667,13 +668,14 @@ function weekReport(now,previous){
   const start=now-(new Date(now*86400000).getUTCDay()+6)%7-(previous?7:0);
   const days=localData('dbb.week'),practice=localData('dbb.open.v1.weeks');
   const quests=localData('dbb.daily');
+  const textbook=localData('dbb.textbook').counts||{};
   const old=localData('dunbao-learning-1').days||{};
   return Array.from({length:7},(_,i)=>{
     const day=start+i;
     const date=new Date(day*86400000).toISOString().slice(0,10);
     const rows=Object.values(old[date]||{});
     const tasks=Object.keys(days[day]||{}).length;
-    const exercises=(practice[day]?.english||0)+(practice[day]?.math||0)+(quests[day]?.length||0);
+    const exercises=(textbook[day]?.n||0)+(practice[day]?.english||0)+(practice[day]?.math||0)+(quests[day]?.length||0);
     const answers=rows.reduce((sum,row)=>sum+(row.n||0),0);
     const active=tasks+exercises+answers>0||rows.some(row=>row.sec>0);
     return {day,active,tasks,answers:exercises+answers};
@@ -1199,7 +1201,7 @@ function showPet(){
   const rounds=Object.values(localData('dbb.daily')).filter(a=>a.length===9).length;
   const words=Object.values(localData('dbb.pet.words')).reduce((n,row)=>n+row.length,0);
   const adopted=Number.isInteger(egg.rounds);
-  const {points,stage,goal}=petProgress(adopted?egg:{rounds,labs:campDone.size},rounds,campDone.size,adopted?words:0,adopted?lootPoints():0);
+  const {points,stage,goal}=petProgress(adopted?egg:{rounds,labs:campDone.size},rounds,campDone.size,adopted?words:0,adopted?lootPoints()+bookPoints():0);
   const button=find('#petAction'),note=find('#petNote'),meter=find('#petMeter');
   const ready=adopted&&!stage&&points>=9;
   find('#pet').setAttribute('data-stage',stage);
@@ -1237,11 +1239,12 @@ function showPet(){
     }
     try{
       if(!adopted&&!localStorage.getItem('dbb.egg')){
-        localStorage.setItem('dbb.egg',JSON.stringify({rounds,labs:campDone.size}));
+        localStorage.setItem('dbb.egg',JSON.stringify({rounds,labs:campDone.size,adoptedAt:Date.now()}));
       }else if(ready){
         localStorage.setItem('dbb.egg',JSON.stringify({...egg,hatched:true}));
       }
       showPet();
+      requestStudy();
       completeCare();
       if(ready)petMood(event.detail?'hatch':'hello','破壳成功！很高兴见到你！');
       else petMood('hello','一起学习，帮我破壳吧！');
@@ -1249,6 +1252,7 @@ function showPet(){
   };
 }
 if(typeof window!=='undefined'){
+  setupStudy();
   showPet();
   const petBox=find('#pet');
   if('IntersectionObserver' in window){
@@ -1326,6 +1330,7 @@ function renderTasks(){
   const {tasks,index}=dailyTasks(day,localData('dbb.open.v1.初中'),localData('dbb.daily')[day]?.length||0,
     localData('dbb.week')[day]||{},Number.isInteger(egg.rounds),localData('dbb.care')===day,
     !egg.hatched&&Number(find('#petMeter').value)>=9);
+  updateBookTask(tasks,day);
   let completed=0;
   for(const [id,done,label] of tasks){
     const link=find('#'+id);
@@ -1334,7 +1339,7 @@ function renderTasks(){
     if(done)completed++;
   }
   find('#taskCount').textContent=dateText(day)+' · '+completed+' / 4 项';
-  find('#taskHint').textContent=completed===4?'今天的任务都完成了！明天再来探索。':'按本地日期更新，进度保存在本浏览器。教材背词站单独记录。';
+  find('#taskHint').textContent=completed===4?'今天的任务都完成了！明天再来探索。':'按本地日期更新，请在同一浏览器内学习。';
   find('#experiment').onclick=()=>{
     find('#camp').open=true;
     if(activeExperiment!==index)selectCamp(index,true);
@@ -1345,6 +1350,97 @@ if(typeof window!=='undefined'){
   let hubDay=calendarDay(new Date());
   window.setInterval(()=>{
     const day=calendarDay(new Date());
-    if(day!==hubDay){hubDay=day;renderTasks();}
+    if(day!==hubDay){hubDay=day;renderTasks();requestStudy();}
   },15000);
+}
+
+
+function bookPoints(){
+  return Object.values(localData('dbb.textbook').counts||{}).reduce((sum,row)=>sum+row.points,0);
+}
+function studySince(){
+  const egg=localData('dbb.egg');
+  return Number.isInteger(egg.rounds)?egg.adoptedAt||0:Number.MAX_SAFE_INTEGER;
+}
+function bookLink(value){
+  return learn+'?book='+value+(location.hostname==='www.dunbaobao.com'?'&from=www':'')+'#study';
+}
+function selectTaskBook(value){
+  find('#taskBook').value=value;
+  try{localStorage.setItem('dbb.taskBook',JSON.stringify({value,time:Date.now()}));}catch{}
+  renderTasks();
+}
+function updateBookTask(tasks,day){
+  const option=find('#taskBook').value||book;
+  const data=localData('dbb.textbook');
+  const demo=option==='demo';
+  const link=find('#vocab');
+  find('#petBook').href=bookLink(demo?book:option);
+  link.href=demo?(location.protocol==='file:'?'practice.html#junior':'/open/practice.html#junior'):bookLink(option);
+  link.querySelector('b').textContent=demo?'初中示例词':grades[option[0]]+terms[option[2]];
+  if(demo)return;
+  const row=data.day===day&&data.tasks?.[option];
+  tasks[1]=['vocab',!!row?.done,row?row.n+' / '+row.total+' 词':'教材打卡 · 15 词'];
+}
+function acceptStudy(data,day,since){
+  if(data?.kind!=='study-report'||data.day!==day||data.since!==since||!data.tasks||!data.counts)return null;
+  const state=localData('dbb.textbook');
+  const counts=state.counts||{},tasks={};
+  for(const [key,row] of Object.entries(data.counts)){
+    if(!/^\d+$/.test(key)||Number(key)>day||!Number.isInteger(row?.n)||row.n<0||row.n>90||
+       !Number.isInteger(row.points)||row.points<0||row.points>Math.min(15,row.n))return null;
+    counts[key]={n:Math.max(row.n,counts[key]?.n||0),points:Math.max(row.points,counts[key]?.points||0)};
+  }
+  for(const [id,row] of Object.entries(data.tasks)){
+    if(!Object.hasOwn(guides,id)||!Number.isInteger(row?.total)||row.total<1||row.total>15||
+       !Number.isInteger(row.n)||row.n<0||row.n>row.total||row.done!==(row.n===row.total))return null;
+    tasks[id]={n:row.n,total:row.total,done:row.done};
+  }
+  return {day,counts,tasks};
+}
+function requestStudy(){
+  find('#studyBridge')?.contentWindow?.postMessage({kind:'study-request',since:studySince()},new URL(learn).origin);
+}
+function setupStudy(){
+  const input=find('#taskBook'),status=find('#studyStatus');
+  for(const value of [...Object.keys(guides),'demo']){
+    const opt=element('option',value==='demo'?'初中示例词':grades[value[0]]+terms[value[2]]+' · 参考词表');
+    opt.value=value;
+    input.append(opt);
+  }
+  const pref=localData('dbb.taskBook').value;
+  input.value=Object.hasOwn(guides,pref)||pref==='demo'?pref:book;
+  input.onchange=()=>selectTaskBook(input.value);
+  if(!['dunbaobao.com','www.dunbaobao.com'].includes(location.hostname)){
+    input.value='demo';
+    status.textContent='教材同步仅在官网可用';
+    return;
+  }
+  const frame=document.createElement('iframe');
+  frame.hidden=true;
+  frame.id='studyBridge';
+  frame.title='本机教材学习摘要';
+  frame.src=learn+'study-bridge.html';
+  frame.onload=requestStudy;
+  status.textContent='正在读取教材进度…';
+  const fallback=()=>{status.textContent='教材进度未同步，请允许本站存储后刷新。';};
+  const timeout=setTimeout(fallback,8000);
+  window.addEventListener('message',e=>{
+    if(e.source!==frame.contentWindow||e.origin!==new URL(learn).origin)return;
+    clearTimeout(timeout);
+    const report=acceptStudy(e.data,calendarDay(new Date()),studySince());
+    if(!report){fallback();return;}
+    try{
+      localStorage.setItem('dbb.textbook',JSON.stringify(report));
+      const last=e.data.last,choice=localData('dbb.taskBook');
+      if(choice.value!=='demo'&&Object.hasOwn(guides,last?.book)&&Number.isSafeInteger(last.time)&&last.time>(choice.time||0)){
+        selectTaskBook(last.book);
+      }
+      status.textContent='今日教材成长值 +'+(report.counts[report.day]?.points||0)+' / 15';
+      showPet();
+    }catch{fallback();}
+  });
+  document.body.append(frame);
+  window.addEventListener('pageshow',requestStudy);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestStudy();});
 }

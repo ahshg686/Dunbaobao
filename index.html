@@ -13,10 +13,12 @@
 <div class="mhead"><h2 id="dailyTitle">今日任务</h2><small id="taskCount" role="status"></small></div>
 <div id="taskLinks">
 <a href="#pet" id="care"><b>伙伴时间</b><span></span></a>
-<a href="practice.html#junior" id="vocab"><b>初中示例词</b><span></span></a>
+<a href="https://learn.dunbaobao.com/" id="vocab"><b>教材背词</b><span></span></a>
 <a href="practice.html#daily" id="quiz"><b>三科闯关</b><span></span></a>
 <a href="#camp" id="experiment"><b>科学实验</b><span></span></a>
 </div>
+<label>背词任务 <select id="taskBook" aria-label="背词任务"></select></label>
+<small id="studyStatus" role="status"></small><br>
 <small id="taskHint"></small>
 </article>
 <aside id="pet">
@@ -117,9 +119,10 @@
 <a href="#atlas" id="sail">和伙伴去寻宝 →</a>
 <details><summary>怎样获得成长值？</summary>
 <a href="practice.html#daily">每日闯关 · 完成一轮 +9</a>
+<a id="petBook" href="https://learn.dunbaobao.com/">教材每日计划 · 每词 +1</a>
 <a href="practice.html#english">初中示例词 · 每学一词 +1</a>
 <a id="petLab" href="#camp">实验营 · 每个首次完成的实验 +3</a>
-<small>从领养后开始计算，休息不扣分。仅保存在本浏览器，清除网站数据会重置宠物。教材背词站暂不计入。</small>
+<small>从领养后开始计算，休息不扣分。仅保存在本浏览器，清除网站数据会重置宠物。教材每日计划每词 +1，同一天跨册去重，最多 15 点。</small>
 </details>
 <details id="decorate" hidden><summary>取名字 · 布置小屋</summary>
 <label>昵称 <input id="nickname" maxlength="12" placeholder="请勿填写真实姓名" autocomplete="off"></label>
@@ -147,7 +150,7 @@
 <h3 id="badgeTotal"></h3><div id="trophies"></div>
 <h3>接下来练什么</h3><div id="suggestions"></div>
 <p id="englishData"></p>
-<small>教材英语进度单独保存在学习屋，可打开生词本查看「已掌握」。</small>
+<small>教材每日计划已接入，单词明细保存在教材站，可打开生词本查看「已掌握」。</small>
 <div class="actions"><a href="https://learn.dunbaobao.com/#wrong">教材生词本 ↗</a><a href="https://dunbaobao.com/?tool=center#mistakes">工具错题本 ↗</a></div>
 </dialog>
 <div class="row"><h2>初中开源学习工具</h2>

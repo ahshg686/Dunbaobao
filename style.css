@@ -339,3 +339,6 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #taskLinks span{display:block;font-size:14px;margin-top:4px}
 #taskHint{font-size:13px;font-weight:400}
 @media(max-width:780px){#today{padding:12px}#taskLinks{grid-template-columns:1fr 1fr;gap:6px}#taskLinks a{padding:9px}}
+
+#today label{font-size:14px;display:inline-block;margin:0 8px 6px 0}
+#studyStatus{display:inline-block;margin-bottom:5px}
