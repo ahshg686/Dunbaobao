@@ -277,3 +277,11 @@ for(const [n,stage] of [[9,1],[17,1],[18,2],[35,2],[36,3],[89,3],[90,4],[200,4]]
   assert.equal(pet(egg,4,8,n).stage,stage);
 }
 console.log('Egg, hatch and accessories passed');
+
+const tasksForDay=vm.runInNewContext(read('catalog.js')+'\n'+read('app.js')+';dailyTasks',{document:{createElement,querySelector}});
+const study={day:100,total:4,queue:[]};
+assert(tasksForDay(100,study,9,{'实验营-2':true},true,true,false).tasks.every(row=>row[1]));
+assert(tasksForDay(101,study,0,{},true,false,true).tasks.every(row=>!row[1]));
+assert(tasksForDay(100,{...study,total:0},0,{},false,false,false).tasks[1][1]);
+assert(!tasksForDay(100,{...study,queue:['cat']},0,{},false,false,false).tasks[1][1]);
+console.log('Daily hub, reduced word load and rollover passed');

@@ -196,6 +196,7 @@ if (typeof document === 'undefined') {
   };
   const daily=setupDaily(el,warning);
   function route() {
+    if(location.hash==='#junior')grade.value='初中';
     const active=location.hash==='#daily';
     el('daily').hidden=!active;
     const math = location.hash === '#fractions';
