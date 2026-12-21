@@ -333,3 +333,14 @@ for(let n=1;n<=8;n++){
   assert.equal(starsForDay(historyStars,day,true).points,n*3);
 }
 console.log('Daily stars, rest days, milestones and duplicate prevention passed');
+const [balanceTrip,cityList]=vm.runInNewContext(read('catalog.js')+'\n'+read('app.js')+';[travelBalance,travelCities]',{document:{createElement,querySelector}});
+assert.equal(new Set(cityList.map(row=>row[0])).size,8);
+for(const row of cityList)assert(row[3][row[4]]&&row[5]&&row[6]);
+assert.equal(balanceTrip({},{},[]).energy,1);
+const passport={days:{50:true},cards:{北京:true}};
+const tripDays=[{day:51,active:true},{day:52,active:false}];
+const tally=balanceTrip(passport,{50:true,51:true},tripDays);
+assert.equal(tally.energy,2);
+assert.equal(tally.count,1);
+assert.equal(balanceTrip({...passport,days:tally.stamps},{},[]).energy,2);
+console.log('City prompts, travel days, overlapping rewards and retained energy passed');

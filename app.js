@@ -1516,6 +1516,7 @@ function renderTasks(){
   });
   find('#taskCount').textContent=dateText(day)+' · '+completed+' / 4 项';
   renderStars(day,completed);
+  travelSummary();
   find('#experiment').onclick=()=>{
     find('#camp').open=true;
     if(activeExperiment!==index)selectCamp(index,true);
@@ -1755,3 +1756,109 @@ function weeklyPoster(week,badges){
     };
   },'image/png');
 }
+
+function travelBalance(saved,stars,days){
+  const stamps={...saved.days};
+  for(const [date,done] of Object.entries(stars))if(done===true)stamps[date]=true;
+  for(const row of days)if(row.active)stamps[row.day]=true;
+  const cards=travelCities.map(([city])=>saved.cards?.[city]===true);
+  const count=cards.filter(Boolean).length;
+  return {stamps,cards,count,energy:1+Object.keys(stamps).length-count};
+}
+function drawPostcard(i,collected){
+  const [city,theme,,,,,line,sky,ink,path]=travelCities[i];
+  const canvas=find('#postcard'),c=canvas.getContext('2d');
+  canvas.setAttribute('aria-label',city+' · '+theme+(collected?' · '+line:' · 明信片预览'));
+  c.fillStyle=sky;c.fillRect(0,0,1000,550);
+  c.fillStyle='#fff9de';c.beginPath();c.arc(800,173,92,0,Math.PI*2);c.fill();
+  c.fillStyle=ink;
+  c.font='bold 68px sans-serif';c.fillText(city,46,98);
+  c.font='bold 30px sans-serif';c.fillText('0'+(i+1)+'  /  '+theme,50,154);
+  c.fill(new Path2D(path),'evenodd');
+  c.fillStyle='#fffaf0';c.fillRect(0,388,1000,162);
+  c.fillStyle=ink;c.font='bold 36px sans-serif';
+  c.fillText(collected?line:'答对城市小问答，收藏这张明信片',42,458,752);
+  c.font='26px sans-serif';c.fillText('墩宝宝学习屋   ·   '+(collected?'旅行纪念':'旅行预览'),44,515);
+  c.save();c.translate(795,392);c.scale(.65,.65);paintCottage(c);c.restore();
+}
+let travelIndex=0;
+function travelState(){
+  const day=calendarDay(new Date()),saved=localData('dbb.travel');
+  const state=travelBalance(saved,localData('dbb.stars'),[...weekReport(day,true),...weekReport(day,false)]);
+  const changed=Object.keys(state.stamps).length!==Object.keys(saved.days||{}).length;
+  if(changed){
+    try{localStorage.setItem('dbb.travel',JSON.stringify({...saved,days:state.stamps}));}
+    catch{state.failed=true;}
+  }
+  return state;
+}
+function travelSummary(){
+  const state=travelState();
+  find('#travelOpen').textContent='宠物旅行 · '+state.count+'/'+travelCities.length+' 张 · 能量 '+state.energy;
+  return state;
+}
+function showTravel(i,message=''){
+  const state=travelSummary(),dialog=find('#travel');
+  travelIndex=i;
+  const [city,theme,question,options,right,hint,line]=travelCities[i];
+  const owned=state.cards[i],adopted=Number.isInteger(localData('dbb.egg').rounds);
+  const canGo=adopted&&state.energy>0;
+  const bar=find('#cities'),answers=find('#cityAnswers'),reply=find('#cityReply');
+  find('#travelCount').textContent='能量 '+state.energy+' · 明信片 '+state.count+' / '+travelCities.length+(state.count===travelCities.length?' · 已集齐':'');
+  bar.replaceChildren();
+  travelCities.forEach(([name],j)=>{
+    const button=element('button',(state.cards[j]?'✓ ':'')+name);
+    button.setAttribute('aria-pressed',String(i===j));
+    button.onclick=()=>{showTravel(j);bar.children[j].focus();};
+    bar.append(button);
+  });
+  drawPostcard(i,owned);
+  find('#cityQuestion').textContent=owned?city+' · '+theme:question;
+  answers.replaceChildren();
+  reply.textContent=message||(owned?question+' 答案是「'+options[right]+'」。'+line:
+    !adopted?'先领养一枚宠物蛋，就能一起出发。':!canGo?(state.stamps[calendarDay(new Date())]?'明天学习后可再得 1 点能量。':'今天开始学习，回来就能获得 1 点能量。'):'答对即可收藏，答错可重试。');
+  if(state.failed)reply.textContent+=' 浏览器无法保存，请允许本站存储后重试。';
+  if(!owned&&canGo)options.forEach((option,j)=>{
+    const button=element('button',option);
+    button.onclick=()=>{
+      if(j!==right){reply.textContent='再想想。'+hint;return;}
+      const fresh=travelState();
+      if(fresh.cards[i]||fresh.energy<1)return showTravel(i);
+      const cards={...localData('dbb.travel').cards,[city]:true};
+      try{localStorage.setItem('dbb.travel',JSON.stringify({days:fresh.stamps,cards}));}
+      catch{reply.textContent='未能保存明信片，请允许浏览器存储后重试。';return;}
+      showTravel(i,'答对了！已收藏「'+city+'」。'+line);
+      find('#saveCity').focus();
+    };
+    answers.append(button);
+  });
+  const save=find('#saveCity'),next=find('#nextCity'),go=find('#travelLearn');
+  save.hidden=!owned;
+  save.onclick=()=>{
+    const a=element('a','');
+    a.download='宠物旅行-'+city+'.png';
+    a.href=find('#postcard').toDataURL('image/png');
+    a.click();
+  };
+  next.hidden=!owned||!canGo||state.count===travelCities.length;
+  next.onclick=()=>{
+    const target=travelCities.map((_,j)=>(i+j+1)%travelCities.length).find(j=>!state.cards[j]);
+    showTravel(target);bar.children[target].focus();
+  };
+  go.hidden=canGo||state.count===travelCities.length;
+  go.textContent=adopted?'去今日任务':'去领养';
+  go.onclick=()=>{dialog.close();find(adopted?'#quiz':'#petAction').focus();};
+}
+function setupTravel(){
+  const dialog=find('#travel');
+  find('#travelOpen').onclick=()=>{
+    const first=travelState().cards.indexOf(false);
+    dialog.showModal();
+    showTravel(first<0?0:first);
+  };
+  find('#travelClose').onclick=()=>dialog.close();
+  window.addEventListener('storage',event=>{
+    if(dialog.open&&event.key==='dbb.travel')showTravel(travelIndex);
+  });
+}
+if(typeof window!=='undefined')setupTravel();
