@@ -315,3 +315,16 @@ console.log('Weekly totals and minimum sample size passed');
 const homeIds=[...read('index.html').matchAll(/\sid="([^"]+)"/g)].map(match=>match[1]);
 assert.equal(new Set(homeIds).size,homeIds.length);
 console.log('Homepage identifiers are unique');
+const starsForDay=vm.runInNewContext(read('catalog.js')+'\n'+read('app.js')+';starProgress',{document:{createElement,querySelector}});
+const historyStars={};
+for(let n=1;n<=8;n++){
+  const day=n*2;
+  assert.equal(starsForDay(historyStars,day,false).points,(n-1)*3);
+  const reward=starsForDay(historyStars,day,true);
+  assert.equal(reward.earned,true);
+  assert.equal(reward.next?.[0],[1,3,7].find(goal=>goal>n));
+  historyStars[day]=true;
+  assert.equal(starsForDay(historyStars,day,true).earned,false);
+  assert.equal(starsForDay(historyStars,day,true).points,n*3);
+}
+console.log('Daily stars, rest days, milestones and duplicate prevention passed');

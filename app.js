@@ -1259,13 +1259,54 @@ function updateMood(points,stage,adopted){
     petMood('cheer','一起进步啦！成长值 +'+(points-previous));
   }
 }
+const starMilestones=[[1,'屋顶金星','roofStars'],[3,'双侧星','starPair'],[7,'节日彩灯','starLights']];
+function starProgress(history,day,complete){
+  const earned=complete&&history[day]!==true;
+  const count=Object.values(history).filter(value=>value===true).length+Number(earned);
+  const next=starMilestones.find(([goal])=>count<goal);
+  return {count,earned,points:count*3,next};
+}
+let starTimer;
+function renderStars(day,completed){
+  const history=localData('dbb.stars');
+  let state=starProgress(history,day,completed===4);
+  let failed=false;
+  if(state.earned){
+    try{
+      localStorage.setItem('dbb.stars',JSON.stringify({...history,[day]:true}));
+    }catch{
+      failed=true;
+      state=starProgress(history,day,false);
+    }
+  }
+  const {count,earned,next}=state;
+  const collected=earned||history[day]===true;
+  for(const [goal,,id] of starMilestones)find('#'+id).setAttribute('display',count>=goal?'inline':'none');
+  find('#starTrack').dataset.collected=String(collected);
+  find('#starTitle').textContent='★ '+count+' 颗学习星';
+  find('#starGoal').textContent=next?'再集 '+(next[0]-count)+' 颗解锁'+next[1]:'屋顶装饰已集齐';
+  find('#taskHint').textContent=failed?'奖励未保存，请允许本站存储后刷新。':collected?
+    '今日奖励已到账 · 学习星 +1，成长值 +3':'完成 4 项任务，获得 1 颗星和额外 3 点成长值。';
+  if(!earned)return;
+  const prize=starMilestones.find(([goal])=>goal===count);
+  const toast=find('#starToast');
+  toast.hidden=false;
+  toast.textContent='★ 今日任务全完成！成长值 +3'+(prize?' · 解锁'+prize[1]:' · 收获第 '+count+' 颗星');
+  clearTimeout(starTimer);
+  starTimer=setTimeout(()=>{toast.hidden=true;},4200);
+  paintPet();
+}
 function showPet(){
+  paintPet();
+  renderTasks();
+}
+function paintPet(){
   campRead();
   const egg=localData('dbb.egg');
   const rounds=Object.values(localData('dbb.daily')).filter(a=>a.length===9).length;
   const words=Object.values(localData('dbb.pet.words')).reduce((n,row)=>n+row.length,0);
   const adopted=Number.isInteger(egg.rounds);
-  const {points,stage,goal}=petProgress(adopted?egg:{rounds,labs:campDone.size},rounds,campDone.size,adopted?words:0,adopted?lootPoints()+bookPoints():0);
+  const {points,stage,goal}=petProgress(adopted?egg:{rounds,labs:campDone.size},rounds,campDone.size,adopted?words:0,adopted?lootPoints()+bookPoints()+starProgress(localData('dbb.stars'),calendarDay(new Date()),false).points:0);
   const button=find('#petAction'),note=find('#petNote'),meter=find('#petMeter');
   const ready=adopted&&!stage&&points>=9;
   find('#pet').setAttribute('data-stage',stage);
@@ -1292,7 +1333,6 @@ function showPet(){
   note.textContent=!adopted?'领养后集满 9 点成长值，帮它破壳。':
     '成长值 '+points+' · '+(ready?'可以破壳了！':stage===4?'已解锁特殊形态，换个伙伴看看吧！':
       '再得 '+(goal-points)+' 点'+['就能破壳','解锁围巾','解锁皇冠','解锁「'+legend+'」'][stage]);
-  renderTasks();
   find('#petVisit').textContent=adopted?'学习宠物 · '+points+' 点成长值'+(ready?' · 可破壳':''):'领养宠物蛋';
   button.textContent=!adopted?'领养宠物蛋':ready?'帮它破壳':'去学习';
   button.onclick=event=>{
@@ -1331,6 +1371,9 @@ if(typeof window!=='undefined'){
   find('#petTouch').onclick=()=>{
     if(Number.isInteger(localData('dbb.egg').rounds))completeCare();
     if(petBox.dataset.mood==='nap')return petMood('hello','睡醒啦，一起学习吧！');
+    const today=calendarDay(new Date());
+    if(localData('dbb.stars')[today]===true)return petMood('cheer','今天的星星收好啦，辛苦了！');
+    if(petBox.dataset.stage==='0'&&Number(find('#petMeter').value)>=9)return petMood('cheer','准备好了！点「帮它破壳」吧！');
     petMood('hello',petBox.dataset.stage==='0'?'咚咚！里面的小家伙回应你了':'收到你的摸摸啦！');
   };
   window.setInterval(()=>{
@@ -1415,7 +1458,7 @@ function renderTasks(){
     days.append(cell);
   });
   find('#taskCount').textContent=dateText(day)+' · '+completed+' / 4 项';
-  find('#taskHint').textContent=completed===4?'今天的任务都完成了！明天再来探索。':'按本地日期更新，请在同一浏览器内学习。';
+  renderStars(day,completed);
   find('#experiment').onclick=()=>{
     find('#camp').open=true;
     if(activeExperiment!==index)selectCamp(index,true);
