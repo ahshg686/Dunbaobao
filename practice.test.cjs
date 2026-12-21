@@ -91,3 +91,17 @@ for(let d=20000;d<20365;d++){
   });
 }
 console.log('365 daily decks verified');
+const {dailyReview,reviewResult}=require('./catalog.js');
+const answers=dailyDeck(21000,science).map((row,i)=>i<3?1-row[2]:row[2]);
+const original={21000:answers};
+const retries={};
+const due=day=>dailyReview(original,retries,day);
+assert.equal(due(21000).pending.length,3);
+for(const q of due(21000).pending)retries[q.id]=reviewResult(21000,0,true);
+assert.equal(due(21000).later,3);
+for(const q of due(21001).pending)retries[q.id]=reviewResult(21001,1,true);
+assert.equal(due(21003).pending.length,0);
+for(const q of due(21004).pending)retries[q.id]=reviewResult(21004,2,q.i!==0);
+assert.equal(due(21004).done,2);
+assert.equal(due(21004).pending[0].passes,0);
+console.log('Independent retries, next day, three-day follow-up and reset passed');

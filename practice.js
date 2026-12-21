@@ -1,6 +1,6 @@
 'use strict';
 const examples = {
-  初中: 'river 河流|garden 花园|bridge 桥|weather 天气|cloud 云|travel 旅行|picnic 野餐|healthy 健康的|library 图书馆|borrow 借入|return 归还|lesson 课|quiet 安静的|careful 仔细的|share 分享|choose 选择|future 未来|useful 有用的|habit 习惯|protect 保护|forest 森林|museum 博物馆|invite 邀请|practice 练习|prepare 准备|journey 旅程|improve 改进',
+  初中: typeof document==='undefined'?require('./catalog.js').juniorExamples:juniorExamples,
   高中: 'hypothesis 假设|evidence 证据|observe 观察|analyze 分析|variable 变量|estimate 估计|accurate 准确的|conclude 得出结论|significant 显著的|adapt 适应|diverse 多样的|sustainable 可持续的|resource 资源|efficient 高效的|perspective 视角|challenge 挑战|potential 潜力|strategy 策略|evaluate 评价|contrast 对比|consequence 后果|independent 独立的|illustrate 举例说明|essential 必不可少的'
 };
 const dailyLimit = 15;
@@ -197,7 +197,7 @@ if (typeof document === 'undefined') {
   const daily=setupDaily(el,warning);
   function route() {
     if(location.hash==='#junior')grade.value='初中';
-    const active=location.hash==='#daily';
+    const active=['#daily','#review'].includes(location.hash);
     el('daily').hidden=!active;
     const math = location.hash === '#fractions';
     const pair = location.hash === '#pair';
@@ -319,26 +319,7 @@ function setupPair(el) {
   });
 }
 
-function dailyDeck(day,science) {
-  const words=examples.初中.split('|').map(w=>w.split(' '));
-  const deck=[];
-  for(let i=0;i<3;i++){
-    const n=day*3+i;
-    const [word,meaning]=words[n%words.length];
-    const [other,wrong]=words[(n+1+day%23)%words.length];
-    deck.push([word,[meaning,wrong],0,other+' 的意思是“'+wrong+'”。']);
-    const a=3+n%13,b=2+n%8,c=2+n%15;
-    deck.push([c+' − '+a+' × '+b+' = ?',[String(c-a*b),String((c-a)*b)],0,
-      '先算乘法，'+a+' × '+b+' = '+a*b+'，再用 '+c+' 减去 '+a*b+'。']);
-    const q=science[n%science.length];
-    deck.push([q[0],q[1],q[2],q[6]]);
-  }
-  return deck.map(([q,options,key,why],i)=>{
-    const flip=Math.floor(Math.abs(Math.sin(day*9+i))*10000)%2;
-    return [q,flip?options.slice().reverse():options,key^flip,why];
-  });
-}
-if(typeof document==='undefined')module.exports.dailyDeck=dailyDeck;
+if(typeof document==='undefined')module.exports.dailyDeck=require('./catalog.js').dailyDeck;
 
 function setupDaily(el,warning){
   const panel=el('quest');
@@ -355,29 +336,69 @@ function setupDaily(el,warning){
     panel.append(node);
     return node;
   }
+  let records={},memoryOnly=false;
+  function loadReview(){
+    if(!memoryOnly)try{records=JSON.parse(localStorage.getItem('dbb.daily.review'))||{};}
+    catch{memoryOnly=true;warning();}
+  }
+  function review(day,last){
+    loadReview();
+    const {pending,later,done,soon}=dailyReview(history,records,day);
+    panel.replaceChildren();
+    el('stars').textContent='待复习 '+pending.length+' 题 · 等待下次复习 '+later+' 题 · 已巩固 '+done+' 题';
+    const item=pending.find(row=>row.id!==last)||pending[0];
+    if(!item){
+      add('h2',later||done?'今天的错题已复习完':'近 30 天还没有错题');
+      if(later)add('p','下一次复习在 '+(soon-day)+' 天后。');
+      add('a','继续今日练习 →').href='#daily';
+      return;
+    }
+    const {id,d,i,q,opts,key,why,answer,passes}=item;
+    add('small',['英语','数学','科学'][i%3]+' · '+(d===day?'今天':(day-d)+' 天前')+' · 第 '+(passes+1)+' 次订正');
+    add('h2',q);
+    const order=passes%2?[0,1]:[1,0];
+    order.forEach(j=>add('button',opts[j],()=>{
+      loadReview();
+      if(today()!==day||!dailyReview(history,records,day).pending.some(row=>row.id===id&&row.passes===passes))return render();
+      const correct=j===key;
+      records[id]=reviewResult(day,passes,correct);
+      for(const k of Object.keys(records))if(Number(k.split('-')[0])<day-59)delete records[k];
+      try{localStorage.setItem('dbb.daily.review',JSON.stringify(records));}
+      catch{memoryOnly=true;warning();}
+      panel.replaceChildren();
+      add('h2',correct?'答对了':'再想一想');
+      add('b',q);
+      add('p','首次选了「'+opts[answer]+'」，正确答案是「'+opts[key]+'」。');
+      add('p',why);
+      add('small',correct?['明天再复习一次。','3 天后再复习一次。','已完成三次订正。'][passes]:'这道题会保留，再试一次。');
+      add('button',pending.length===1?(correct?'查看复习进度':'再试一次'):'下一题',()=>{load();review(today(),id);}).className='primary';
+      el('stars').textContent=correct?'本次答对 · 待复习 '+(pending.length-1)+' 题':'仍需练习 · 待复习 '+pending.length+' 题';
+    }));
+  }
   function render(feedback=false){
     load();
+    const reviewing=location.hash==='#review';
+    el('meter').hidden=reviewing;
+    el('practiceTitle').textContent=reviewing?'错题复习':'三科练习';
+    el('practiceIntro').textContent=reviewing?'回顾近 30 天的三科错题。答对后隔天、再隔 3 天复习。答错从头复习，首次成绩保持不变。':'英语、数学、科学各 3 题。答完每题可以查看解析。';
+    if(reviewing)return review(today());
     const day=today(),deck=dailyDeck(day,dailyScience);
     const answers=history[day]??[];
     const count=answers.length;
     if(!count)feedback=false;
     const stars=answers.filter((a,i)=>a===deck[i][2]).length;
-    let streak=0;
-    while(history[day-(count===9?0:1)-streak]?.length===9)streak++;
-    el('stars').textContent='★ '+stars+' / 9　·　连续完成 '+streak+' 天';
+    el('stars').textContent='已答 '+count+' / 9 题 · 正确 '+stars+' 题';
     el('meter').value=count;
     panel.replaceChildren();
     if(count===9&&!feedback){
-      add('h2','今日通关！获得 '+stars+' 颗星');
-      const goal=[1,3,7,21].find(n=>n>streak);
-      add('p',([1,3,7,21].includes(streak)?'达成「连闯 '+streak+' 天」！':'')+
-        (goal?'再坚持 '+(goal-streak)+' 天获得下一枚徽章。':'已集齐连续闯关徽章！'));
-      add('a','查看我的成长 →').href='index.html#growth';
-      if(stars<9)add('h3','今日错题回顾');
+      add('h2','今日练习完成 · 答对 '+stars+' / 9 题');
+      add('a','查看学习记录 →').href='index.html#growth';
+      if(stars<9)add('a','重做错题 →').href='#review';
+      const recap=add('details','');recap.hidden=stars===9;
+      const summary=document.createElement('summary');summary.textContent='查看今日错题与解析';recap.append(summary);
       deck.forEach(([q,opts,key,why],i)=>{
         if(answers[i]!==key){
-          add('b',q+' → '+opts[key]);
-          add('p',why);
+          recap.append(add('b',q+' → '+opts[key]),add('p',why));
         }
       });
       return;
@@ -401,7 +422,8 @@ function setupDaily(el,warning){
   function refresh(){
     if(!el('daily').hidden)render();
   }
-  window.addEventListener('storage',e=>{if(e.key==='dbb.daily')refresh();});
+  window.addEventListener('storage',e=>{if(e.key==='dbb.daily'||e.key==='dbb.daily.review')refresh();});
+  window.addEventListener('pageshow',refresh);
   let date=today();
   setInterval(()=>{if(date!==today()){date=today();refresh();}},10000);
   return render;

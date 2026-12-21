@@ -1337,12 +1337,12 @@ function renderStars(day,completed){
   find('#starTitle').textContent='★ '+count+' 颗学习星';
   find('#starGoal').textContent=next?'再集 '+(next[0]-count)+' 颗解锁'+next[1]:'屋顶装饰已集齐';
   find('#taskHint').textContent=failed?'奖励未保存，请允许本站存储后刷新。':collected?
-    '今日奖励已到账 · 学习星 +1，成长值 +3':'完成 4 项任务，获得 1 颗星和额外 3 点成长值。';
+    '今日奖励已到账 · 学习星 +1，成长值 +3':'完成三项学习和课后陪伴可获得学习星。';
   if(!earned)return;
   const prize=starMilestones.find(([goal])=>goal===count);
   const toast=find('#starToast');
   toast.hidden=false;
-  toast.textContent='★ 今日任务全完成！成长值 +3'+(prize?' · 解锁'+prize[1]:' · 收获第 '+count+' 颗星');
+  toast.textContent='★ 今日学习与陪伴已完成！成长值 +3'+(prize?' · 解锁'+prize[1]:' · 收获第 '+count+' 颗星');
   clearTimeout(starTimer);
   starTimer=setTimeout(()=>{toast.hidden=true;},4200);
   paintPet();
@@ -1502,7 +1502,14 @@ function renderTasks(){
     link.querySelector('span').textContent=(done?'✓ ':'')+label+(done?'':' →');
     if(done)completed++;
   }
-  find('#taskBar').value=completed;
+  const studyCount=tasks.filter(([id,done])=>id!=='care'&&done).length;
+  find('#taskBar').value=studyCount;
+  const review=dailyReview(localData('dbb.daily'),localData('dbb.daily.review'),day);
+  const redo=find('#redo');
+  redo.dataset.done=String(!review.pending.length&&!!(review.done+review.later));
+  redo.querySelector('span').textContent=review.pending.length?'待订正 '+review.pending.length+' 题 →':
+    review.later?'下次在 '+(review.soon-day)+' 天后':review.done?'已巩固 '+review.done+' 题':'暂无错题';
+
   const week=weekReport(day,false);
   find('#peekText').textContent='已学习 '+week.filter(d=>d.active).length+' 天 · 查看周报';
   const days=find('#peekDays');
@@ -1514,7 +1521,7 @@ function renderTasks(){
     if(d.day===day)cell.setAttribute('aria-current','date');
     days.append(cell);
   });
-  find('#taskCount').textContent=dateText(day)+' · '+completed+' / 4 项';
+  find('#taskCount').textContent=dateText(day)+' · '+studyCount+' / 3 项';
   renderStars(day,completed);
   travelSummary();
   find('#experiment').onclick=()=>{
@@ -1918,3 +1925,86 @@ function setupTravel(){
   });
 }
 if(typeof window!=='undefined')setupTravel();
+
+function readStudyFile(data,day){
+  const fail=()=>{throw Error('备份格式或日期无效，请选择本站下载的学习备份。');};
+  const dict=x=>x&&typeof x==='object'&&!Array.isArray(x);
+  if(!dict(data)||data.format!=='dbb-study-1'||!dict(data.daily)||!dict(data.review)||!dict(data.stars)||!Array.isArray(data.labs))fail();
+  const validDate=k=>/^[1-9]\d{4}$/.test(k)&&+k<=day+1;
+  for(const [k,row] of Object.entries(data.daily)){
+    if(!validDate(k)||!Array.isArray(row)||row.length>9||!row.every(n=>n===0||n===1))fail();
+  }
+  for(const [id,r] of Object.entries(data.review)){
+    const [d,i]=id.split('-');
+    if(!/^\d{5}-[0-8]$/.test(id)||data.daily[d]?.[i]===undefined||!dict(r)||
+      ![0,1,2,3].includes(r.passes)||!Number.isInteger(r.due)||r.due<+d||r.due>day+4)fail();
+  }
+  for(const [k,v] of Object.entries(data.stars))if(!validDate(k)||v!==true)fail();
+  if(data.labs.some(n=>!Number.isInteger(n)||n<0||n>=campLabs.length))fail();
+  return data;
+}
+function mergeStudyFile(local,incoming){
+  const daily={...local.daily},review={...local.review};
+  let conflicts=0;
+  for(const [day,row] of Object.entries(incoming.daily)){
+    const current=daily[day]||[];
+    if(current.some((v,i)=>i<row.length&&v!==row[i])){conflicts++;continue;}
+    if(row.length>current.length)daily[day]=row;
+    row.forEach((_,i)=>{
+      const id=day+'-'+i,r=incoming.review[id];
+      if(r&&!review[id])review[id]={passes:r.passes,due:r.due};
+    });
+  }
+  return {format:'dbb-study-1',daily,review,stars:{...incoming.stars,...local.stars},labs:[...new Set([...local.labs,...incoming.labs])],conflicts};
+}
+function setupStudyFiles(){
+  const info=find('#fileInfo'),input=find('#studyFile'),restore=find('#restoreStudy');
+  let pending,previous;
+  function snapshot(){
+    const get=k=>JSON.parse(localStorage.getItem('dbb.'+k)||'{}');
+    const labs=campLabs.map((_,i)=>i).filter(i=>localStorage.getItem('dbb.camp.v1.'+i)==='done');
+    return readStudyFile({format:'dbb-study-1',daily:get('daily'),review:get('daily.review'),stars:get('stars'),labs},calendarDay(new Date()));
+  }
+  find('#backupStudy').onclick=()=>{
+    try{
+      const data=snapshot(),a=element('a','');
+      const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+      a.href=url;a.download='墩宝宝学习备份-'+calendarDay(new Date())+'.json';
+      a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+      info.textContent='已请求下载，请在文件中确认保存。';
+    }catch{info.textContent='本机记录读取失败，请检查浏览器存储权限。';}
+  };
+  find('#pickStudy').onclick=()=>{restore.hidden=true;input.value='';input.click();};
+  input.onchange=async()=>{
+    restore.hidden=true;
+    const file=input.files[0];
+    if(!file)return;
+    try{
+      if(file.size>2000000)throw Error();
+      const data=readStudyFile(JSON.parse(await file.text()),calendarDay(new Date()));
+      if(input.files[0]!==file)return;
+      previous=snapshot();pending=mergeStudyFile(previous,data);
+      info.textContent='文件含 '+Object.keys(data.daily).length+' 天练习、'+Object.keys(data.review).length+' 条订正、'+Object.keys(data.stars).length+' 颗学习星、'+data.labs.length+' 个实验。'+pending.conflicts+' 天答案冲突。冲突时保留本机答案和订正，合并后刷新。';
+      restore.hidden=false;
+    }catch{info.textContent='文件无效或无法读取，请选择本站下载的学习备份。';}
+  };
+  restore.onclick=()=>{
+    restore.hidden=true;
+    const undo=[];
+    try{
+      if(JSON.stringify(previous)!==JSON.stringify(snapshot())){info.textContent='本机记录已变化，请重新选择文件。';return;}
+      const rows=[['dbb.daily',JSON.stringify(pending.daily)],['dbb.daily.review',JSON.stringify(pending.review)],['dbb.stars',JSON.stringify(pending.stars)],...pending.labs.map(i=>['dbb.camp.v1.'+i,'done'])];
+      for(const [key,value] of rows){
+        const old=localStorage.getItem(key);
+        if(old===value)continue;
+        localStorage.setItem(key,value);
+        undo.push([key,old]);
+      }
+      location.reload();
+    }catch{
+      info.textContent='合并失败，请检查浏览器空间和存储权限。';
+      for(const [key,old] of undo.reverse())old===null?localStorage.removeItem(key):localStorage.setItem(key,old);
+    }
+  };
+}
+if(typeof window!=='undefined')setupStudyFiles();

@@ -355,3 +355,11 @@ const legacy=balanceTrip({cards:Object.fromEntries(oldCities.map(c=>[c,true])),d
 assert.equal(legacy.count,8);
 assert.equal(legacy.energy,1);
 console.log('34 travel tiles, city scenes and legacy album migration passed');
+const [parseFile,mergeFile]=vm.runInNewContext(read('catalog.js')+'\n'+read('app.js')+';[readStudyFile,mergeStudyFile]',{document:{createElement,querySelector}});
+const baseStudy={format:'dbb-study-1',daily:{21000:[0]},review:{},stars:{},labs:[2]};
+const extraStudy={...baseStudy,daily:{21000:[0,1],21001:[1]},labs:[2,3]};
+assert.equal(mergeFile(baseStudy,parseFile(extraStudy,21001)).daily[21000].length,2);
+assert.equal(mergeFile(baseStudy,{...extraStudy,daily:{21000:[1,1]}}).conflicts,1);
+assert.throws(()=>parseFile({...baseStudy,daily:{21000:[5]}},21001));
+assert.throws(()=>parseFile({...baseStudy,labs:[-1]},21001));
+console.log('Study backup validation and conflict handling passed');
