@@ -188,8 +188,13 @@ for (const [i,area] of mapRegions.entries()){
   assert.equal(nodes['#vaultQuestion'].textContent,question);
   nodes['#keys'].children[(right+1)%choices.length].onclick();
   assert.equal(nodes['#clue'].textContent,hint);
+  assert.equal(nodes['#takeHome'].hidden,true);
   nodes['#keys'].children[right].onclick();
   assert(nodes['#vaultQuestion'].textContent.includes(title));
+  assert.equal(nodes['#takeHome'].hidden,false);
+  const gift=['几何领结','彩虹窗','晶石摆件','分享苹果','月牙灯','编织地毯'][i];
+  assert(nodes['#takeHome'].textContent.includes(gift));
+  assert.equal(nodes['#clue'].textContent.includes('极光天幕'),i===5);
   nodes['#loot'].children[i].onclick();
   assert.equal(nodes['#keys'].children.length,0);
 }

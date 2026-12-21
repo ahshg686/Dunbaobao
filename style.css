@@ -498,3 +498,12 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
   #starToast:not([hidden]){animation:starRise .38s ease-out}
   @keyframes starRise{from{opacity:0;transform:translate(-50%,12px)}}
 }
+#packList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+#packList button{border:1px dashed #b3cbbe;border-radius:12px;padding:8px 3px;background:#ffffffe0;font-size:14px;color:#204f42}
+#packList small{display:block;color:#396457;font-size:12px}
+#packList [aria-pressed]{border-style:solid}
+#packList [aria-pressed=true]{background:#fff0c4;border-color:#e3bc6c}
+#packList button:last-child{grid-column:1/-1}
+#packNote{display:block;margin-top:5px}
+#desk #pack summary{color:#175946;font-weight:bold}
+#takeHome{margin:4px 4px 4px 0}
