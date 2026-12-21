@@ -104,6 +104,7 @@
 <progress id="petMeter" aria-label="成长值"></progress>
 <p id="petNote"></p>
 <button id="petAction" class="primary">领养宠物蛋</button> <button id="nap" hidden>打个盹</button>
+<a href="#atlas" id="sail">和伙伴去寻宝 →</a>
 <details><summary>怎样获得成长值？</summary>
 <a href="practice.html#daily">每日闯关 · 完成一轮 +9</a>
 <a href="practice.html#english">初中示例词 · 每学一词 +1</a>
@@ -178,8 +179,10 @@
 <small id="campStorage">进度保存在当前浏览器。实验为简化模型，读数最多保留两位小数。</small>
 </details>
 <details id="atlas">
-<summary>知识探索地图 <span id="atlasCount"></span></summary>
-<p>任选一片区域，答对一题点亮一站。每区三站都点亮，就能收集一枚学科徽章。</p>
+<summary>六科冒险地图 <span id="atlasCount"></span></summary>
+<p>任选一个学科，点亮三站得徽章，再解开藏宝谜题。领养后每件新宝物为伙伴增加 3 点成长值。</p>
+<div class="mhead"><b id="crew"></b><small id="lootCount"></small></div>
+<div id="loot" role="group" aria-label="宝物图鉴"></div>
 <div id="sea">
 <svg viewBox="0 0 600 240" preserveAspectRatio="none" aria-hidden="true">
 <path fill="#badfdd" d="M0 60Q85 0 149 33T336 21T600 62V0H0ZM0 215Q176 157 345 211T600 184V240H0Z"/>
@@ -193,6 +196,11 @@
 <div id="mapChoices"></div>
 <p role="status" id="mapFeedback"></p>
 <div class="mhead"><a id="mapLab" target="_blank" rel="noopener noreferrer"></a><button id="mapNext" hidden>下一站</button></div>
+<div id="vault" hidden>
+<h3 id="riddle" tabindex="-1"></h3>
+<div id="keys"></div><p id="clue" role="status"></p>
+<button id="sailNext" class="primary"></button>
+</div>
 </div></details>
 <article id="science" aria-labelledby="curiosity">
 <div class="mhead"><b>每日科学趣题</b><select id="past" aria-label="选择今日或往期趣题"></select></div>

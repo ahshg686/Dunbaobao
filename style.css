@@ -314,3 +314,18 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #petPath .earned{background:#c9ebd2;color:#175946}
 #petPath [aria-current]{background:#175946;color:#fff}
 #pet #petMeter{width:100%;max-width:410px}
+
+#loot{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}
+#loot button{padding:6px 2px;border-radius:12px;background:#fff8df;color:#174b39}
+#loot button:focus-visible,#loot button:hover{outline:2px solid #19755b}
+#loot b,#loot small{display:block}
+#loot b{font-size:22px}
+#loot small{font-size:13px}
+#crew{overflow-wrap:anywhere}
+#vault{background:#fff7dc;border-radius:16px;padding:16px;margin-top:16px}
+#riddle{margin:0 0 10px;scroll-margin:20px}
+#keys{display:flex;flex-wrap:wrap;gap:8px}
+#clue{margin:10px 0}
+@media(max-width:650px){#loot{grid-template-columns:repeat(3,1fr)}#atlasCount{float:none;display:block}}
+#regions button{position:relative}
+#regions button[aria-pressed=true]:not([data-guide=""])::after{content:attr(data-guide);position:absolute;top:-8px;right:-2px;background:white;border-radius:50%;padding:0 4px;border:1px solid #185949;font-size:18px}

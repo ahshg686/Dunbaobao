@@ -457,6 +457,81 @@ if(typeof window!=='undefined'){
 
 const atlas=find('#atlas');
 const visited=new Set();
+const loot=new Map();
+const lootKey=i=>'dbb.voyage.'+regions[i].stops[0][0];
+function loadLoot(){
+  try{
+    regions.forEach((_,i)=>{
+      const value=localStorage.getItem(lootKey(i));
+      if(value)loot.set(i,value);
+    });
+  }catch{}
+}
+loadLoot();
+function lootPoints(){
+  return [...loot.values()].filter(v=>v==='pet').length*3;
+}
+function showLoot(){
+  find('#lootCount').textContent=loot.size===regions.length?'🏆 六科探险家':'宝物 '+loot.size+' / '+regions.length;
+  const box=find('#loot');
+  box.replaceChildren();
+  regions.forEach((area,i)=>{
+    const [icon,title]=treasures[i],done=loot.has(i);
+    const open=lit(area)===area.stops.length;
+    const slot=element('button','');
+    slot.append(element('b',done?icon:open?'🗝️':'🔒'),element('small',done?title:area.name));
+    slot.setAttribute('aria-label',area.name+' · '+(done?title:open?'解谜寻宝':'继续探索'));
+    slot.onclick=()=>{
+      chooseRegion(i);
+      find(open?'#riddle':'#mapQuestion').focus?.();
+    };
+    box.append(slot);
+  });
+}
+function showVault(i){
+  const area=regions[i],vault=find('#vault');
+  vault.hidden=lit(area)!==area.stops.length;
+  if(vault.hidden)return;
+  const [icon,title,question,choices,right,hint,why]=treasures[i];
+  const clue=find('#clue'),keys=find('#keys'),next=find('#sailNext');
+  keys.replaceChildren();
+  find('#riddle').textContent=question;
+  clue.textContent='三站已点亮，解开谜题就能打开宝箱。';
+  next.hidden=true;
+  function finish(message){
+    keys.replaceChildren();
+    find('#mapNext').hidden=true;
+    find('#riddle').textContent=icon+' '+title+' · 已收藏';
+    clue.textContent=message+question+' 答案是「'+choices[right]+'」。'+why;
+    const target=regions.map((_,j)=>(i+j+1)%regions.length).find(j=>!loot.has(j));
+    next.hidden=false;
+    next.textContent=target===undefined?'已集齐！查看探险家徽章':'去 '+regions[target].name+' →';
+    next.onclick=()=>{
+      if(target===undefined)return find('#growthOpen').click();
+      find('#loot').children[target].onclick();
+    };
+  }
+  if(loot.has(i))return finish('');
+  choices.forEach((answer,j)=>{
+    const btn=element('button',answer);
+    btn.onclick=()=>{
+      if(loot.has(i))return;
+      if(j!==right){clue.textContent=hint;return;}
+      loadLoot();
+      if(loot.has(i)){showLoot();return finish('');}
+      const adopted=Number.isInteger(localData('dbb.egg').rounds);
+      loot.set(i,adopted?'pet':'solo');
+      let message=adopted?'伙伴成长值 +3！':'寻宝成功！';
+      try{localStorage.setItem(lootKey(i),loot.get(i));}
+      catch{message+='本次记录仅保留到刷新前。';}
+      noteActivity('寻宝',i);
+      showLoot();
+      if(typeof window!=='undefined')showPet();
+      finish(message);
+    };
+    keys.append(btn);
+  });
+}
 const stations=regions.flatMap(r=>r.stops);
 try {
   for(const [key] of stations) {
@@ -470,6 +545,7 @@ function lit(region){
   return region.stops.filter(([id])=>visited.has(id)).length;
 }
 function updateAtlas(){
+  showLoot();
   const badges=regions.filter(r=>lit(r)===r.stops.length).length;
   find('#atlasCount').textContent=visited.size+' / '+stations.length+' 站 · '+badges+' 枚徽章';
   regions.forEach((region,i)=>{
@@ -497,6 +573,7 @@ function chooseRegion(i,position){
   });
   function refresh(){
     updateAtlas();
+    showVault(i);
     region.stops.forEach(([id,label],j)=>{
       buttons.children[j].textContent=(visited.has(id)?'✓ ':'')+label;
     });
@@ -539,7 +616,10 @@ function chooseRegion(i,position){
       const target=stations.slice(start).concat(stations.slice(0,start)).find(([id])=>!visited.has(id));
       next.hidden=false;
       next.textContent=target?'下一站 · '+target[1]+' →':'已集齐六枚徽章 · 回看地图';
+      const unlock=lit(region)===region.stops.length&&!loot.has(i);
+      if(unlock)next.textContent='打开藏宝谜题 ↓';
       next.onclick=()=>{
+        if(unlock&&!loot.has(i)){find('#riddle').focus?.();return;}
         if(!target){
           find('#regions').children[0].focus?.();
           atlas.scrollIntoView?.({block:'start'});
@@ -637,7 +717,8 @@ function renderGrowth(previous=false){
     last=date;
   }
   for(const n of [1,3,7,21])if(best>=n)wall.append(element('span','★ 连闯 '+n+' 天'));
-  find('#badgeTotal').textContent='徽章收藏 · '+wall.children.length+' / '+(regions.length+Object.keys(rewards).length+campGroups.length+4);
+  if(loot.size===regions.length)wall.append(element('span','🏆 六科探险家'));
+  find('#badgeTotal').textContent='徽章收藏 · '+wall.children.length+' / '+(regions.length+Object.keys(rewards).length+campGroups.length+5);
   if(!wall.children.length)wall.append(element('small','答对一题生活挑战，点亮第一枚徽章。'));
   const links=find('#suggestions');
   links.replaceChildren();
@@ -1041,8 +1122,8 @@ function campScene(i,v,lab){
 
 const petSteps=['宠物蛋','幼年','成长','成年','特殊'];
 const petLevels=[0,9,18,36,90];
-function petProgress(egg,rounds,labs,words){
-  const points=Math.max(0,rounds-egg.rounds)*9+Math.max(0,labs-egg.labs)*3+words;
+function petProgress(egg,rounds,labs,words,bonus=0){
+  const points=Math.max(0,rounds-egg.rounds)*9+Math.max(0,labs-egg.labs)*3+words+bonus;
   const stage=egg.hatched?Math.max(1,petLevels.filter(n=>points>=n).length-1):0;
   return {points,stage,goal:petLevels[stage+1]??petLevels[stage]};
 }
@@ -1115,13 +1196,16 @@ function showPet(){
   const rounds=Object.values(localData('dbb.daily')).filter(a=>a.length===9).length;
   const words=Object.values(localData('dbb.pet.words')).reduce((n,row)=>n+row.length,0);
   const adopted=Number.isInteger(egg.rounds);
-  const {points,stage,goal}=petProgress(adopted?egg:{rounds,labs:campDone.size},rounds,campDone.size,adopted?words:0);
+  const {points,stage,goal}=petProgress(adopted?egg:{rounds,labs:campDone.size},rounds,campDone.size,adopted?words:0,adopted?lootPoints():0);
   const button=find('#petAction'),note=find('#petNote'),meter=find('#petMeter');
   const ready=adopted&&!stage&&points>=9;
   find('#pet').setAttribute('data-stage',stage);
   find('#pet').setAttribute('data-crack',points>=3?'yes':'no');
   updateMood(points,stage,adopted);
   const [name,shell,legend]=drawRoom(adopted,points);
+  const icon=stage?({bird:'🐥',cat:'🐱',dragon:'🐲',dino:'🦕',redpanda:'🐾'})[find('#species').value]:'🥚';
+  for(const tile of find('#regions').children)tile.setAttribute('data-guide',adopted?icon:'');
+  find('#crew').textContent=adopted?icon+' '+name+' 和你一起探险':'🗺️ 自由探险';
   const path=find('#petPath');
   path.replaceChildren();
   petSteps.forEach((label,i)=>{
@@ -1189,11 +1273,20 @@ if(typeof window!=='undefined'){
   };
   find('#nickname').oninput=()=>{find('#petSaved').textContent='';};
   window.addEventListener('pageshow',showPet);
-  window.addEventListener('storage',showPet);
+  window.addEventListener('storage',e=>{
+    if(e.key?.startsWith('dbb.voyage.')){loadLoot();showLoot();}
+    showPet();
+  });
   find('#petVisit').onclick=()=>{
     find('#growth').close();
     find('#pet').scrollIntoView({block:'center'});
     find('#petAction').focus();
+  };
+  find('#sail').onclick=()=>{
+    atlas.open=true;
+    const target=regions.findIndex((_,i)=>!loot.has(i));
+    if(target>=0)chooseRegion(target);
+    atlas.scrollIntoView({block:'start'});
   };
   find('#petLab').onclick=()=>{find('#camp').open=true;};
 }

@@ -162,6 +162,8 @@ console.log('100 science questions, retries, archive and calendar rollover OK');
 
 const mapRegions=vm.runInNewContext(read('catalog.js')+';regions');
 assert.equal(mapRegions.length,6);
+const puzzles=vm.runInNewContext(read('catalog.js')+';treasures');
+assert.equal(puzzles.length,mapRegions.length);
 const ids=new Set();
 let earnedStations=0;
 for (const [i,area] of mapRegions.entries()){
@@ -180,7 +182,18 @@ for (const [i,area] of mapRegions.entries()){
     nodes['#mapNext'].onclick();
   }
   assert.equal(nodes['#regions'].children[i]['data-lit'],'true');
+  nodes['#loot'].children[i].onclick();
+  assert.equal(nodes['#vault'].hidden,false);
+  const [icon,title,question,choices,right,hint]=puzzles[i];
+  assert.equal(nodes['#riddle'].textContent,question);
+  nodes['#keys'].children[(right+1)%choices.length].onclick();
+  assert.equal(nodes['#clue'].textContent,hint);
+  nodes['#keys'].children[right].onclick();
+  assert(nodes['#riddle'].textContent.includes(title));
+  nodes['#loot'].children[i].onclick();
+  assert.equal(nodes['#keys'].children.length,0);
 }
+assert.equal(nodes['#lootCount'].textContent,'🏆 六科探险家');
 assert.equal(ids.size,18);
 assert.match(nodes['#atlasCount'].textContent,/18 \/ 18 站 · 6 枚徽章/);
 console.log('Six regions, 18 stops, hints, links and badges OK');
@@ -251,6 +264,7 @@ console.log('21 camp experiments, retry and certificate gate OK');
 const pet=vm.runInNewContext(read('catalog.js')+'\n'+read('app.js')+'\n;petProgress',{document:{createElement,querySelector}});
 const egg={rounds:4,labs:8};
 assert.equal(pet(egg,4,8,0).points,0);
+assert.equal(pet(egg,4,8,0,18).points,18);
 assert.equal(pet(egg,5,8,0).points,9);
 assert.equal(pet(egg,4,11,0).points,9);
 assert.equal(pet(egg,4,8,9).points,9);
