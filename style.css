@@ -344,3 +344,5 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #studyStatus{display:inline-block;margin-bottom:5px}
 
 #wordQuest:not([hidden]){display:inline-block;font-weight:600;padding:9px 0;text-decoration:underline;text-underline-offset:4px}
+
+#wordReview:not([hidden]){display:block;width:fit-content;background:#fff1ce;border-radius:12px;padding:9px 12px;margin-bottom:8px;color:#644716;font-weight:600}
