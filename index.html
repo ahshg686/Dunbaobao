@@ -33,6 +33,27 @@
 <path id="crack" d="M109 43 86 60 92 70 74 82 81 92" fill="none"/>
 </g>
 <g id="chick">
+<g id="petBody">
+<g id="legend">
+<g id="sunBird" fill="#ffb43f">
+<path d="M41 91Q2 95 -8 48Q11 61 13 57L2 28Q34 41 52 73M119 91Q158 95 168 48Q149 61 147 57L158 28Q126 41 108 73"/>
+<path fill="#fff3b2" d="M38 80 16 67 32 68 24 51 46 68M122 80 144 67 128 68 136 51 114 68"/></g>
+<g id="forestDino" fill="#53bd7c">
+<path d="M53 54Q-6 63 1 6Q40 8 53 54M107 63Q104 7 159 10Q165 58 107 63"/>
+<path d="M15 21 48 53M145 23 107 62M133 34V21M126 44H147" fill="none"/>
+<path d="M100 111Q156 123 152 73Q174 116 136 127L104 123Z"/></g>
+<g id="iceDragon" fill="#90e5ff">
+<path d="M41 62 -4 9 0 55 15 49 11 72ZM119 62 164 9 160 55 145 49 149 72Z"/>
+<path fill="#eefcff" d="M-4 9 25 55 2 39ZM164 9 135 55 158 39Z"/>
+<path d="M27 103 13 80 -6 97 12 120ZM133 103 147 80 166 97 148 120Z"/></g>
+<g id="moonCat">
+<path fill="#ffe36d" d="M129 8A71 71 0 1 0 157 94Q60 155 35 68Q25 11 129 8Z"/>
+<path fill="#f8b05c" d="M108 115Q146 119 138 84C119 54 159 49 157 89Q157 134 100 124Z"/>
+<path fill="#fff9c8" d="M146 31 151 44 163 47 151 52 146 65 141 52 129 47 141 44Z"/></g>
+<g id="maplePanda" fill="#ff9564">
+<path d="M72 70 23 88 28 72 -8 58 10 52 0 23 34 38 37 14ZM88 70 137 88 132 72 168 58 150 52 160 23 126 38 123 14Z"/>
+<path d="M12 40 51 67M148 40 109 67" fill="none"/></g>
+</g>
 <g id="bird">
 <path fill="#ffab41" d="M70 117q-28 13 0 10zm20 0q28 13 0 10z"/>
 <path fill="#ffda63" d="M78 34Q59 11 81 23Q99 10 89 35C137 41 151 124 80 124S20 39 78 34Z"/>
@@ -67,6 +88,8 @@
 <path id="scarf" fill="#41b398" d="M44 82Q80 92 116 82L114 94 103 96 115 112 99 114 90 97Q64 99 45 94Z"/>
 <path id="crown" fill="#ffb636" d="M61 33 54 10 73 20 81 4 91 20 107 10 100 33Z"/>
 </g>
+<path id="gem" fill="#fff497" d="M80 90 85 99 95 100 88 107 89 117 80 112 71 117 72 107 65 100 75 99Z"/>
+</g>
 <g id="pieces" fill="#fffdf1"><path d="M36 91 55 103 63 90 79 109V125Q41 122 36 91Z"/><path d="M81 109 102 88 108 99 124 89Q121 122 81 125Z"/></g>
 <path id="love" fill="#ff887f" d="M132 26C110 10 130 0 132 12C137 0 155 10 132 26Z"/>
 <path id="dream" fill="none" d="M128 46h10l-10 11h10m-2-34h15l-15 16h15"/>
@@ -77,6 +100,7 @@
 <div class="petChoice"><label for="species">伙伴</label>
 <select id="species"><option value="bird">小黄鸟</option><option value="dino">小恐龙</option><option value="dragon">小龙</option><option value="cat">小猫</option><option value="redpanda">小熊猫</option></select></div>
 <h2 id="petName" aria-live="polite">一枚薄荷斑点蛋</h2>
+<ol id="petPath" aria-label="成长路线"></ol>
 <progress id="petMeter" aria-label="成长值"></progress>
 <p id="petNote"></p>
 <button id="petAction" class="primary">领养宠物蛋</button> <button id="nap" hidden>打个盹</button>

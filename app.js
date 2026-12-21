@@ -1039,14 +1039,16 @@ function campScene(i,v,lab){
   }
 }
 
+const petSteps=['宠物蛋','幼年','成长','成年','特殊'];
+const petLevels=[0,9,18,36,90];
 function petProgress(egg,rounds,labs,words){
   const points=Math.max(0,rounds-egg.rounds)*9+Math.max(0,labs-egg.labs)*3+words;
-  const stage=!egg.hatched?0:points>=36?3:points>=18?2:1;
-  return {points,stage,goal:[9,18,36,36][stage]};
+  const stage=egg.hatched?Math.max(1,petLevels.filter(n=>points>=n).length-1):0;
+  return {points,stage,goal:petLevels[stage+1]??petLevels[stage]};
 }
 const petTypes={
-  bird:['芽芽','薄荷斑点蛋'],dino:['团团','青苔恐龙蛋'],dragon:['星星','紫晶龙蛋'],
-  cat:['橘子','蜜糖猫咪蛋'],redpanda:['栗子','红栗斑点蛋']
+  bird:['芽芽','薄荷斑点蛋','朝阳金羽'],dino:['团团','青苔恐龙蛋','森林守卫'],dragon:['星星','紫晶龙蛋','冰晶飞龙'],
+  cat:['橘子','蜜糖猫咪蛋','月牙星猫'],redpanda:['栗子','红栗斑点蛋','红枫精灵']
 };
 const furniture=[['plant','小盆栽',3],['books','小书架',9],['lamp','星星灯',18]];
 function saveRoom(change){
@@ -1082,7 +1084,7 @@ function drawRoom(adopted,points){
     btn.onclick=()=>{if(saveRoom({[id]:!visible}))box.children[furniture.findIndex(item=>item[0]===id)].focus();};
     box.append(btn);
   }
-  return [name,petTypes[type][1]];
+  return [name,...petTypes[type].slice(1)];
 }
 let petTimer,blinkTimer,petVisible=false;
 function petMood(mode,message){
@@ -1119,15 +1121,24 @@ function showPet(){
   find('#pet').setAttribute('data-stage',stage);
   find('#pet').setAttribute('data-crack',points>=3?'yes':'no');
   updateMood(points,stage,adopted);
-  const [name,shell]=drawRoom(adopted,points);
-  find('#petName').textContent=(adopted?name+' · ':'')+(stage?['','破壳啦','薄荷围巾','星光皇冠'][stage]:
+  const [name,shell,legend]=drawRoom(adopted,points);
+  const path=find('#petPath');
+  path.replaceChildren();
+  petSteps.forEach((label,i)=>{
+    const item=element('li',label);
+    item.append(element('b',petLevels[i]+' 点'));
+    if(i===stage)item.setAttribute('aria-current','step');
+    if(i<stage)item.className='earned';
+    path.append(item);
+  });
+  find('#petName').textContent=(adopted?name+' · ':'')+(stage?['','幼年','成长 · 薄荷围巾','成年 · 星光皇冠',legend][stage]:
     ready?'听，蛋壳里有动静！':points>=3?'蛋壳裂开了一条缝':shell);
   meter.max=goal;
   meter.value=Math.min(points,goal);
   meter.hidden=!adopted;
   note.textContent=!adopted?'领养后集满 9 点成长值，帮它破壳。':
-    '成长值 '+points+' · '+(ready?'可以破壳了！':stage===3?'装饰已集齐，继续一起学习吧！':
-      '再得 '+(goal-points)+' 点'+['就能破壳','解锁围巾','解锁皇冠'][stage]);
+    '成长值 '+points+' · '+(ready?'可以破壳了！':stage===4?'已解锁特殊形态，换个伙伴看看吧！':
+      '再得 '+(goal-points)+' 点'+['就能破壳','解锁围巾','解锁皇冠','解锁「'+legend+'」'][stage]);
   find('#petVisit').textContent=adopted?'学习宠物 · '+points+' 点成长值'+(ready?' · 可破壳':''):'领养宠物蛋';
   button.textContent=!adopted?'领养宠物蛋':ready?'帮它破壳':'去学习';
   button.onclick=event=>{

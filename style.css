@@ -243,7 +243,7 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #pet progress{accent-color:#17815f;width:min(100%,320px)}
 #pet summary{margin:6px 0;font-size:14px}
 #pet a{display:block;padding:6px 0;text-decoration:underline}
-#pet:not([data-crack=yes]) #crack,#pet:not([data-stage="0"]) #shell,#pet[data-stage="0"] #chick,#pet[data-stage="1"] #scarf,#pet:not([data-stage="3"]) #crown{display:none}
+#pet:not([data-crack=yes]) #crack,#pet:not([data-stage="0"]) #shell,#pet[data-stage="0"] #chick,#pet[data-stage="1"] #scarf,#pet:not([data-stage="3"]):not([data-stage="4"]) #crown{display:none}
 @media(max-width:520px){#pet{display:block;position:relative}#pet svg{float:right}#pet h2{font-size:20px}#pet p{font-size:14px}#pet progress{width:58%}#pet details{clear:both}}
 
 #pet{--spot:#6fc8a4;--wall:#fff8df;--roof:#51ac87}
@@ -299,3 +299,18 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 @keyframes splitEgg{to{transform:translateX(-90%) rotate(-45deg);opacity:0}}
 @keyframes splitRight{to{transform:translateX(90%) rotate(45deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){#pet :is(#love,#spark,#dream){transition:opacity 160ms ease-out}}
+
+#petBody{transform-box:fill-box;transform-origin:center bottom}
+#pet[data-stage="1"] #petBody{transform:scale(.78,.74)}
+#pet[data-stage="2"] #petBody{transform:scale(.91,.88)}
+#pet:not([data-stage="4"]) :is(#legend,#gem),
+#pet:not([data-type=bird]) #sunBird,#pet:not([data-type=dino]) #forestDino,
+#pet:not([data-type=dragon]) #iceDragon,#pet:not([data-type=cat]) #moonCat,
+#pet:not([data-type=redpanda]) #maplePanda{display:none}
+#pet[data-stage="4"] #scarf{fill:#6471cb}
+#petPath{display:grid;grid-template-columns:repeat(5,1fr);list-style:none;padding:0;margin:10px 0;gap:4px;max-width:410px}
+#petPath li{border-radius:10px;padding:5px 3px;background:#ffffffad;color:#53695d;text-align:center;font-size:14px}
+#petPath b{display:block;font-size:12px}
+#petPath .earned{background:#c9ebd2;color:#175946}
+#petPath [aria-current]{background:#175946;color:#fff}
+#pet #petMeter{width:100%;max-width:410px}
