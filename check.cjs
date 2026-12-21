@@ -285,3 +285,12 @@ assert(tasksForDay(101,study,0,{},true,false,true).tasks.every(row=>!row[1]));
 assert(tasksForDay(100,{...study,total:0},0,{},false,false,false).tasks[1][1]);
 assert(!tasksForDay(100,{...study,queue:['cat']},0,{},false,false,false).tasks[1][1]);
 console.log('Daily hub, reduced word load and rollover passed');
+
+const accept=vm.runInNewContext(read('catalog.js')+'\n'+read('app.js')+';acceptStudy',{document:{createElement,querySelector}});
+const snapshot={kind:'study-report',day:123,since:0,tasks:{'7-1':{n:2,total:15,done:false}},counts:{123:{n:16,points:15}}};
+assert.equal(accept(snapshot,123,0).counts[123].points,15);
+assert.equal(accept(snapshot,124,0),null);
+assert.equal(accept(snapshot,123,5),null);
+snapshot.counts[123].points=16;
+assert.equal(accept(snapshot,123,0),null);
+console.log('Textbook date, adoption and reward cap checked');
