@@ -549,3 +549,12 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #progressFiles summary{cursor:pointer;font-weight:bold}
 #progressFiles .actions{flex-wrap:wrap}
 #fileInfo{font-size:14px}
+#accountFiles{padding:12px 16px;background:#e1f3ef;margin:10px 0;border-radius:14px}
+#accountFiles summary{cursor:pointer;font-weight:700}
+#accountFiles .actions{flex-wrap:wrap}
+#accountFiles label,#accountFiles p{font-size:14px}
+#accountFiles input{width:auto}
+#accountFiles button:disabled{opacity:.6}
+#cloudNotice{font-weight:bold}
+
+#saveProgressLink{display:block;font-size:14px;background:#eef6ef;color:#175341;border:1px solid #d8e8dc;border-radius:12px;margin-top:10px;padding:10px 14px;min-height:44px}

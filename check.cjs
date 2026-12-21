@@ -363,3 +363,10 @@ assert.equal(mergeFile(baseStudy,{...extraStudy,daily:{21000:[1,1]}}).conflicts,
 assert.throws(()=>parseFile({...baseStudy,daily:{21000:[5]}},21001));
 assert.throws(()=>parseFile({...baseStudy,labs:[-1]},21001));
 console.log('Study backup validation and conflict handling passed');
+const missingProgressCheck=vm.runInNewContext(read('catalog.js')+'\n'+read('app.js')+';missingProgress',{document:{createElement,querySelector}});
+const withBooks={...baseStudy,books:{'7-1':{days:1,history:{pen:{}},task:{names:['pen'],status:['known']}}}};
+assert(!missingProgressCheck(withBooks,withBooks));
+assert(missingProgressCheck(withBooks,{...withBooks,books:{}}));
+assert(missingProgressCheck(withBooks,{...withBooks,daily:{21000:[1]}}));
+assert(missingProgressCheck(withBooks,{...withBooks,books:{'7-1':{days:1,history:{pen:{}},task:{names:['pen'],status:[]}}}}));
+console.log('Cloud overwrite guard passed');

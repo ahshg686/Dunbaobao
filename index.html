@@ -28,6 +28,7 @@
 <small id="studyStatus" role="status"></small></div>
 <a id="wordQuest" href="https://learn.dunbaobao.com/#challenge">单词练习 · 听音、词义、拼写 →</a>
 <a id="wordReview" hidden></a>
+<button id="saveProgressLink">学生账号 · 保存或恢复进度 →</button>
 <a href="#pet" id="care"><b>课后陪伴</b> <span></span></a>
 <div id="starTrack"><strong id="starTitle"></strong><span id="starGoal"></span></div>
 <small id="taskHint"></small>
@@ -214,13 +215,26 @@
 </dialog>
 <dialog id="growth" aria-labelledby="growthTitle">
 <div class="mhead"><h2 id="growthTitle">我的学习成长</h2><button id="closeGrowth">关闭</button></div>
-<details id="progressFiles"><summary>保存进度 · 换设备 · 家庭同步</summary>
+<details id="accountFiles"><summary>学生账号 · 换设备继续学习</summary>
+<p><a href="https://dunbaobao.com/?tool=center#family">创建学生账号或配对设备 ↗</a></p>
+<small>每位学生使用一个账号和独立浏览器。旧设备先保存，新设备用「添加学生设备」配对后，再到这里恢复。家长设备只能看报告。</small>
+<p>手动保存一份存档，含三科逐题作答和订正、学习星、实验完成记录、六册英语打卡与单词复习进度。保存在 Cloudflare，自上次保存起 90 天后过期。本存档不会自动上传。</p>
+<button id="accountCheck">查看账号和存档</button>
+<p id="accountInfo" role="status"></p>
+<div id="accountTools" hidden>
+<label><input type="checkbox" id="accountConsent"> 已获监护人同意，确认本机记录属于这位学生</label>
+<div class="actions"><button id="cloudSave">保存到账号</button><button id="cloudLoad">恢复到本机</button><button id="cloudRemove">删除云端存档</button></div>
+<small>只在学生专用浏览器中操作。恢复时请关闭教材学习页。本机已有进度的教材会整册保留。存档不含宠物、其他工具、练习模式统计和家庭报告。</small>
+</div>
+<p id="cloudNotice" role="status"></p>
+</details>
+<details id="progressFiles"><summary>下载或导入本地备份</summary>
 <p>学习记录保存在当前浏览器。换设备或清理浏览器前，请先下载备份。</p>
 <small>包含三科练习与错题复习、学习星、实验营完成记录。不含教材背词、宠物、其他工具或账号信息。仅在本机处理，请妥善保管文件。</small>
 <div class="actions"><button id="backupStudy">下载学习备份</button><button id="pickStudy">选择备份文件</button></div>
 <input id="studyFile" type="file" accept=".json,application/json" hidden>
 <p id="fileInfo" role="status"></p><button id="restoreStudy" class="primary" hidden>确认合并到本机</button>
-<p><a href="https://dunbaobao.com/?tool=center#family">家庭同步与配对 ↗</a><br><small>用于查看家庭学习报告，不能恢复逐题进度。</small></p>
+<p><a href="https://dunbaobao.com/?tool=center#family">家庭同步与配对 ↗</a><br><small>仅家庭报告不会恢复逐题进度，请使用上方学生账号存档。</small></p>
 </details>
 <div class="mhead"><h3 id="weekTitle">本周足迹</h3><button id="weekSwitch">看上周</button></div>
 <div id="weekDays"></div><p id="summaryText" role="status"></p>
