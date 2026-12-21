@@ -255,8 +255,11 @@ assert.equal(pet(egg,5,8,0).points,9);
 assert.equal(pet(egg,4,11,0).points,9);
 assert.equal(pet(egg,4,8,9).points,9);
 assert.equal(pet(egg,5,9,1).stage,0);
+assert.equal(pet(egg,14,8,0).stage,0);
 egg.hatched=true;
-for(const [n,stage] of [[9,1],[17,1],[18,2],[35,2],[36,3]]){
+assert.equal(pet(egg,14,8,0).stage,4);
+assert.equal(pet(egg,4,8,36).goal,90);
+for(const [n,stage] of [[9,1],[17,1],[18,2],[35,2],[36,3],[89,3],[90,4],[200,4]]){
   assert.equal(pet(egg,4,8,n).stage,stage);
 }
 console.log('Egg, hatch and accessories passed');
