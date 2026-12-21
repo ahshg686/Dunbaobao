@@ -1376,6 +1376,12 @@ function updateBookTask(tasks,day){
   const demo=option==='demo';
   const link=find('#vocab');
   find('#petBook').href=bookLink(demo?book:option);
+  const review=find('#wordReview'),summary=data.day===day&&data.reviews?.[option];
+  review.hidden=demo||!summary?.active;
+  if(!review.hidden){
+    review.href=bookLink(option).replace('#study','&review=current#wrong');
+    review.textContent='本册生词 '+summary.active+' 个 · 今日到期 '+summary.due+' 个 →';
+  }
   find('#wordQuest').hidden=demo;
   find('#wordQuest').href=bookLink(option).replace('#study','#challenge');
   link.href=demo?(location.protocol==='file:'?'practice.html#junior':'/open/practice.html#junior'):bookLink(option);
@@ -1398,7 +1404,13 @@ function acceptStudy(data,day,since){
        !Number.isInteger(row.n)||row.n<0||row.n>row.total||row.done!==(row.n===row.total))return null;
     tasks[id]={n:row.n,total:row.total,done:row.done};
   }
-  return {day,counts,tasks};
+  const reviews={};
+  for(const [id,row] of Object.entries(data.reviews||{})){
+    if(!Object.hasOwn(guides,id)||!Number.isInteger(row?.active)||!Number.isInteger(row.due)||
+       row.due<0||row.active<row.due||row.active>5000)return null;
+    reviews[id]={active:row.active,due:row.due};
+  }
+  return {day,counts,tasks,reviews};
 }
 function requestStudy(){
   find('#studyBridge')?.contentWindow?.postMessage({kind:'study-request',since:studySince()},new URL(learn).origin);

@@ -294,3 +294,9 @@ assert.equal(accept(snapshot,123,5),null);
 snapshot.counts[123].points=16;
 assert.equal(accept(snapshot,123,0),null);
 console.log('Textbook date, adoption and reward cap checked');
+
+snapshot.counts[123].points=15;
+snapshot.reviews={'7-1':{active:3,due:1}};
+assert.equal(accept(snapshot,123,0).reviews['7-1'].due,1);
+snapshot.reviews['7-1'].due=4;
+assert.equal(accept(snapshot,123,0),null);
