@@ -185,11 +185,11 @@ for (const [i,area] of mapRegions.entries()){
   nodes['#loot'].children[i].onclick();
   assert.equal(nodes['#vault'].hidden,false);
   const [icon,title,question,choices,right,hint]=puzzles[i];
-  assert.equal(nodes['#riddle'].textContent,question);
+  assert.equal(nodes['#vaultQuestion'].textContent,question);
   nodes['#keys'].children[(right+1)%choices.length].onclick();
   assert.equal(nodes['#clue'].textContent,hint);
   nodes['#keys'].children[right].onclick();
-  assert(nodes['#riddle'].textContent.includes(title));
+  assert(nodes['#vaultQuestion'].textContent.includes(title));
   nodes['#loot'].children[i].onclick();
   assert.equal(nodes['#keys'].children.length,0);
 }
@@ -312,3 +312,6 @@ assert.equal(accept(snapshot,123,0).weekly[monday].mastered,1);
 snapshot.weekly[monday].days[123]=5;
 assert.equal(accept(snapshot,123,0),null);
 console.log('Weekly totals and minimum sample size passed');
+const homeIds=[...read('index.html').matchAll(/\sid="([^"]+)"/g)].map(match=>match[1]);
+assert.equal(new Set(homeIds).size,homeIds.length);
+console.log('Homepage identifiers are unique');
