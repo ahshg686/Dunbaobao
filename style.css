@@ -489,3 +489,12 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 
 .centerLink{display:block;margin:12px 0}
 #pet #playArea{margin-block:auto}
+
+#starTrack{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:3px 12px;border-radius:12px;background:#fff4d6;color:#775018;padding:9px 13px;margin:10px 0 4px;font-size:14px}
+#starTrack[data-collected=true]{background:#dfefd4;color:#20563c}
+#starGoal{font-size:13px}
+#starToast{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:30;width:max-content;max-width:90vw;padding:12px 18px;border-radius:18px;text-align:center;color:#fff4c2;background:#134c3d;box-shadow:0 6px 26px #143b3426;font-weight:700;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  #starToast:not([hidden]){animation:starRise .38s ease-out}
+  @keyframes starRise{from{opacity:0;transform:translate(-50%,12px)}}
+}

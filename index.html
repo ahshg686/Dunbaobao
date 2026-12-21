@@ -28,10 +28,12 @@
 <small id="studyStatus" role="status"></small></div>
 <a id="wordQuest" href="https://learn.dunbaobao.com/#challenge">今日单词闯关 · 听音、词义、拼写 →</a>
 <a id="wordReview" hidden></a>
+<div id="starTrack"><strong id="starTitle"></strong><span id="starGoal"></span></div>
 <small id="taskHint"></small>
 </article>
 <button id="weekPeek"><span><b>本周成长</b><small id="peekText"></small></span><span id="peekDays"></span><b aria-hidden="true">↗</b></button>
 </div>
+<div id="starToast" role="status" hidden></div>
 <aside id="pet">
 <div id="playArea"><button id="petTouch" aria-label="轻敲宠物蛋">
 <svg viewBox="0 0 300 208" id="cottage" aria-hidden="true" stroke="#245346" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
@@ -42,6 +44,12 @@
 <rect x="35" y="97" width="46" height="50" rx="8" fill="#c4ebff"/>
 <circle cx="68" cy="109" r="7" fill="#ffce59" stroke="none"/>
 <path d="M58 98V147M35 121H81M31 147H85"/>
+<g id="roofStars" stroke="#80511a" stroke-width="2" fill="#ffdc64" display="none">
+<g transform="translate(150 15)"><path d="M0 -13 4 -5 13 -4 7 3 8 12 0 8 -8 12 -7 3 -13 -4 -4 -5Z"/></g>
+<g id="starPair" display="none"><path d="M94 35 98 43 106 46 98 50 94 58 90 50 82 46 90 43Z M206 35 210 43 218 46 210 50 206 58 202 50 194 46 202 43Z"/></g>
+<g id="starLights" display="none"><path d="M40 68Q68 77 94 46Q125 53 150 17Q175 53 206 46Q232 77 260 68" fill="none"/>
+<circle cx="40" cy="68" r="6" fill="#ff9879"/><circle cx="121" cy="43" r="5"/><circle cx="179" cy="43" r="5"/><circle cx="260" cy="68" r="6" fill="#ff9879"/></g>
+</g>
 <g id="plant"><path d="M50 164Q24 168 25 144Q46 142 50 164Q51 135 74 137Q79 161 50 164" fill="#71c885"/>
 <path d="M32 162H68L63 184H37Z" fill="#fa9265"/></g>
 <g id="books"><path d="M219 142H271M225 140V110H236V140" fill="#ff8b61"/>
@@ -133,6 +141,7 @@
 <a id="petBook" href="https://learn.dunbaobao.com/">教材每日计划 · 每词 +1</a>
 <a href="practice.html#english">初中示例词 · 每学一词 +1</a>
 <a id="petLab" href="#camp">实验营 · 每个首次完成的实验 +3</a>
+<p>每天完成首页 4 项任务，自动获得 1 颗星和额外 3 点成长值。累计 1、3、7 天解锁屋顶金星、双侧星和节日彩灯。无需连续打卡。</p>
 <small>从领养后开始计算，休息不扣分。仅保存在本浏览器，清除网站数据会重置宠物。教材每日计划每词 +1，同一天跨册去重，最多 15 点。</small>
 </details>
 <details id="decorate" hidden><summary>取名字 · 布置小屋</summary>
