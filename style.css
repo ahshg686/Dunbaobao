@@ -537,3 +537,15 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #travel #albumCards small{margin:1px 0 0}
 #albumCards p{grid-column:1/-1}
 #travel #travelTabs{position:sticky;top:0;z-index:2}
+#redo svg{background:#fff0db;color:#935412}
+#desk #taskLinks a#redo[data-done=false]{background:#fffaf1}
+#desk #care{display:block;font-size:14px;margin-top:10px;padding-top:10px;border-top:1px solid #dfebe4;text-decoration:none}
+#quest a{display:block;margin:12px 0}
+#quest summary{cursor:pointer}
+#quest details b{display:block;margin-top:12px}
+#quest{overflow-wrap:anywhere}
+.practice>.row{gap:8px 18px}
+#progressFiles{padding:12px 16px;background:#e9f4eb;margin:10px 0 18px;border-radius:14px}
+#progressFiles summary{cursor:pointer;font-weight:bold}
+#progressFiles .actions{flex-wrap:wrap}
+#fileInfo{font-size:14px}

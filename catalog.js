@@ -810,3 +810,49 @@ moreDestinations.forEach(([city,theme,q,choices,right,hint,line,scene],i)=>{
   const [sky,ink]=[['#d2ebe9','#246875'],['#ffe2be','#94412d'],['#e1edba','#32644e'],['#e1e2ff','#525282'],['#f8dbe1','#833e57']][i%5];
   travelCities.push([city,theme,q,choices,right,hint,line,sky,ink,travelScenes[scene]]);
 });
+
+const juniorExamples='river 河流|garden 花园|bridge 桥|weather 天气|cloud 云|travel 旅行|picnic 野餐|healthy 健康的|library 图书馆|borrow 借入|return 归还|lesson 课|quiet 安静的|careful 仔细的|share 分享|choose 选择|future 未来|useful 有用的|habit 习惯|protect 保护|forest 森林|museum 博物馆|invite 邀请|practice 练习|prepare 准备|journey 旅程|improve 改进';
+function dailyDeck(day,science) {
+  const words=juniorExamples.split('|').map(w=>w.split(' '));
+  const deck=[];
+  for(let i=0;i<3;i++){
+    const n=day*3+i;
+    const [word,meaning]=words[n%words.length];
+    const [other,wrong]=words[(n+1+day%23)%words.length];
+    deck.push([word,[meaning,wrong],0,other+' 的意思是“'+wrong+'”。']);
+    const a=3+n%13,b=2+n%8,c=2+n%15;
+    deck.push([c+' − '+a+' × '+b+' = ?',[String(c-a*b),String((c-a)*b)],0,
+      '先算乘法，'+a+' × '+b+' = '+a*b+'，再用 '+c+' 减去 '+a*b+'。']);
+    const q=science[n%science.length];
+    deck.push([q[0],q[1],q[2],q[6]]);
+  }
+  return deck.map(([q,options,key,why],i)=>{
+    const flip=Math.floor(Math.abs(Math.sin(day*9+i))*10000)%2;
+    return [q,flip?options.slice().reverse():options,key^flip,why];
+  });
+}
+
+function dailyReview(history,records,day){
+  const pending=[];
+  let later=0,done=0,soon=Infinity;
+  for(let d=day-59;d<=day;d++){
+    const answers=history[d];
+    if(!Array.isArray(answers)||!answers.length)continue;
+    const deck=dailyDeck(d,dailyScience);
+    answers.slice(0,9).forEach((answer,i)=>{
+      const [q,opts,key,why]=deck[i];
+      if(answer===key||!Number.isInteger(answer)||!opts[answer])return;
+      const id=d+'-'+i,record=records[id];
+      if(d<day-29&&(!record||record.passes>=3||record.due<day-29))return;
+      if(record?.passes>=3){done++;return;}
+      if(record?.due>day){later++;soon=Math.min(soon,record.due);return;}
+      pending.push({id,d,i,q,opts,key,why,answer,passes:record?.passes||0});
+    });
+  }
+  return {pending,later,done,soon};
+}
+function reviewResult(day,passes,correct){
+  if(!correct)return {passes:0,due:day};
+  return {passes:passes+1,due:day+([1,3,0][passes])};
+}
+if(typeof module!=='undefined')module.exports={juniorExamples,dailyDeck,dailyReview,reviewResult};
