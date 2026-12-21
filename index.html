@@ -146,6 +146,7 @@
 <p id="petNote"></p>
 <button id="petAction" class="primary">领养宠物蛋</button> <button id="nap" hidden>打个盹</button>
 <a href="#atlas" id="sail">和伙伴去寻宝 →</a>
+<button id="travelOpen" aria-haspopup="dialog">宠物旅行 · 城市明信片</button>
 <details><summary>怎样获得成长值？</summary>
 <a href="practice.html#daily">每日闯关 · 完成一轮 +9</a>
 <a id="petBook" href="https://learn.dunbaobao.com/">教材每日计划 · 每词 +1</a>
@@ -170,6 +171,17 @@
 <small id="packNote" role="status"></small>
 </details></div></aside>
 </div>
+<dialog id="travel" aria-labelledby="travelTitle">
+<div class="mhead"><h2 id="travelTitle">宠物旅行</h2><button id="travelClose">关闭</button></div>
+<p id="travelCount"></p>
+<div id="cities" role="group" aria-label="选择旅行城市"></div>
+<canvas id="postcard" width="1000" height="550" role="img"></canvas>
+<h3 id="cityQuestion"></h3>
+<div id="cityAnswers"></div>
+<p id="cityReply" role="status"></p>
+<div id="cityActions"><button id="saveCity" class="primary">保存明信片</button><button id="nextCity">下一站</button><button id="travelLearn">去学习</button></div>
+<small>首站免费。每天有学习记录可得 1 点能量，答对新城市的题用 1 点。答错、重看不扣能量。记录只保存在本浏览器。</small>
+</dialog>
 <dialog id="share" aria-labelledby="shareTitle">
 <div class="mhead"><h2 id="shareTitle">分享墩宝宝学习屋</h2><button id="closeShare">关闭</button></div>
 <p id="shareIntro">扫码免费打开，无需注册，不含学习记录。</p>

@@ -507,3 +507,15 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #packNote{display:block;margin-top:5px}
 #desk #pack summary{color:#175946;font-weight:bold}
 #takeHome{margin:4px 4px 4px 0}
+#desk #travelOpen{width:100%;margin-top:9px;background:#e0f2ec;color:#125441;border:1px solid #b4ddd1;border-radius:13px;font-weight:bold}
+#travelCount{color:#15644f;font-weight:700;margin:6px 0 12px}
+#cities{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#cities button{font-size:14px;padding:5px 1px;border-radius:11px}
+#cities [aria-pressed=true]{color:white;background:#185846}
+#postcard{width:100%;height:auto;display:block;border-radius:13px;margin:14px 0}
+#cityAnswers,#cityActions{display:flex;gap:6px;flex-wrap:wrap}
+#cityAnswers button{flex:auto}
+#cityReply{color:#175342;margin:10px 0}
+#cityQuestion{margin:6px 0 10px}
+#travel small{display:block;margin-top:12px}
+@media(max-width:360px){#cities button{font-size:12px}}
