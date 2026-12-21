@@ -6,23 +6,32 @@
 <link rel="canonical" href="https://dunbaobao.com/">
 <title>墩宝宝学习屋 · 初中开源学习工具</title>
 <link rel="stylesheet" href="style.css">
-<header><strong>✳　墩宝宝学习屋</strong><a href="https://dunbaobao.com/?tool=center">我的学习中心 ↗</a></header>
+<body class="home">
+<header id="mast">
+<a href="#today" class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="14" fill="#155d49"/><path d="M7 15Q16 14 22 21Q28 14 37 15V32Q29 31 22 36Q15 31 7 32Z" fill="#fffbe7"/><path d="M22 35V21" stroke="#155d49" stroke-width="2"/><path d="M22 17Q21 6 33 7Q33 16 22 17M20 16Q11 16 12 9Q20 9 20 16" fill="#c6ee75"/></svg>墩宝宝学习屋</a>
+<div id="jumps" role="navigation" aria-label="首页分区"><a href="#today">今日任务</a><a href="#library">学科工具</a><a href="#explore">探索挑战</a><a href="#guide" id="jumpGuide">按年级学</a></div>
+<div id="shortcuts"><button id="growthOpen">我的成长</button><button id="shareOpen" aria-label="免费分享给同学">分享 ↗</button></div>
+</header>
 <main>
-<div id="shortcuts"><a class="pairLink" href="practice.html#daily">每日闯关 · 9 题</a><a class="pairLink" href="practice.html#pair">双人挑战 · 5 题</a><button id="growthOpen">我的成长</button><button id="shareOpen">免费分享给同学 ↗</button></div>
+<div id="desk">
+<div id="studyColumn">
 <article id="today" aria-labelledby="dailyTitle">
-<div class="mhead"><h2 id="dailyTitle">今日任务</h2><small id="taskCount" role="status"></small></div>
+<div class="mhead"><h1 id="dailyTitle">今日任务</h1><small id="taskCount" role="status"></small></div>
+<progress id="taskBar" max="4" value="0" aria-label="今日任务完成数"></progress>
 <div id="taskLinks">
-<a href="#pet" id="care"><b>伙伴时间</b><span></span></a>
-<a href="https://learn.dunbaobao.com/" id="vocab"><b>教材背词</b><span></span></a>
-<a href="practice.html#daily" id="quiz"><b>三科闯关</b><span></span></a>
-<a href="#camp" id="experiment"><b>科学实验</b><span></span></a>
+<a href="#pet" id="care"><svg viewBox="-3 -3 38 38" aria-hidden="true" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M5 21C-2 19 2 11 8 13L14 8Q17 6 21 8C28 11 24 20 18 25Q16 27 12 25Z"/><ellipse cx="6" cy="7" rx="2.7" ry="3.6"/><ellipse cx="14" cy="3" rx="2.5" ry="3"/><ellipse cx="24" cy="4" rx="2.5" ry="3"/><ellipse cx="29" cy="13" rx="2.5" ry="3"/></svg><b>伙伴时间</b><span></span></a>
+<a href="https://learn.dunbaobao.com/" id="vocab"><svg viewBox="-3 -3 38 38" aria-hidden="true" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M2 6Q10 4 16 9Q22 4 30 6V26Q21 24 16 29Q11 24 2 26ZM16 9V28M7 12L11 13M7 17L11 18M21 13L25 12M21 18L25 17"/></svg><b>教材背词</b><span></span></a>
+<a href="practice.html#daily" id="quiz"><svg viewBox="-3 -3 38 38" aria-hidden="true" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M8 3H24V10Q24 19 16 21Q8 19 8 10ZM8 6H2Q1 16 10 15M24 6H30Q31 16 22 15M16 21V27M9 29H23"/></svg><b>三科闯关</b><span></span></a>
+<a href="#camp" id="experiment"><svg viewBox="-3 -3 38 38" aria-hidden="true" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M10 3H22M13 3V13L4 25Q2 29 7 29H25Q30 29 28 25L19 13V3M10 18Q15 22 23 18M15 25H16M20 23H21"/></svg><b>科学实验</b><span></span></a>
 </div>
-<label>背词任务 <select id="taskBook" aria-label="背词任务"></select></label>
-<small id="studyStatus" role="status"></small><br>
-<a id="wordQuest" href="https://learn.dunbaobao.com/#challenge">今日单词闯关 · 听音、词义、拼写 →</a><br>
+<div class="bookLine"><label>背词任务 <select id="taskBook" aria-label="背词任务"></select></label>
+<small id="studyStatus" role="status"></small></div>
+<a id="wordQuest" href="https://learn.dunbaobao.com/#challenge">今日单词闯关 · 听音、词义、拼写 →</a>
 <a id="wordReview" hidden></a>
 <small id="taskHint"></small>
 </article>
+<button id="weekPeek"><span><b>本周成长</b><small id="peekText"></small></span><span id="peekDays"></span><b aria-hidden="true">↗</b></button>
+</div>
 <aside id="pet">
 <div id="playArea"><button id="petTouch" aria-label="轻敲宠物蛋">
 <svg viewBox="0 0 300 208" id="cottage" aria-hidden="true" stroke="#245346" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
@@ -134,6 +143,7 @@
 <div id="furniture"></div>
 <small>点亮或收起装饰，随时换伙伴，成长值不变。昵称只存本浏览器。</small>
 </details></div></aside>
+</div>
 <dialog id="share" aria-labelledby="shareTitle">
 <div class="mhead"><h2 id="shareTitle">分享墩宝宝学习屋</h2><button id="closeShare">关闭</button></div>
 <p id="shareIntro">扫码免费打开，无需注册，不含学习记录。</p>
@@ -164,6 +174,7 @@
 </article>
 <button class="primary" id="makeWeekly">生成周报海报</button>
 <button id="petVisit">看看我的学习宠物</button>
+<a class="centerLink" href="https://dunbaobao.com/?tool=center">我的学习中心 ↗</a>
 <h3>六学科探索</h3><div id="subjectsDone"></div>
 <h3 id="badgeTotal"></h3><div id="trophies"></div>
 <h3>接下来练什么</h3><div id="suggestions"></div>
@@ -171,8 +182,15 @@
 <small>教材每日计划已接入，单词明细保存在教材站，可打开生词本查看「已掌握」。</small>
 <div class="actions"><a href="https://learn.dunbaobao.com/#wrong">教材生词本 ↗</a><a href="https://dunbaobao.com/?tool=center#mistakes">工具错题本 ↗</a></div>
 </dialog>
-<div class="row"><h2>初中开源学习工具</h2>
+<div id="explore"><a href="practice.html#pair">双人挑战 <small>5 题对战 ↗</small></a><a href="#atlas" id="mapJump">六科冒险 <small>去寻宝 →</small></a><a href="#science">科学趣题 <small>先猜一猜 →</small></a><a href="#camp" id="campJump">实验营 <small>21 天挑战 →</small></a></div>
+<div id="library">
+<div class="row"><h2>学科工具 <small id="count"></small></h2><input type="search" placeholder="搜索单词、光学、诗词…" aria-label="搜索工具">
 <label>适用学段 <select id="stage"><option selected>初中</option><option>全部学段</option><option>高中</option></select></label></div>
+<nav aria-label="按学科筛选"></nav>
+<div id="grid"></div>
+<button id="moreTools" aria-controls="grid" hidden>展开全部工具</button>
+</div>
+<div class="row"><h2>探索与实验</h2><a href="practice.html#daily">每日闯关 · 9 题 ↗</a></div>
 <div id="lookup">
 <label for="lookupText">查知识点</label>
 <input type="search" id="lookupText" placeholder="试试“杠杆”“冰块”“时态”" autocomplete="off">
@@ -228,7 +246,7 @@
 <p role="status" id="mapFeedback"></p>
 <div class="mhead"><a id="mapLab" target="_blank" rel="noopener noreferrer"></a><button id="mapNext" hidden>下一站</button></div>
 <div id="vault" hidden>
-<h3 id="riddle" tabindex="-1"></h3>
+<h3 id="vaultQuestion" tabindex="-1"></h3>
 <div id="keys"></div><p id="clue" role="status"></p>
 <button id="sailNext" class="primary"></button>
 </div>
@@ -256,7 +274,7 @@
 <p id="response" role="status"></p></div></div>
 <div class="mhead"><small id="scienceStatus"></small><button id="restart" hidden>再试一次</button></div>
 </article>
-<div id="guide">
+<div id="guide"><h2>按年级学</h2>
 <div class="pickers">
 <div id="grades" role="group" aria-label="选择年级"></div>
 <div id="terms" role="group" aria-label="选择册次"></div>
@@ -292,7 +310,7 @@
 <div><small id="bookTitle"></small><h2>英语单词打卡</h2><a id="daily" class="start">本册打卡 · 每天 15 词 →</a></div>
 <div><label for="unit">按单元查词</label><div class="unitRow"><select id="unit"></select><a id="dictionary">查看词表 ↗</a></div><small>参考词表 · 查词不计入打卡</small></div>
 </div>
-<div class="pickers"><h3 id="topicTitle"></h3><a href="#library">全部工具 ↓</a></div>
+<div class="pickers"><h3 id="topicTitle"></h3><a href="#library">全部工具 ↑</a></div>
 <div id="topics"></div>
 <p class="note">按知识点推荐，册次仅供参考。不同教材的章节顺序可能不同。</p>
 </div>
@@ -331,11 +349,7 @@
 <text y="60">4 N</text></g></g></svg>
 <output id="result" aria-live="polite"></output>
 </div></section>
-<div class="row"><h2 id="library">学习工具 <small id="count"></small></h2>
-<input type="search" placeholder="搜索单词、光学、诗词…" aria-label="搜索工具"></div>
-<nav aria-label="按学科筛选"></nav>
-<div id="grid"></div>
-<footer>工具链接需联网访问　·　<a href="https://github.com/ahshg686/Dunbaobao">在 GitHub 参与建设 ↗</a></footer>
+<footer><a href="https://dunbaobao.com/?tool=center">我的学习中心 ↗</a>　·　工具链接需联网访问　·　<a href="https://github.com/ahshg686/Dunbaobao">在 GitHub 参与建设 ↗</a></footer>
 </main>
 <script src="catalog.js"></script>
 <script src="app.js"></script>

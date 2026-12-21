@@ -39,6 +39,18 @@ function render() {
     link.append(element('small', subject + (level.value === '全部学段' ? ' · ' + stage : '') + '　↗'), element('b', title), element('p', description));
     grid.append(link);
   }
+  const more=find('#moreTools');
+  more.hidden=!!keyword||selected!=='全部'||grid.childElementCount<=6;
+  function expand(open){
+    grid.setAttribute('data-fold',String(!open&&!more.hidden));
+    more.setAttribute('aria-expanded',String(open));
+    more.textContent=open?'收起工具':'查看全部 '+grid.childElementCount+' 项工具 ↓';
+    more.onclick=()=>{
+      expand(!open);
+      if(open)find('#library').scrollIntoView?.();
+    };
+  }
+  expand(false);
   find('#count').textContent = grid.childElementCount + ' 项';
   if (!grid.childElementCount) grid.textContent = '没有找到工具，请切换学科或换个关键词。';
 }
@@ -484,7 +496,7 @@ function showLoot(){
     slot.setAttribute('aria-label',area.name+' · '+(done?title:open?'解谜寻宝':'继续探索'));
     slot.onclick=()=>{
       chooseRegion(i);
-      find(open?'#riddle':'#mapQuestion').focus?.();
+      find(open?'#vaultQuestion':'#mapQuestion').focus?.();
     };
     box.append(slot);
   });
@@ -496,13 +508,13 @@ function showVault(i){
   const [icon,title,question,choices,right,hint,why]=treasures[i];
   const clue=find('#clue'),keys=find('#keys'),next=find('#sailNext');
   keys.replaceChildren();
-  find('#riddle').textContent=question;
+  find('#vaultQuestion').textContent=question;
   clue.textContent='三站已点亮，解开谜题就能打开宝箱。';
   next.hidden=true;
   function finish(message){
     keys.replaceChildren();
     find('#mapNext').hidden=true;
-    find('#riddle').textContent=icon+' '+title+' · 已收藏';
+    find('#vaultQuestion').textContent=icon+' '+title+' · 已收藏';
     clue.textContent=message+question+' 答案是「'+choices[right]+'」。'+why;
     const target=regions.map((_,j)=>(i+j+1)%regions.length).find(j=>!loot.has(j));
     next.hidden=false;
@@ -620,7 +632,7 @@ function chooseRegion(i,position){
       const unlock=lit(region)===region.stops.length&&!loot.has(i);
       if(unlock)next.textContent='打开藏宝谜题 ↓';
       next.onclick=()=>{
-        if(unlock&&!loot.has(i)){find('#riddle').focus?.();return;}
+        if(unlock&&!loot.has(i)){find('#vaultQuestion').focus?.();return;}
         if(!target){
           find('#regions').children[0].focus?.();
           atlas.scrollIntoView?.({block:'start'});
@@ -657,6 +669,7 @@ function noteActivity(kind,id){
   for(const d of Object.keys(days))if(Number(d)<now-13)delete days[d];
   (days[now]??={})[kind+'-'+id]=true;
   try{localStorage.setItem('dbb.week',JSON.stringify(days));}catch{}
+  if(typeof window!=='undefined')renderTasks();
 }
 function markRetry(key,wrong){
   try{
@@ -871,6 +884,12 @@ function openShare(index){
   };
 }
 find('#growthOpen').onclick=()=>{renderGrowth();find('#growth').showModal();};
+find('#weekPeek').onclick=()=>find('#growthOpen').click();
+find('#mapJump').onclick=()=>{atlas.open=true;};
+find('#campJump').onclick=()=>{find('#camp').open=true;};
+find('#jumpGuide').onclick=()=>{
+  if(level.value==='高中'){level.value='初中';level.onchange();}
+};
 find('#closeGrowth').onclick=()=>find('#growth').close();
 find('#shareOpen').onclick=()=>openShare();
 find('#closeShare').onclick=()=>find('#share').close();
@@ -1383,6 +1402,18 @@ function renderTasks(){
     link.querySelector('span').textContent=(done?'✓ ':'')+label+(done?'':' →');
     if(done)completed++;
   }
+  find('#taskBar').value=completed;
+  const week=weekReport(day,false);
+  find('#peekText').textContent='已学习 '+week.filter(d=>d.active).length+' 天 · 查看周报';
+  const days=find('#peekDays');
+  days.replaceChildren();
+  week.forEach((d,i)=>{
+    const cell=element('span',d.active?'✓':'一二三四五六日'[i]);
+    cell.setAttribute('data-active',String(d.active));
+    cell.setAttribute('aria-label','周'+'一二三四五六日'[i]+(d.active?'已学习':''));
+    if(d.day===day)cell.setAttribute('aria-current','date');
+    days.append(cell);
+  });
   find('#taskCount').textContent=dateText(day)+' · '+completed+' / 4 项';
   find('#taskHint').textContent=completed===4?'今天的任务都完成了！明天再来探索。':'按本地日期更新，请在同一浏览器内学习。';
   find('#experiment').onclick=()=>{
@@ -1430,7 +1461,7 @@ function updateBookTask(tasks,day){
   find('#wordQuest').hidden=demo;
   find('#wordQuest').href=bookLink(option).replace('#study','#challenge');
   link.href=demo?(location.protocol==='file:'?'practice.html#junior':'/open/practice.html#junior'):bookLink(option);
-  link.querySelector('b').textContent=demo?'初中示例词':grades[option[0]]+terms[option[2]];
+  link.querySelector('b').textContent=demo?'初中示例词':'英语 · '+['七','八','九'][Number(option[0])-7]+['上','下'][Number(option[2])-1];
   if(demo)return;
   const row=data.day===day&&data.tasks?.[option];
   tasks[1]=['vocab',!!row?.done,row?row.n+' / '+row.total+' 词':'教材打卡 · 15 词'];

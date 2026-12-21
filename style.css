@@ -323,7 +323,7 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #loot small{font-size:13px}
 #crew{overflow-wrap:anywhere}
 #vault{background:#fff7dc;border-radius:16px;padding:16px;margin-top:16px}
-#riddle{margin:0 0 10px;scroll-margin:20px}
+
 #keys{display:flex;flex-wrap:wrap;gap:8px}
 #clue{margin:10px 0}
 @media(max-width:650px){#loot{grid-template-columns:repeat(3,1fr)}#atlasCount{float:none;display:block}}
@@ -359,3 +359,133 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #weekImage{display:block;width:min(100%,40vh);height:auto;margin:12px auto;border-radius:12px}
 #weeklyShare .actions{justify-content:center}
 #growth #makeWeekly{margin:0 6px 6px 0}
+
+/* Home dashboard */
+.home{max-width:1340px;padding:0 clamp(14px,4vw,60px);background:#f5f7f2;color:#173e35}
+.home :is(#library,#guide,#explore,#pet,#science){scroll-margin:16px}
+#mast,.brand,#jumps,#weekPeek,#peekDays,.bookLine{display:flex;align-items:center}
+#mast{margin:0 0 24px;padding:22px 0;border-bottom:1px solid #dbe4da;gap:16px}
+.brand{font-size:22px;font-weight:800;gap:10px;color:#124b3a}
+.brand svg{width:42px}
+#jumps{gap:clamp(16px,2.5vw,44px);font-weight:600}
+#jumps a{padding:8px 0;color:#375f51}
+#jumps a:hover,.brand:hover{text-decoration:underline;text-underline-offset:6px}
+#mast #shortcuts{margin:0;gap:8px}
+#growthOpen{background:#175946;color:white}
+#desk{display:grid;grid-template-columns:1.54fr 1fr;gap:20px;align-items:start}
+#studyColumn{display:grid;gap:14px;min-width:0}
+#desk #today,#desk #pet,#weekPeek{border-radius:24px;border:1px solid #d9e5db;box-shadow:0 3px 6px #23483104}
+#desk #today{padding:24px 28px}
+#dailyTitle{font-size:29px;letter-spacing:.02em;margin:0}
+#taskCount{font-weight:600;color:#427061}
+#taskBar{display:block;width:100%;height:8px;appearance:none;border:0;background:#e6efe8;border-radius:8px;overflow:hidden;accent-color:#218461;margin:14px 0 20px}
+#taskBar::-webkit-progress-bar{background:#e6efe8}
+#taskBar::-webkit-progress-value{background:#218461;border-radius:8px}
+#desk #taskLinks{grid-template-columns:1fr 1fr;gap:12px;margin:0 0 20px}
+#desk #taskLinks a{display:grid;grid-template-columns:44px 1fr;gap:2px 12px;align-content:center;background:#fbfcf9;padding:15px;border-radius:16px;border-color:#e0e9df}
+#desk #taskLinks a[data-done=true]{background:#e4f6e6;border-color:#afd8b6}
+#taskLinks svg{grid-row:span 2;align-self:center;padding:9px;border-radius:14px;background:#ffe7bc;color:#945514;fill:none}
+#vocab svg{background:#d4eee5;color:#196b55}
+#quiz svg{background:#e3e3ff;color:#5649aa}
+#experiment svg{background:#dceefe;color:#275f9a}
+#taskLinks b{font-size:17px}
+#desk #taskLinks span{color:#406756;margin:0;font-size:14px}
+.bookLine{border-top:1px solid #e4ebe3;gap:6px 14px;flex-wrap:wrap;padding-top:15px}
+#today .bookLine>*{margin:0}
+#today select{border-color:#c9dacf}
+#desk #wordQuest{font-size:15px;text-decoration:none}
+#desk #taskHint{display:block}
+#weekPeek{width:100%;background:#154e40;color:white;padding:16px 24px;text-align:left;justify-content:space-between;gap:10px}
+#weekPeek small{display:block;color:#d8efdf;font-size:13px}
+#weekPeek>b{color:#d6f589;font-size:21px}
+#peekDays{gap:6px}
+#peekDays span{border-radius:50%;background:#ffffff16;display:grid;place-items:center;width:32px;aspect-ratio:1;font-size:14px}
+#peekDays [data-active=true]{background:#d6f589;color:#174c3d}
+#peekDays [aria-current]{outline:2px solid #d6f589;outline-offset:1px}
+#desk #pet{align-self:stretch;display:flex;flex-direction:column;position:relative;align-items:stretch;background:linear-gradient(#d8eeeb 0%,#f3f7d9 48%,#fffdf4 80%);padding:18px 24px;margin:0;gap:6px;text-align:center;min-width:0}
+#desk #playArea{padding-top:38px}
+#desk #cottage{width:min(100%,258px)}
+#desk #petMood{font-size:13px}
+#pet>div:nth-child(2)>small:first-child{position:absolute;top:21px;left:24px;color:#194b3b;font-size:18px;font-weight:750}
+#desk .petChoice{position:absolute;top:14px;right:20px;font-size:14px}
+#desk .petChoice label{display:none}
+#desk #species{border-color:#b7d5c6;background:#ffffffa8;border-radius:22px;padding:7px 11px}
+#desk #petName{font-size:21px}
+#desk #petPath{margin:9px auto;max-width:360px}
+#desk #petPath li{font-size:13px}
+#desk #petMeter{display:block;margin:auto;height:9px}
+#desk #petMeter[hidden]{display:none}
+#desk #petNote{font-size:14px}
+#desk #sail{display:inline-block;margin-left:8px;font-size:14px}
+#pet details{text-align:left}
+#pet details:first-of-type{margin-top:10px;border-top:1px solid #d5e3d3;padding-top:4px}
+#explore{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0 32px}
+#explore a{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;gap:4px;font-weight:bold;background:#f9e9cf;border-radius:16px;color:#64451d}
+#explore a:nth-child(2){background:#dceee1;color:#1b5841}
+#explore a:nth-child(3){background:#e6e5fa;color:#4b4684}
+#explore a:nth-child(4){background:#dcecf9;color:#235574}
+#explore small{color:inherit;font-weight:500}
+#explore a:hover,#weekPeek:hover{outline:2px solid #257962}
+#library{margin-bottom:30px}
+#library .row{justify-content:flex-start;gap:14px;margin-bottom:15px}
+#library h2{margin-right:auto}
+#library input{width:min(330px,40vw)}
+#library label{font-size:14px}
+#library nav{gap:7px}
+#library nav button{min-height:42px}
+#grid[data-fold=true] a:nth-child(n+7){display:none}
+#moreTools{display:block;margin:10px auto;padding:10px 24px}
+#moreTools[hidden]{display:none}
+#guide h2:first-child{margin:24px 0 12px}
+#vaultQuestion{margin:0 0 10px;scroll-margin:20px}
+@media(min-width:1000px){#library #grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:1020px){
+ #mast{gap:10px}
+ #jumps{gap:14px;font-size:14px}
+ #desk{grid-template-columns:1.35fr 1fr;gap:12px}
+ #desk #today,#desk #pet{padding:18px}
+ #desk #taskLinks a{padding:10px;grid-template-columns:32px 1fr;column-gap:8px}
+ #taskLinks svg{padding:6px}
+ #peekDays span{width:25px}
+ #weekPeek{padding:16px}
+ #explore a{display:block}
+ #explore small{display:block}
+}
+@media(max-width:850px){
+ #mast{flex-wrap:wrap;margin-bottom:14px;padding:14px 0 4px}
+ #jumps{order:3;width:100%;justify-content:space-between;gap:3px}
+ #desk{display:block}
+ #desk #pet{margin-top:14px}
+ #desk #playArea{padding-top:36px}
+ #desk #pet details{max-width:500px;margin-inline:auto}
+ #desk #taskLinks a{grid-template-columns:40px 1fr}
+ #library input{order:3;width:100%}
+}
+@media(max-width:560px){
+ #mast .brand{font-size:17px;gap:5px}
+ .brand svg{width:32px}
+ #mast #shortcuts{gap:5px}
+ #mast button{padding:6px 10px;font-size:13px;min-height:38px}
+ #dailyTitle{font-size:23px}
+ #desk #today{padding:15px}
+ #desk #taskLinks{gap:8px;margin-bottom:14px}
+ #desk #taskLinks a{grid-template-columns:30px 1fr;padding:11px;gap:6px;align-items:center;align-content:start}
+ #taskLinks svg{width:30px;padding:5px;border-radius:10px;grid-row:1}
+ #desk #taskLinks span{font-size:13px;grid-column:1/-1}
+ #taskLinks b{font-size:14px;line-height:1.35}
+ #taskBar{margin:10px 0 14px;height:6px}
+ #weekPeek{padding:14px;gap:6px}
+ #peekDays{gap:4px}
+ #peekDays span{width:clamp(18px,6.1vw,29px);font-size:12px}
+ #weekPeek small{font-size:12px}
+ #weekPeek>b{display:none}
+ #desk #cottage{width:200px}
+ #desk .bookLine{padding-top:12px}
+ #explore{grid-template-columns:1fr 1fr;gap:8px}
+ #explore a{padding:12px 14px}
+ #library nav button{font-size:14px;padding:6px 11px}
+}
+@media(max-width:360px){#mast .brand{font-size:15px}#mast button{padding:5px 7px}#jumps{font-size:13px}}
+
+.centerLink{display:block;margin:12px 0}
+#pet #playArea{margin-block:auto}
