@@ -763,6 +763,8 @@ function renderGrowth(previous=false){
   }
   for(const n of [1,3,7,21])if(best>=n)wall.append(element('span','★ 连闯 '+n+' 天'));
   if(loot.size===regions.length)wall.append(element('span','🏆 六科探险家'));
+  const badges=Array.from(wall.children,item=>item.textContent);
+  find('#makeWeekly').onclick=()=>weeklyPoster(week,badges);
   find('#badgeTotal').textContent='徽章收藏 · '+wall.children.length+' / '+(regions.length+Object.keys(rewards).length+campGroups.length+5);
   if(!wall.children.length)wall.append(element('small','答对一题生活挑战，点亮第一枚徽章。'));
   const links=find('#suggestions');
@@ -1518,4 +1520,107 @@ function setupStudy(){
   document.body.append(frame);
   window.addEventListener('pageshow',requestStudy);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestStudy();});
+}
+
+// Paint the existing local SVG geometry without importing an image or any text.
+function paintCottage(c){
+  const svg=find('#cottage');
+  const inverse=svg.getCTM().inverse();
+  for(const shape of svg.querySelectorAll('path,rect,circle,ellipse')){
+    if(shape.closest('#pieces,#love,#spark,#dream'))continue;
+    let visible=true;
+    for(let parent=shape;parent!==svg;parent=parent.parentElement){
+      const style=getComputedStyle(parent);
+      if(style.display==='none'||Number(style.opacity)===0){visible=false;break;}
+    }
+    if(!visible)continue;
+    const css=getComputedStyle(shape),m=inverse.multiply(shape.getCTM());
+    const value=k=>Number(shape.getAttribute(k));
+    const path=new Path2D(shape.getAttribute('d')||'');
+    if(shape.localName==='circle')path.arc(value('cx'),value('cy'),value('r'),0,2*Math.PI);
+    if(shape.localName==='ellipse')path.ellipse(value('cx'),value('cy'),value('rx'),value('ry'),0,0,2*Math.PI);
+    if(shape.localName==='rect')path.rect(value('x'),value('y'),value('width'),value('height'));
+    c.save();
+    c.transform(m.a,m.b,m.c,m.d,m.e,m.f);
+    if(css.fill!=='none'){c.fillStyle=css.fill;c.fill(path);}
+    if(css.stroke!=='none'){
+      c.strokeStyle=css.stroke;c.lineWidth=parseFloat(css.strokeWidth);
+      c.lineJoin='round';c.lineCap='round';c.stroke(path);
+    }
+    c.restore();
+  }
+}
+let weeklyImageVersion=0;
+function weeklyPoster(week,badges){
+  const canvas=find('#weekImage'),c=canvas.getContext('2d');
+  const start=week[0].day,report=localData('dbb.textbook').weekly?.[start];
+  const count=week.filter(d=>d.active).length;
+  const year=d=>new Date(d*86400000).getUTCFullYear();
+  const range=year(start)+'年'+dateText(start)+' – '+(year(start+6)===year(start)?'':year(start+6)+'年')+dateText(start+6);
+  const dark='#104d41',light='#faf8e9',gold='#ffdb81';
+  function box(x,y,w,h,color,r=0){
+    c.fillStyle=color;c.beginPath();
+    if(r&&c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);
+    c.fill();
+  }
+  function text(s,x,y,size,color=dark,align='left',max=950){
+    c.fillStyle=color;c.textAlign=align;
+    c.font='bold '+size+'px "Microsoft YaHei","PingFang SC",sans-serif';
+    c.fillText(String(s),x,y,max);
+  }
+  box(0,0,1080,1440,light);
+  box(0,0,1080,540,dark);
+  text('✳  墩宝宝学习屋',62,90,42,'#c7efcf');
+  text(range,1018,90,32,'#c7efcf','right',540);
+  text('我的学习周报',62,217,68,'white');
+  text(count,56,406,172,gold);
+  text('个学习日',183,398,51,'white');
+  text('当前伙伴',773,466,29,'#c7efcf','center');
+  c.save();c.translate(548,124);c.scale(1.5,1.5);paintCottage(c);c.restore();
+  box(48,495,984,184,'white',32);
+  week.forEach(({day,active},i)=>{
+    const x=137+i*134;
+    text('周'+'一二三四五六日'[i],x,551,30,'#537368','center');
+    box(x-37,575,74,74,active?dark:'#eef2e9',37);
+    text(active?'✓':new Date(day*86400000).getUTCDate(),x,625,34,active?'white':'#587469','center');
+  });
+  const metrics=[['教材背词',report?.words??'—'],['新掌握生词',report?.mastered??'—'],['累计徽章',badges.length]];
+  metrics.forEach(([title,n],i)=>{
+    const x=210+i*330;
+    text(n,x,806,82,dark,'center',265);
+    text(title,x,869,35,'#406654','center');
+  });
+  box(58,918,964,110,'#dfefdb',26);
+  text(badges.length?badges.slice(0,3).join('    '):'下一站，去六科地图点亮徽章',540,987,36,dark,'center',912);
+  box(0,1080,1080,360,dark);
+  text('一起来挑战吧！',64,1203,58,gold);
+  text('扫码免费打开学习屋',64,1282,40,'white');
+  text('dunbaobao.com',64,1360,38,'#c7efcf');
+  box(746,1130,259,259,'white');
+  homepageQR.forEach((row,y)=>[...row].forEach((bit,x)=>{
+    if(bit==='1')box(746+7*x,1130+7*y,7,7,'#092c26');
+  }));
+  canvas.setAttribute('aria-label',range+'，学习 '+count+' 天，'+metrics.map(m=>m.join(' ')).join('，'));
+  const notice=find('#weekNotice'),share=find('#weekSend'),save=find('#weekSave');
+  const filename='学习周报-'+new Date(start*86400000).toISOString().slice(0,10)+'.png';
+  notice.textContent=report?'请预览后再分享。':'教材记录未同步，横线表示暂无数据。';
+  share.hidden=true;
+  save.onclick=()=>{
+    const link=element('a','');
+    link.download=filename;link.href=canvas.toDataURL('image/png');link.click();
+  };
+  const modal=find('#weeklyShare');
+  modal.showModal();
+  find('#closeWeekly').onclick=()=>modal.close();
+  const generation=++weeklyImageVersion;
+  canvas.toBlob(blob=>{
+    if(!blob||!modal.open||weeklyImageVersion!==generation||!navigator.share||!navigator.canShare||!window.File)return;
+    const files=[new File([blob],filename,{type:'image/png'})];
+    if(!navigator.canShare({files}))return;
+    share.hidden=false;
+    share.onclick=async()=>{
+      try{await navigator.share({files});}
+      catch(e){if(e.name!=='AbortError')notice.textContent='可以先保存图片，再从相册分享。';}
+    };
+  },'image/png');
 }

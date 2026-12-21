@@ -355,3 +355,7 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #modeStats progress{min-width:0;width:100%;accent-color:#24795f}
 #modeStats b{font-weight:600;min-width:92px;text-align:right}
 #weekPractice{font-weight:600}
+
+#weekImage{display:block;width:min(100%,40vh);height:auto;margin:12px auto;border-radius:12px}
+#weeklyShare .actions{justify-content:center}
+#growth #makeWeekly{margin:0 6px 6px 0}
