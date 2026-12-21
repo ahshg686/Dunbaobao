@@ -1773,7 +1773,7 @@ function drawPostcard(i,collected){
   c.fillStyle='#fff9de';c.beginPath();c.arc(800,173,92,0,Math.PI*2);c.fill();
   c.fillStyle=ink;
   c.font='bold 68px sans-serif';c.fillText(city,46,98);
-  c.font='bold 30px sans-serif';c.fillText('0'+(i+1)+'  /  '+theme,50,154);
+  c.font='bold 30px sans-serif';c.fillText(String(i+1).padStart(2,'0')+'  /  '+theme,50,154);
   c.fill(new Path2D(path),'evenodd');
   c.fillStyle='#fffaf0';c.fillRect(0,388,1000,162);
   c.fillStyle=ink;c.font='bold 36px sans-serif';
@@ -1781,7 +1781,63 @@ function drawPostcard(i,collected){
   c.font='26px sans-serif';c.fillText('墩宝宝学习屋   ·   '+(collected?'旅行纪念':'旅行预览'),44,515);
   c.save();c.translate(795,392);c.scale(.65,.65);paintCottage(c);c.restore();
 }
-let travelIndex=0;
+let travelIndex=0,albumFilter=0;
+function travelView(mode){
+  for(const [n,key] of ['Map','Album','Card'].entries()){
+    find('#view'+key).setAttribute('aria-pressed',String(mode===n));
+    find('#'+key.toLowerCase()+'View').hidden=mode!==n;
+  }
+  find('#travel').scrollTop=0;
+}
+function visitCity(j){
+  showTravel(j);
+  travelView(2);
+  find('#viewCard').focus();
+}
+function renderAlbum(state){
+  const items=find('#albumCards');
+  items.replaceChildren();
+  Array.from(find('#albumFilters').children).forEach((btn,n)=>{
+    btn.setAttribute('aria-pressed',String(albumFilter===n));
+    btn.onclick=()=>{albumFilter=n;renderAlbum(travelSummary());};
+  });
+  travelCities.forEach(([city,theme,,,,,,sky,ink,path],j)=>{
+    const owned=state.cards[j];
+    if(albumFilter&&owned!==(albumFilter===1))return;
+    const btn=element('button','');
+    const art=element('canvas','');
+    art.width=300;art.height=115;art.setAttribute('aria-hidden','true');
+    const c=art.getContext('2d');c.scale(.3,.3);
+    c.fillStyle=sky;c.fillRect(0,0,1000,400);
+    c.fillStyle='#fff9de';c.beginPath();c.arc(798,164,90,0,Math.PI*2);c.fill();
+    c.fillStyle=ink;c.fill(new Path2D(path),'evenodd');
+    btn.dataset.owned=String(owned);
+    btn.append(art,element('b',(owned?'✓ ':'')+city),element('small',theme));
+    btn.setAttribute('aria-label',travelTiles[j][0]+' '+city+' '+theme+(owned?' 已收藏':' 待探索'));
+    btn.onclick=()=>visitCity(j);
+    items.append(btn);
+  });
+  if(!items.childElementCount)items.append(element('p',albumFilter===1?'还没有明信片，去地图挑选第一站吧！':'34 站已全部点亮！'));
+}
+function renderTravelMap(state,i){
+  const bar=find('#cities');
+  bar.replaceChildren();
+  travelTiles.forEach(([region,code,x,y],j)=>{
+    const btn=element('button',code);
+    btn.style.gridArea=y+' / '+x;
+    btn.dataset.owned=String(state.cards[j]);
+    btn.setAttribute('aria-pressed',String(i===j));
+    btn.title=region+' · '+travelCities[j][0]+(state.cards[j]?' · 已收藏':' · 待探索');
+    btn.setAttribute('aria-label',btn.title);
+    btn.onclick=()=>visitCity(j);
+    bar.append(btn);
+  });
+  find('#routeTip').textContent=state.count===travelCities.length?'全国 34 站已集齐！点选任意一站回顾旅程。':'点简称选城市，深绿色带勾表示已收藏。还差 '+(travelCities.length-state.count)+' 站集齐。';
+  find('#resumeCity').textContent=(state.cards[i]?'回顾':'前往')+' · '+travelCities[i][0]+' →';
+  find('#resumeCity').onclick=()=>visitCity(i);
+  find('#cityLocation').textContent=travelTiles[i][0]+'（'+travelTiles[i][1]+'） · '+travelCities[i][0];
+}
+
 function travelState(){
   const day=calendarDay(new Date()),saved=localData('dbb.travel');
   const state=travelBalance(saved,localData('dbb.stars'),[...weekReport(day,true),...weekReport(day,false)]);
@@ -1794,7 +1850,7 @@ function travelState(){
 }
 function travelSummary(){
   const state=travelState();
-  find('#travelOpen').textContent='宠物旅行 · '+state.count+'/'+travelCities.length+' 张 · 能量 '+state.energy;
+  find('#travelOpen').textContent='旅行地图 · '+state.count+'/'+travelCities.length+' 张 · 能量 '+state.energy;
   return state;
 }
 function showTravel(i,message=''){
@@ -1803,15 +1859,10 @@ function showTravel(i,message=''){
   const [city,theme,question,options,right,hint,line]=travelCities[i];
   const owned=state.cards[i],adopted=Number.isInteger(localData('dbb.egg').rounds);
   const canGo=adopted&&state.energy>0;
-  const bar=find('#cities'),answers=find('#cityAnswers'),reply=find('#cityReply');
+  const answers=find('#cityAnswers'),reply=find('#cityReply');
   find('#travelCount').textContent='能量 '+state.energy+' · 明信片 '+state.count+' / '+travelCities.length+(state.count===travelCities.length?' · 已集齐':'');
-  bar.replaceChildren();
-  travelCities.forEach(([name],j)=>{
-    const button=element('button',(state.cards[j]?'✓ ':'')+name);
-    button.setAttribute('aria-pressed',String(i===j));
-    button.onclick=()=>{showTravel(j);bar.children[j].focus();};
-    bar.append(button);
-  });
+  renderTravelMap(state,i);
+  renderAlbum(state);
   drawPostcard(i,owned);
   find('#cityQuestion').textContent=owned?city+' · '+theme:question;
   answers.replaceChildren();
@@ -1843,7 +1894,7 @@ function showTravel(i,message=''){
   next.hidden=!owned||!canGo||state.count===travelCities.length;
   next.onclick=()=>{
     const target=travelCities.map((_,j)=>(i+j+1)%travelCities.length).find(j=>!state.cards[j]);
-    showTravel(target);bar.children[target].focus();
+    visitCity(target);
   };
   go.hidden=canGo||state.count===travelCities.length;
   go.textContent=adopted?'去今日任务':'去领养';
@@ -1851,7 +1902,12 @@ function showTravel(i,message=''){
 }
 function setupTravel(){
   const dialog=find('#travel');
+  find('#viewMap').onclick=()=>travelView(0);
+  find('#viewAlbum').onclick=()=>travelView(1);
+  find('#viewCard').onclick=()=>travelView(2);
   find('#travelOpen').onclick=()=>{
+    albumFilter=0;
+    travelView(0);
     const first=travelState().cards.indexOf(false);
     dialog.showModal();
     showTravel(first<0?0:first);

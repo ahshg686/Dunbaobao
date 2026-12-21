@@ -509,9 +509,6 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #takeHome{margin:4px 4px 4px 0}
 #desk #travelOpen{width:100%;margin-top:9px;background:#e0f2ec;color:#125441;border:1px solid #b4ddd1;border-radius:13px;font-weight:bold}
 #travelCount{color:#15644f;font-weight:700;margin:6px 0 12px}
-#cities{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-#cities button{font-size:14px;padding:5px 1px;border-radius:11px}
-#cities [aria-pressed=true]{color:white;background:#185846}
 #postcard{width:100%;height:auto;display:block;border-radius:13px;margin:14px 0}
 #cityAnswers,#cityActions{display:flex;gap:6px;flex-wrap:wrap}
 #cityAnswers button{flex:auto}
@@ -519,3 +516,24 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #cityQuestion{margin:6px 0 10px}
 #travel small{display:block;margin-top:12px}
 @media(max-width:360px){#cities button{font-size:12px}}
+#travelTabs,#albumFilters{display:flex;gap:4px;padding:4px;border-radius:16px;background:#e6efe9;margin-bottom:10px}
+#travelTabs button,#albumFilters button{flex:1;padding:5px 2px;color:#255746;border:none;background:transparent;font-size:14px}
+#travelTabs [aria-pressed=true],#albumFilters [aria-pressed=true]{background:white;box-shadow:0 2px 6px #13372314;font-weight:700}
+#travel section{display:block;padding:0;margin:0;border:0;background:none}
+#travel section[hidden]{display:none}
+#travel #cityLocation{font-size:17px}
+#cities{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,1fr);gap:clamp(2px,.7vw,5px);padding:6px;background:linear-gradient(155deg,#edf4e5,#def1f4);border-radius:16px;position:relative}
+#cities:before{content:"中国旅行地图";position:absolute;top:6%;left:5%;font-size:clamp(15px,4vw,23px);font-weight:700;color:#285947}
+#cities button{min-width:0;padding:0;min-height:clamp(28px,8.4vw,39px);background:#fffef7;border:1px solid #b3cfc5;color:#194e40;font-size:clamp(14px,4vw,17px);position:relative;border-radius:8px}
+#cities button[data-owned=true]{color:white;background:#14634f;border-color:#14634f}
+#cities [data-owned=true]:after{content:"✓";font-size:10px;position:absolute;right:1px;top:-2px;color:#ffef99}
+#cities button[aria-pressed=true]{outline:2px solid #e29928;outline-offset:0}
+#routeTip{margin:8px 0;font-size:14px}
+#resumeCity{width:100%}
+#albumCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(115px,45%),1fr));gap:8px}
+#albumCards button{background:white;color:#194e40;border:1px solid #c9dacf;padding:0 0 8px;overflow:hidden;border-radius:12px}
+#albumCards canvas{display:block;width:100%;margin-bottom:5px}
+#albumCards [data-owned=false] canvas{filter:grayscale(.85);opacity:.65}
+#travel #albumCards small{margin:1px 0 0}
+#albumCards p{grid-column:1/-1}
+#travel #travelTabs{position:sticky;top:0;z-index:2}

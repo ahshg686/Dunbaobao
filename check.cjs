@@ -334,7 +334,7 @@ for(let n=1;n<=8;n++){
 }
 console.log('Daily stars, rest days, milestones and duplicate prevention passed');
 const [balanceTrip,cityList]=vm.runInNewContext(read('catalog.js')+'\n'+read('app.js')+';[travelBalance,travelCities]',{document:{createElement,querySelector}});
-assert.equal(new Set(cityList.map(row=>row[0])).size,8);
+assert.equal(new Set(cityList.map(row=>row[0])).size,34);
 for(const row of cityList)assert(row[3][row[4]]&&row[5]&&row[6]);
 assert.equal(balanceTrip({},{},[]).energy,1);
 const passport={days:{50:true},cards:{北京:true}};
@@ -344,3 +344,14 @@ assert.equal(tally.energy,2);
 assert.equal(tally.count,1);
 assert.equal(balanceTrip({...passport,days:tally.stamps},{},[]).energy,2);
 console.log('City prompts, travel days, overlapping rewards and retained energy passed');
+const tiles=vm.runInNewContext(read('catalog.js')+';travelTiles');
+assert.equal(tiles.length,cityList.length);
+for(const key of [0,1])assert.equal(new Set(tiles.map(tile=>tile[key])).size,34);
+assert.equal(new Set(tiles.map(tile=>tile.slice(2).join(','))).size,34);
+for(const tile of tiles)assert(tile.slice(2).every(n=>Number.isInteger(n)&&n>=1&&n<=9));
+for(const row of cityList)assert(row[9]?.startsWith('M')&&row[3].length===3);
+const oldCities=['北京','西安','杭州','桂林','成都','敦煌','上海','哈尔滨'];
+const legacy=balanceTrip({cards:Object.fromEntries(oldCities.map(c=>[c,true])),days:Object.fromEntries(oldCities.map((_,i)=>[i,true]))},{},[]);
+assert.equal(legacy.count,8);
+assert.equal(legacy.energy,1);
+console.log('34 travel tiles, city scenes and legacy album migration passed');

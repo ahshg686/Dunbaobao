@@ -172,14 +172,28 @@
 </details></div></aside>
 </div>
 <dialog id="travel" aria-labelledby="travelTitle">
-<div class="mhead"><h2 id="travelTitle">宠物旅行</h2><button id="travelClose">关闭</button></div>
+<div class="mhead"><h2 id="travelTitle">中国旅行</h2><button id="travelClose">关闭</button></div>
 <p id="travelCount"></p>
-<div id="cities" role="group" aria-label="选择旅行城市"></div>
+<div id="travelTabs" role="group" aria-label="旅行视图">
+<button id="viewMap">旅行地图</button><button id="viewAlbum">城市图鉴</button><button id="viewCard">当前站</button>
+</div>
+<section id="mapView">
+<div id="cities" role="group" aria-label="按省级行政区选择城市"></div>
+<small>北 ↑ 方位示意图 · 不表示行政边界或实际距离</small>
+<p id="routeTip"></p>
+<button id="resumeCity" class="primary"></button>
+</section>
+<section id="albumView" hidden>
+<div id="albumFilters"><button>全部</button><button>已收藏</button><button>待探索</button></div>
+<div id="albumCards"></div>
+</section>
+<section id="cardView" hidden><strong id="cityLocation"></strong>
 <canvas id="postcard" width="1000" height="550" role="img"></canvas>
 <h3 id="cityQuestion"></h3>
 <div id="cityAnswers"></div>
 <p id="cityReply" role="status"></p>
 <div id="cityActions"><button id="saveCity" class="primary">保存明信片</button><button id="nextCity">下一站</button><button id="travelLearn">去学习</button></div>
+</section>
 <small>首站免费。每天有学习记录可得 1 点能量，答对新城市的题用 1 点。答错、重看不扣能量。记录只保存在本浏览器。</small>
 </dialog>
 <dialog id="share" aria-labelledby="shareTitle">
