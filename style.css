@@ -329,3 +329,13 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 @media(max-width:650px){#loot{grid-template-columns:repeat(3,1fr)}#atlasCount{float:none;display:block}}
 #regions button{position:relative}
 #regions button[aria-pressed=true]:not([data-guide=""])::after{content:attr(data-guide);position:absolute;top:-8px;right:-2px;background:white;border-radius:50%;padding:0 4px;border:1px solid #185949;font-size:18px}
+
+#today{background:#fff;border:1px solid #cfe3d7;border-radius:20px;padding:16px 20px;scroll-margin:10px}
+#today h2{font-size:20px}
+#taskLinks{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}
+#taskLinks a{background:#f3f7f1;border:1px solid #d6e6d9;border-radius:14px;padding:12px;color:#174b39}
+#taskLinks a[data-done=true]{background:#d8f3df;border-color:#91cda6}
+#taskLinks a:hover,#taskLinks a:focus-visible{outline:2px solid #207254}
+#taskLinks span{display:block;font-size:14px;margin-top:4px}
+#taskHint{font-size:13px;font-weight:400}
+@media(max-width:780px){#today{padding:12px}#taskLinks{grid-template-columns:1fr 1fr;gap:6px}#taskLinks a{padding:9px}}

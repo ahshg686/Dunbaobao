@@ -924,7 +924,9 @@ function campBoard(index){
   find('#certificate').hidden=campDone.size!==21;
   if(campDone.size===21)campCertificate();
 }
+let activeExperiment;
 function selectCamp(index,focus=false){
+  activeExperiment=index;
   const lab=campLabs[index];
   const [name,story,label,unit,min,max,step,metric,suffix,model,target,reasons,right,principle]=lab;
   const slider=find('#campInput'),predict=find('#campPredict'),choices=find('#campReasons');
@@ -987,6 +989,7 @@ function selectCamp(index,focus=false){
       try{localStorage.setItem('dbb.camp.v1.'+index,'done');}
       catch{campText('Storage','无法保存进度，本次完成标记仅在页面打开时有效。');}
       noteActivity('实验营',index);
+      if(typeof window!=='undefined')renderTasks();
       campBoard(index);
       campText('Message','解释正确！'+principle+(!earned&&campEarned(group)?'　获得「'+campGroups[group]+'」徽章。':''));
       find('#campExplain').hidden=true;
@@ -1223,6 +1226,7 @@ function showPet(){
   note.textContent=!adopted?'领养后集满 9 点成长值，帮它破壳。':
     '成长值 '+points+' · '+(ready?'可以破壳了！':stage===4?'已解锁特殊形态，换个伙伴看看吧！':
       '再得 '+(goal-points)+' 点'+['就能破壳','解锁围巾','解锁皇冠','解锁「'+legend+'」'][stage]);
+  renderTasks();
   find('#petVisit').textContent=adopted?'学习宠物 · '+points+' 点成长值'+(ready?' · 可破壳':''):'领养宠物蛋';
   button.textContent=!adopted?'领养宠物蛋':ready?'帮它破壳':'去学习';
   button.onclick=event=>{
@@ -1238,6 +1242,7 @@ function showPet(){
         localStorage.setItem('dbb.egg',JSON.stringify({...egg,hatched:true}));
       }
       showPet();
+      completeCare();
       if(ready)petMood(event.detail?'hatch':'hello','破壳成功！很高兴见到你！');
       else petMood('hello','一起学习，帮我破壳吧！');
     }catch{note.textContent='浏览器无法保存宠物，请允许本站存储后重试。';}
@@ -1256,6 +1261,7 @@ if(typeof window!=='undefined'){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)showPet();});
   find('#nap').onclick=()=>petBox.dataset.mood==='nap'?petMood('hello','睡醒啦，一起学习吧！'):petMood('nap','嘘，正在打盹。点一下就醒啦');
   find('#petTouch').onclick=()=>{
+    if(Number.isInteger(localData('dbb.egg').rounds))completeCare();
     if(petBox.dataset.mood==='nap')return petMood('hello','睡醒啦，一起学习吧！');
     petMood('hello',petBox.dataset.stage==='0'?'咚咚！里面的小家伙回应你了':'收到你的摸摸啦！');
   };
@@ -1289,4 +1295,56 @@ if(typeof window!=='undefined'){
     atlas.scrollIntoView({block:'start'});
   };
   find('#petLab').onclick=()=>{find('#camp').open=true;};
+}
+
+
+function dailyTasks(day,words,answers,activities,adopted,cared,ready){
+  const scheduled=words.day===day&&Array.isArray(words.queue);
+  const total=scheduled?words.total:15;
+  const learned=scheduled?total-words.queue.length:0;
+  const lab=Object.keys(activities).find(k=>k.startsWith('实验营-'));
+  const first=campLabs.findIndex((_,i)=>!campDone.has(i));
+  const index=lab?Number(lab.split('-')[1]):first<0?day%campLabs.length:first;
+  return {
+    index,
+    tasks:[
+      ['care',adopted&&cared,!adopted?'领养宠物蛋':cared?'今天已陪伴':ready?'帮它破壳':'点小屋打招呼'],
+      ['vocab',scheduled&&learned===total,!scheduled?'最多 15 词':total?learned+' / '+total+' 词':'今天无到期词'],
+      ['quiz',answers===9,answers+' / 9 题'],
+      ['experiment',!!lab,campLabs[index]?.[0]||'完成一次实验']
+    ]
+  };
+}
+function completeCare(){
+  try{localStorage.setItem('dbb.care',String(calendarDay(new Date())));}
+  catch{find('#taskHint').textContent='浏览器未能保存互动记录。';return;}
+  renderTasks();
+}
+function renderTasks(){
+  const day=calendarDay(new Date());
+  const egg=localData('dbb.egg');
+  const {tasks,index}=dailyTasks(day,localData('dbb.open.v1.初中'),localData('dbb.daily')[day]?.length||0,
+    localData('dbb.week')[day]||{},Number.isInteger(egg.rounds),localData('dbb.care')===day,
+    !egg.hatched&&Number(find('#petMeter').value)>=9);
+  let completed=0;
+  for(const [id,done,label] of tasks){
+    const link=find('#'+id);
+    link.dataset.done=String(done);
+    link.querySelector('span').textContent=(done?'✓ ':'')+label+(done?'':' →');
+    if(done)completed++;
+  }
+  find('#taskCount').textContent=dateText(day)+' · '+completed+' / 4 项';
+  find('#taskHint').textContent=completed===4?'今天的任务都完成了！明天再来探索。':'按本地日期更新，进度保存在本浏览器。教材背词站单独记录。';
+  find('#experiment').onclick=()=>{
+    find('#camp').open=true;
+    if(activeExperiment!==index)selectCamp(index,true);
+    else find('#campName').focus();
+  };
+}
+if(typeof window!=='undefined'){
+  let hubDay=calendarDay(new Date());
+  window.setInterval(()=>{
+    const day=calendarDay(new Date());
+    if(day!==hubDay){hubDay=day;renderTasks();}
+  },15000);
 }
