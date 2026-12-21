@@ -142,6 +142,13 @@
 <div class="actions"><button id="copyURL">复制链接</button><button id="savePoster">保存海报</button><button id="systemShare" hidden>系统分享</button></div>
 <p id="shareNote" role="status"></p>
 </dialog>
+<dialog id="weeklyShare" aria-labelledby="weeklyHeading">
+<div class="mhead"><h2 id="weeklyHeading">学习周报海报</h2><button id="closeWeekly">返回周报</button></div>
+<canvas id="weekImage" width="1080" height="1440" role="img"></canvas>
+<small>仅在本机生成。图片含学习汇总，不含昵称和错题。二维码只打开官网。</small>
+<div class="actions"><button id="weekSave" class="primary">保存图片</button><button id="weekSend" hidden>分享图片</button></div>
+<small id="weekNotice" role="status"></small>
+</dialog>
 <dialog id="growth" aria-labelledby="growthTitle">
 <div class="mhead"><h2 id="growthTitle">我的学习成长</h2><button id="closeGrowth">关闭</button></div>
 <div class="mhead"><h3 id="weekTitle">本周足迹</h3><button id="weekSwitch">看上周</button></div>
@@ -155,6 +162,7 @@
 <a id="weekPractice" href="https://learn.dunbaobao.com/#study">去背词 →</a>
 <details><summary>统计说明</summary><small>六册合计。教材计划中重复学习的词每周只算一次。首次通过五次到期复习计入新掌握，题型正确率包含重练。旧版缺少掌握日期，部分历史成绩已被覆盖，仅展示已保存的记录。</small></details>
 </article>
+<button class="primary" id="makeWeekly">生成周报海报</button>
 <button id="petVisit">看看我的学习宠物</button>
 <h3>六学科探索</h3><div id="subjectsDone"></div>
 <h3 id="badgeTotal"></h3><div id="trophies"></div>
