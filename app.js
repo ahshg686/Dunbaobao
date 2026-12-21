@@ -1988,7 +1988,7 @@ function setupStudyFiles(){
       restore.hidden=false;
     }catch{info.textContent='文件无效或无法读取，请选择本站下载的学习备份。';}
   };
-  restore.onclick=()=>{
+  function apply(previous,pending){
     restore.hidden=true;
     const undo=[];
     try{
@@ -2000,11 +2000,116 @@ function setupStudyFiles(){
         localStorage.setItem(key,value);
         undo.push([key,old]);
       }
-      location.reload();
+      location.reload();return true;
     }catch{
       info.textContent='合并失败，请检查浏览器空间和存储权限。';
       for(const [key,old] of undo.reverse())old===null?localStorage.removeItem(key):localStorage.setItem(key,old);
     }
-  };
+  }
+  restore.onclick=()=>apply(previous,pending);
+  setupCloud(snapshot,apply);
 }
 if(typeof window!=='undefined')setupStudyFiles();
+function transferBooks(action,plans){
+  return new Promise((resolve,reject)=>{
+    const frame=find('#studyBridge')?.contentWindow;
+    const nonce=crypto.randomUUID();
+    const origin=new URL(learn).origin;
+    const finish=result=>{
+      clearTimeout(timer);window.removeEventListener('message',receive);
+      if(result.error)reject(Error(result.error));else resolve(result);
+    };
+    function receive(e){
+      if(e.origin===origin&&e.source===frame&&e.data?.kind==='books-result'&&e.data.nonce===nonce)finish(e.data);
+    }
+    const timer=setTimeout(()=>finish({error:'教材站未响应，请联网刷新后重试。'}),15000);
+    window.addEventListener('message',receive);
+    frame?.postMessage({kind:'transfer-books',action,plans,nonce},origin);
+  });
+}
+function missingProgress(old,data){
+  return Object.keys(old.books).some(id=>{
+    const a=old.books[id],b=data.books[id];
+    if(!b||a.days>b.days||Object.keys(a.history).some(word=>!Object.hasOwn(b.history,word)))return true;
+    if(a.days===b.days&&!a.task?.done&&a.task?.status.some(Boolean)){
+      return a.task.names.some((name,j)=>a.task.status[j]&&(!b.task?.status[j]||b.task.names[j]!==name));
+    }
+    return false;
+  })||Object.entries(old.daily).some(([d,row])=>row.some((answer,i)=>data.daily[d]?.[i]!==answer))||
+    Object.entries(old.review).some(([id,r])=>!data.review[id]||data.review[id].due<r.due)||
+    old.labs.some(i=>!data.labs.includes(i))||Object.keys(old.stars).some(d=>!data.stars[d]);
+}
+function setupCloud(snapshot,apply){
+  const tools=find('#accountTools'),info=find('#accountInfo'),notice=find('#cloudNotice');
+  const check=find('#accountCheck'),consent=find('#accountConsent'),save=find('#cloudSave'),load=find('#cloudLoad'),remove=find('#cloudRemove');
+  let session;
+  async function call(action,extra={}){
+    const response=await fetch('/api/study-'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:session?.device,revision:session?.revision,...extra}),signal:AbortSignal.timeout(20000)});
+    const row=await response.json();
+    if(!response.ok||row.error)throw Error(row.error||'无法读取存档。');
+    if(row.role==='guest'&&action!=='info')throw Error('请重新登录并查看存档。');
+    return row;
+  }
+  function display(row){
+    session=row;
+    tools.hidden=!['owner','student'].includes(row.role);
+    consent.checked=false;
+    load.hidden=!row.revision;remove.hidden=!row.revision||row.role!=='owner';
+    info.textContent=tools.hidden?'请用主设备或已配对的学生设备登录。':
+      (row.role==='owner'?'主设备':'学生设备')+(row.saved?' · 上次保存 '+new Date(row.saved).toLocaleString('zh-CN'):' · 还没有存档');
+  }
+  function bind(button,action){
+    button.onclick=async()=>{
+      if(location.hostname!=='dunbaobao.com'){notice.textContent='账号存档请在 dunbaobao.com 主站使用。';return;}
+      if(button!==check&&!consent.checked){notice.textContent='请先核对学生身份并勾选同意。';return;}
+      const buttons=[check,save,load,remove];
+      buttons.forEach(b=>b.disabled=true);
+      notice.textContent='正在检查…';
+      try{notice.textContent=await action()||'';}
+      catch(e){notice.textContent=e.message||'操作失败，请检查网络。';}
+      finally{buttons.forEach(b=>b.disabled=false);consent.checked=false;}
+    };
+  }
+  find('#saveProgressLink').onclick=()=>{
+    find('#growthOpen').click();
+    find('#accountFiles').open=true;
+    find('#accountFiles summary').focus();
+  };
+  bind(check,async()=>display(await call('info')));
+  bind(save,async()=>{
+    const data=snapshot();
+    data.books=(await transferBooks('export')).plans;
+    data.selected=find('#taskBook').value;
+    const n=Object.keys(data.books).length,days=Object.keys(data.daily).length;
+    if(!n&&!days&&!data.labs.length&&!Object.keys(data.stars).length)return '本机还没有可保存的记录。';
+    if(session.revision){
+      const old=(await call('read')).data;
+      if(missingProgress(old,data))
+        return '云端有本机缺少的学习进度，已停止覆盖。请先恢复或用原设备保存。';
+    }
+    if(!confirm('将本机 '+n+' 册英语、'+days+' 天三科练习及相关进度上传到当前学生账号。'+(session.revision?'这会替换上次存档。':'')+'确认保存？'))return '已取消。';
+    const payload={data,consent:true};
+    if(new Blob([JSON.stringify(payload)]).size>730000)return '存档过大，请下载本地备份。';
+    display(await call('save',payload));
+    return '云端存档已保存。新设备配对后即可恢复。';
+  });
+  bind(load,async()=>{
+    const before=snapshot(),row=await call('read');
+    const data=readStudyFile(row.data,calendarDay(new Date()));
+    const merged=mergeStudyFile(before,data);
+    const preview=await transferBooks('check',data.books);
+    if(!confirm('将恢复 '+preview.added+' 册英语，保留本机进度不同的 '+preview.conflicts+' 册。合并 '+Object.keys(data.daily).length+' 天三科练习，'+merged.conflicts+' 天答案冲突时保留本机。确认后刷新页面。'))return '已取消。';
+    if(JSON.stringify(before)!==JSON.stringify(snapshot()))return '本机进度已变化，请重新恢复。';
+    const result=await transferBooks('restore',data.books);
+    if(result.conflicts!==preview.conflicts)throw Error('教材进度有变化，已保留本机记录。请重新核对。');
+    if(!localStorage.getItem('dbb.taskBook')&&Object.hasOwn(guides,data.selected))localStorage.setItem('dbb.taskBook',JSON.stringify({value:data.selected,time:Date.now()}));
+    if(!apply(before,merged))return '教材已处理，三科记录未合并，请检查本机存储空间后重试。';
+    return '已恢复，正在刷新。';
+  });
+  bind(remove,async()=>{
+    if(!confirm('确定删除这个账号的云端学习存档？无法撤销。本机进度和家庭报告不变。'))return '已取消。';
+    display(await call('remove'));
+    return '已删除云端存档。';
+  });
+  find('#growth').addEventListener('close',()=>{tools.hidden=true;session=null;consent.checked=false;info.textContent=notice.textContent='';});
+}
