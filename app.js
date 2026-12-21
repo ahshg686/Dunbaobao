@@ -471,6 +471,46 @@ if(typeof window!=='undefined'){
 const atlas=find('#atlas');
 const visited=new Set();
 const loot=new Map();
+const expeditionGifts=[
+  ['bow','🎀','几何领结'],['prism','🌈','彩虹窗'],['crystals','💎','晶石摆件'],
+  ['snack','🍎','分享苹果'],['orbit','🌙','月牙灯'],['rug','🧶','编织地毯'],
+  ['aurora','✨','极光天幕']
+];
+function continueTrip(i){
+  atlas.open=true;
+  chooseRegion(i);
+  const ready=lit(regions[i])===regions[i].stops.length;
+  find(ready?'#vaultQuestion':'#mapQuestion').focus();
+}
+function renderPack(room,adopted,stage){
+  const list=find('#packList');
+  find('#packTitle').textContent='学习宝箱 · '+loot.size+' / '+regions.length+(loot.size===regions.length?' · 已集齐':'');
+  find('#feed').hidden=!loot.has(3)||!adopted;
+  list.replaceChildren();
+  expeditionGifts.forEach(([id,icon,label],i)=>{
+    const rare=i===regions.length;
+    const owned=rare?loot.size===regions.length:loot.has(i);
+    const shown=owned&&adopted&&room[id]!==false;
+    find('#'+id).setAttribute('display',shown?'inline':'none');
+    const button=element('button',icon+' '+label);
+    const target=rare?regions.findIndex((_,j)=>!loot.has(j)):i;
+    const status=owned?(!adopted?'先领养伙伴':!stage&&id==='bow'?'破壳后可佩戴':shown?'✓ 已装扮':'点我装扮'):
+      rare?'集齐六科解锁':regions[i].name+' · '+lit(regions[i])+'/3 →';
+    button.append(element('small',status));
+    if(owned&&adopted){
+      button.disabled=!stage&&id==='bow';
+      button.setAttribute('aria-pressed',String(shown&&!button.disabled));
+      button.onclick=()=>{
+        if(!saveRoom({[id]:!shown}))return;
+        list.children[i].focus();
+        find('#packNote').textContent=(shown?'已收起':'已装扮')+label;
+      };
+    }else{
+      button.onclick=()=>owned?find('#petAction').focus():continueTrip(target);
+    }
+    list.append(button);
+  });
+}
 const lootKey=i=>'dbb.voyage.'+regions[i].stops[0][0];
 function loadLoot(){
   try{
@@ -503,19 +543,28 @@ function showLoot(){
 }
 function showVault(i){
   const area=regions[i],vault=find('#vault');
+  const home=find('#takeHome');
+  home.hidden=true;
   vault.hidden=lit(area)!==area.stops.length;
   if(vault.hidden)return;
   const [icon,title,question,choices,right,hint,why]=treasures[i];
   const clue=find('#clue'),keys=find('#keys'),next=find('#sailNext');
   keys.replaceChildren();
   find('#vaultQuestion').textContent=question;
-  clue.textContent='三站已点亮，解开谜题就能打开宝箱。';
+  clue.textContent='解开谜题，为小屋赢得「'+expeditionGifts[i][2]+'」。';
   next.hidden=true;
   function finish(message){
     keys.replaceChildren();
     find('#mapNext').hidden=true;
     find('#vaultQuestion').textContent=icon+' '+title+' · 已收藏';
-    clue.textContent=message+question+' 答案是「'+choices[right]+'」。'+why;
+    home.hidden=false;
+    home.textContent='回小屋看「'+expeditionGifts[i][2]+'」';
+    home.onclick=()=>{
+      find('#pack').open=true;
+      find('#packTitle').focus();
+      find('#pet').scrollIntoView({block:'start'});
+    };
+    clue.textContent=message+'已解锁「'+expeditionGifts[i][2]+'」。'+(loot.size===regions.length?'六科集齐，额外解锁极光天幕！':'')+question+' 答案是「'+choices[right]+'」。'+why;
     const target=regions.map((_,j)=>(i+j+1)%regions.length).find(j=>!loot.has(j));
     next.hidden=false;
     next.textContent=target===undefined?'已集齐！查看探险家徽章':'去 '+regions[target].name+' →';
@@ -616,6 +665,7 @@ function chooseRegion(i,position){
       finished=true;
       const wasDone=visited.has(key);
       visited.add(key);
+      if(typeof window!=='undefined')renderPack(localData('dbb.room'),Number.isInteger(localData('dbb.egg').rounds),find('#pet').dataset.stage!=='0');
       noteActivity('地图',key);
       markRetry(key,false);
       let warning='';
@@ -1234,6 +1284,7 @@ function drawRoom(adopted,points){
     btn.onclick=()=>{if(saveRoom({[id]:!visible}))box.children[furniture.findIndex(item=>item[0]===id)].focus();};
     box.append(btn);
   }
+  renderPack(room,adopted,find('#pet').dataset.stage!=='0');
   return [name,...petTypes[type].slice(1)];
 }
 let petTimer,blinkTimer,petVisible=false;
@@ -1398,6 +1449,12 @@ if(typeof window!=='undefined'){
     find('#growth').close();
     find('#pet').scrollIntoView({block:'center'});
     find('#petAction').focus();
+  };
+  find('#feed').onclick=()=>{
+    if(!loot.has(3))return;
+    const reply=petBox.dataset.stage==='0'?'苹果留到破壳后一起吃！':'咔嚓！苹果分你一半。';
+    petMood('cheer',reply);
+    find('#packNote').textContent=reply+' 分享不限次数，不增加成长值。';
   };
   find('#sail').onclick=()=>{
     atlas.open=true;

@@ -37,12 +37,18 @@
 <aside id="pet">
 <div id="playArea"><button id="petTouch" aria-label="轻敲宠物蛋">
 <svg viewBox="0 0 300 208" id="cottage" aria-hidden="true" stroke="#245346" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<g id="aurora" display="none" stroke="none">
+<path d="M4 64Q25 -8 75 23T178 19Q218 0 294 56Q233 26 189 43T64 42Q30 28 4 64" fill="#82decc"/>
+<path d="M4 58Q35 8 85 35T185 27Q230 9 294 56Q214 34 183 47T83 50Q39 25 4 58" fill="#b0adff"/>
+<path d="M28 8 31 16 39 19 31 22 28 30 25 22 17 19 25 16Z M212 2 214 8 220 10 214 12 212 18 210 12 204 10 210 8Z" fill="#e99b26"/></g>
+<g id="orbit" display="none" stroke-width="2"><path d="M269 8A19 19 0 1 0 289 33Q264 35 269 8Z" fill="#ffdc66"/><circle cx="281" cy="18" r="3" fill="#fff"/></g>
 <path d="M18 88 150 16 282 88V187Q282 195 274 195H26Q18 195 18 187Z" fill="var(--wall)"/>
 <path d="M7 88 150 8 293 88 286 101 150 26 14 101Z" fill="var(--roof)"/>
 <path d="M19 159H281V186Q281 194 274 194H26Q19 194 19 186Z" fill="#f5ca8e"/>
 <path d="M19 176H281M54 159 41 194M246 159 259 194" stroke="#cd9657" stroke-width="2"/>
 <rect x="35" y="97" width="46" height="50" rx="8" fill="#c4ebff"/>
 <circle cx="68" cy="109" r="7" fill="#ffce59" stroke="none"/>
+<g id="prism" display="none" fill="none" stroke-width="5"><path d="M38 135A20 20 0 0 1 78 135" stroke="#ff8565"/><path d="M43 135A15 15 0 0 1 73 135" stroke="#ffda59"/><path d="M48 135A10 10 0 0 1 68 135" stroke="#51c5a1"/></g>
 <path d="M58 98V147M35 121H81M31 147H85"/>
 <g id="roofStars" stroke="#80511a" stroke-width="2" fill="#ffdc64" display="none">
 <g transform="translate(150 15)"><path d="M0 -13 4 -5 13 -4 7 3 8 12 0 8 -8 12 -7 3 -13 -4 -4 -5Z"/></g>
@@ -50,6 +56,9 @@
 <g id="starLights" display="none"><path d="M40 68Q68 77 94 46Q125 53 150 17Q175 53 206 46Q232 77 260 68" fill="none"/>
 <circle cx="40" cy="68" r="6" fill="#ff9879"/><circle cx="121" cy="43" r="5"/><circle cx="179" cy="43" r="5"/><circle cx="260" cy="68" r="6" fill="#ff9879"/></g>
 </g>
+<g id="rug" display="none" stroke-width="2"><path d="M79 168H218L232 190H65Z" fill="#ef9b70"/><path d="M78 181H220M72 186H226" stroke="#fff6ca"/></g>
+<g id="crystals" display="none" stroke-width="2"><path d="M245 183 225 164 228 154 240 158 246 175 251 159 268 154 267 169 257 183Z" fill="#81ccff"/><path d="M241 183 236 157 245 144 255 158 251 183Z" fill="#b5a5ff"/><path d="M236 157 245 161 255 158M245 161V183" fill="none"/></g>
+<g id="snack" display="none" stroke-width="2"><path d="M92 159C68 149 81 185 92 178C104 185 116 149 92 159Z" fill="#ff7857"/><path d="M92 160Q90 147 103 148Q101 157 92 155Z" fill="#78cb77"/></g>
 <g id="plant"><path d="M50 164Q24 168 25 144Q46 142 50 164Q51 135 74 137Q79 161 50 164" fill="#71c885"/>
 <path d="M32 162H68L63 184H37Z" fill="#fa9265"/></g>
 <g id="books"><path d="M219 142H271M225 140V110H236V140" fill="#ff8b61"/>
@@ -117,6 +126,7 @@
 <path d="M40 69H48M112 69H120" stroke="#ff9377" stroke-width="5"/>
 </g>
 <path id="scarf" fill="#41b398" d="M44 82Q80 92 116 82L114 94 103 96 115 112 99 114 90 97Q64 99 45 94Z"/>
+<g id="bow" display="none" fill="#ff846f"><path d="M80 92 61 83 61 102 80 92 99 83 99 102Z"/><circle cx="80" cy="92" r="5" fill="#ffdc66"/></g>
 <path id="crown" fill="#ffb636" d="M61 33 54 10 73 20 81 4 91 20 107 10 100 33Z"/>
 </g>
 <path id="gem" fill="#fff497" d="M80 90 85 99 95 100 88 107 89 117 80 112 71 117 72 107 65 100 75 99Z"/>
@@ -151,6 +161,13 @@
 <label>屋顶与墙面 <select id="paint"><option value="mint">薄荷森林</option><option value="sky">蓝莓晴空</option><option value="peach">蜜桃夕阳</option></select></label>
 <div id="furniture"></div>
 <small>点亮或收起装饰，随时换伙伴，成长值不变。昵称只存本浏览器。</small>
+</details>
+<details id="pack">
+<summary id="packTitle">学习宝箱 · 0 / 6</summary>
+<small>选一科答对三站，再解谜开箱。已获得的装饰可点击收起或摆回。</small>
+<div id="packList"></div>
+<button id="feed" hidden>分享苹果</button>
+<small id="packNote" role="status"></small>
 </details></div></aside>
 </div>
 <dialog id="share" aria-labelledby="shareTitle">
@@ -257,7 +274,7 @@
 <div id="vault" hidden>
 <h3 id="vaultQuestion" tabindex="-1"></h3>
 <div id="keys"></div><p id="clue" role="status"></p>
-<button id="sailNext" class="primary"></button>
+<button id="takeHome" hidden>回小屋看奖励</button> <button id="sailNext" class="primary"></button>
 </div>
 </div></details>
 <article id="science" aria-labelledby="curiosity">
