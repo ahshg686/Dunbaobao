@@ -1376,6 +1376,8 @@ function updateBookTask(tasks,day){
   const demo=option==='demo';
   const link=find('#vocab');
   find('#petBook').href=bookLink(demo?book:option);
+  find('#wordQuest').hidden=demo;
+  find('#wordQuest').href=bookLink(option).replace('#study','#challenge');
   link.href=demo?(location.protocol==='file:'?'practice.html#junior':'/open/practice.html#junior'):bookLink(option);
   link.querySelector('b').textContent=demo?'初中示例词':grades[option[0]]+terms[option[2]];
   if(demo)return;

@@ -342,3 +342,5 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 
 #today label{font-size:14px;display:inline-block;margin:0 8px 6px 0}
 #studyStatus{display:inline-block;margin-bottom:5px}
+
+#wordQuest:not([hidden]){display:inline-block;font-weight:600;padding:9px 0;text-decoration:underline;text-underline-offset:4px}
