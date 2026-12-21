@@ -668,22 +668,65 @@ function weekReport(now,previous){
   const start=now-(new Date(now*86400000).getUTCDay()+6)%7-(previous?7:0);
   const days=localData('dbb.week'),practice=localData('dbb.open.v1.weeks');
   const quests=localData('dbb.daily');
-  const textbook=localData('dbb.textbook').counts||{};
+  const source=localData('dbb.textbook');
+  const textbook=source.counts||{};
+  const attempts=source.weekly?.[start]?.days||{};
   const old=localData('dunbao-learning-1').days||{};
   return Array.from({length:7},(_,i)=>{
     const day=start+i;
     const date=new Date(day*86400000).toISOString().slice(0,10);
     const rows=Object.values(old[date]||{});
     const tasks=Object.keys(days[day]||{}).length;
-    const exercises=(textbook[day]?.n||0)+(practice[day]?.english||0)+(practice[day]?.math||0)+(quests[day]?.length||0);
+    const exercises=(attempts[day]||0)+(textbook[day]?.n||0)+(practice[day]?.english||0)+(practice[day]?.math||0)+(quests[day]?.length||0);
     const answers=rows.reduce((sum,row)=>sum+(row.n||0),0);
     const active=tasks+exercises+answers>0||rows.some(row=>row.sec>0);
     return {day,active,tasks,answers:exercises+answers};
   });
 }
+const modeTitles=['听音选词','英选中','中选英','拼写'];
+function practiceFocus(scores){
+  let weakest=-1;
+  scores.forEach(([right,total],i)=>{
+    if(total<5||right===total)return;
+    if(weakest<0||right/total<scores[weakest][0]/scores[weakest][1])weakest=i;
+  });
+  return weakest;
+}
+function englishWeek(start,previous){
+  const data=localData('dbb.textbook'),row=data.weekly?.[start];
+  const stats=find('#modeStats'),link=find('#weekPractice');
+  stats.replaceChildren();
+  find('#weekWords').textContent=row?'教材背词 '+row.words+' 个 · 新掌握生词 '+row.mastered+' 个':'暂未读取到这周的教材记录。';
+  const scores=row?.scores||modeTitles.map(()=>[0,0]);
+  const focus=practiceFocus(scores);
+  scores.forEach(([right,total],i)=>{
+    const line=element('div','');
+    const bar=element('progress','');
+    bar.max=total||1;bar.value=right;
+    bar.setAttribute('aria-label',modeTitles[i]+'答对题数');
+    line.append(element('span',modeTitles[i]),bar,element('b',total?right+'/'+total+' · '+Math.round(100*right/total)+'%':'暂无答题'));
+    stats.append(line);
+  });
+  const tips=['先听慢速，再用正常速度辨认同一个词。','看到英文先说出中文，再看选项。','遮住选项，先试着说出对应的英文。','先默写，再对照原词检查漏写的字母。'];
+  const prefix=previous?'本周建议':'下周建议';
+  const sparse=scores.findIndex(([,n])=>n<5);
+  const due=Object.values(data.reviews||{}).reduce((sum,r)=>sum+r.due,0);
+  find('#weekAdvice').textContent=focus>=0?prefix+'先练「'+modeTitles[focus]+'」。'+tips[focus]:
+    !row?.words&&!scores.some(([,n])=>n)?prefix+'先完成一天教材背词，再用当天的词闯关。':
+    sparse>=0?prefix+'试试「'+modeTitles[sparse]+'」。每种题型至少答 5 题才参与薄弱项比较。':
+    prefix+'保持四种题型轮换，优先复习到期生词。';
+  const target=find('#taskBook').value;
+  const study=bookLink(Object.hasOwn(guides,target)?target:book);
+  const challenge=focus>=0||scores.some(([,n])=>n)||row?.words;
+  link.href=due?study.replace('#study','#wrong'):challenge?study.replace('#study','#challenge'):study;
+  link.textContent=due?'今天有 '+due+' 个生词到期，去复习 →':challenge?'去单词闯关 →':'去教材背词 →';
+}
+let viewingLastWeek=false;
 function renderGrowth(previous=false){
+  viewingLastWeek=previous;
   const now=calendarDay(new Date());
   const week=weekReport(now,previous);
+  englishWeek(week[0].day,previous);
   find('#weekTitle').textContent=(previous?'上周':'本周')+' · '+dateText(week[0].day)+' – '+dateText(week[6].day);
   const toggle=find('#weekSwitch');
   toggle.textContent=previous?'回本周':'看上周';
@@ -1410,7 +1453,24 @@ function acceptStudy(data,day,since){
        row.due<0||row.active<row.due||row.active>5000)return null;
     reviews[id]={active:row.active,due:row.due};
   }
-  return {day,counts,tasks,reviews};
+  const weekly={};
+  const valid=n=>Number.isSafeInteger(n)&&n>=0&&n<=1000000;
+  const monday=day-(new Date(day*86400000).getUTCDay()+6)%7;
+  for(const start of [monday-7,monday]){
+    const row=data.weekly?.[start];
+    if(!row)continue;
+    if(!valid(row.words)||!valid(row.mastered)||!Array.isArray(row.scores)||row.scores.length!==4||
+      !row.scores.every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(valid)&&pair[0]<=pair[1]))return null;
+    const days={};
+    for(let d=start;d<=Math.min(day,start+6);d++){
+      const n=row.days?.[d]??0;
+      if(!valid(n))return null;
+      days[d]=n;
+    }
+    if(Object.values(days).reduce((a,b)=>a+b,0)!==row.scores.reduce((sum,pair)=>sum+pair[1],0))return null;
+    weekly[start]={words:row.words,mastered:row.mastered,scores:row.scores,days};
+  }
+  return {day,counts,tasks,reviews,weekly};
 }
 function requestStudy(){
   find('#studyBridge')?.contentWindow?.postMessage({kind:'study-request',since:studySince()},new URL(learn).origin);
@@ -1452,6 +1512,7 @@ function setupStudy(){
       }
       status.textContent='今日教材成长值 +'+(report.counts[report.day]?.points||0)+' / 15';
       showPet();
+      if(find('#growth').open)renderGrowth(viewingLastWeek);
     }catch{fallback();}
   });
   document.body.append(frame);

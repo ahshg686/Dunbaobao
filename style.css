@@ -346,3 +346,12 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #wordQuest:not([hidden]){display:inline-block;font-weight:600;padding:9px 0;text-decoration:underline;text-underline-offset:4px}
 
 #wordReview:not([hidden]){display:block;width:fit-content;background:#fff1ce;border-radius:12px;padding:9px 12px;margin-bottom:8px;color:#644716;font-weight:600}
+
+#englishWeek{padding:16px;background:white;border:1px solid #cfe3d7;border-radius:16px;margin:16px 0}
+#englishWeek h3,#englishWeek summary{margin:0}
+#englishWeek p{margin:8px 0}
+#englishWeek details{margin-top:12px;font-size:14px}
+#modeStats>div{display:grid;grid-template-columns:4.5em 1fr auto;gap:8px;align-items:center;font-size:14px;padding:4px 0}
+#modeStats progress{min-width:0;width:100%;accent-color:#24795f}
+#modeStats b{font-weight:600;min-width:92px;text-align:right}
+#weekPractice{font-weight:600}

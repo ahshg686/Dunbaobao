@@ -300,3 +300,15 @@ snapshot.reviews={'7-1':{active:3,due:1}};
 assert.equal(accept(snapshot,123,0).reviews['7-1'].due,1);
 snapshot.reviews['7-1'].due=4;
 assert.equal(accept(snapshot,123,0),null);
+
+const focusMode=vm.runInNewContext(read('catalog.js')+'\n'+read('app.js')+';practiceFocus',{document:{createElement,querySelector}});
+assert.equal(focusMode([[0,1],[2,3],[0,0],[5,5]]),-1);
+assert.equal(focusMode([[0,1],[4,5],[6,10],[5,5]]),2);
+snapshot.reviews={};
+snapshot.weekly={123:{words:4,mastered:1,scores:[[1,2],[0,0],[0,0],[1,1]],days:{123:3}}};
+const monday=123-(new Date(123*86400000).getUTCDay()+6)%7;
+snapshot.weekly={[monday]:snapshot.weekly[123]};
+assert.equal(accept(snapshot,123,0).weekly[monday].mastered,1);
+snapshot.weekly[monday].days[123]=5;
+assert.equal(accept(snapshot,123,0),null);
+console.log('Weekly totals and minimum sample size passed');
