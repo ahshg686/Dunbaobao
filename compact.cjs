@@ -42,9 +42,63 @@ function literalMask(body) {
   return mask;
 }
 
+// 标记注释区域（只认 // 与 /* */，字符串与模板一律跳过）。
+function commentMask(body) {
+  const mask = new Uint8Array(body.length);
+  const n = body.length;
+  let i = 0;
+  while (i < n) {
+    const c = body[i];
+    if (c === '/' && body[i + 1] === '/') {
+      while (i < n && body[i] !== '\n') mask[i++] = 1;
+      continue;
+    }
+    if (c === '/' && body[i + 1] === '*') {
+      while (i < n && !(body[i] === '*' && body[i + 1] === '/')) mask[i++] = 1;
+      if (i < n) { mask[i++] = 1; if (i < n) mask[i++] = 1; }
+      continue;
+    }
+    if (c === "'" || c === '"' || c === '`') {
+      const quote = c;
+      i += 1;
+      while (i < n) {
+        if (body[i] === '\\') { i += 2; continue; }
+        const ch = body[i];
+        i += 1;
+        if (ch === quote || (quote !== '`' && ch === '\n')) break;
+      }
+      continue;
+    }
+    i += 1;
+  }
+  return mask;
+}
+
+// 删掉整行都是注释的行：发布包用，源码保持可读。
+function stripCommentLines(body) {
+  const text = body.replace(/\r\n/g, '\n');
+  const mask = commentMask(text);
+  const keep = [];
+  let start = 0;
+  for (let i = 0; i <= text.length; i += 1) {
+    if (i < text.length && text[i] !== '\n') continue;
+    const raw = text.slice(start, i);
+    const base = start;
+    start = i + 1;
+    if (raw.trim() === '') { keep.push(raw); continue; }
+    let only = true;
+    for (let j = 0; j < raw.length; j += 1) {
+      if (/\s/.test(raw[j])) continue;
+      if (mask[base + j] !== 1) { only = false; break; }
+    }
+    if (!only) keep.push(raw);
+  }
+  return keep.join('\n');
+}
+
 // JS：去掉行首缩进、行尾空格与空行；整行注释直接删除。
 function compactJs(body) {
-  const text = body.replace(/\r\n/g, '\n');
+  const text = stripCommentLines(body);
   const mask = literalMask(text);
   const lines = [];
   let start = 0;
@@ -105,4 +159,4 @@ function compactFile(name, body) {
   return body;
 }
 
-module.exports = { compactFile, compactCss, compactHtml, compactJs, literalMask };
+module.exports = { compactFile, compactCss, compactHtml, compactJs, literalMask, commentMask, stripCommentLines };

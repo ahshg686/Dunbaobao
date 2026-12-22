@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const { compactFile, compactHtml } = require('./compact.cjs');
+const { compactFile, compactHtml, stripCommentLines } = require('./compact.cjs');
 
 const names = ['index.html', 'practice.html', 'style.css', 'app.js', 'practice.js', 'catalog.js'];
 const raw = {};
@@ -13,11 +13,11 @@ const visible = (s) => s.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 const tags = (s) => (s.match(/<[^>]*>/g) || []).map((tag) => tag.replace(/\s+/g, ' ').trim());
 const attrs = (s) => (s.match(/\b[a-z-]+="[^"]*"/g) || []);
 
-// 1. 代码与样式：去掉全部空白后必须逐字一致，等于说只删了空白（样式另允许删注释）。
+// 1. 代码与样式：去掉整行注释与全部空白后必须逐字一致，等于说只删了空白与注释（样式另允许删注释）。
 const noComment = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
 for (const name of ['style.css', 'app.js', 'practice.js', 'catalog.js']) {
   const compacted = compactFile(name, raw[name]);
-  const reference = name.endsWith('.css') ? noComment(raw[name]) : raw[name];
+  const reference = name.endsWith('.css') ? noComment(raw[name]) : stripCommentLines(raw[name]);
   assert.equal(squeeze(compacted), squeeze(reference), name + ' 压缩改动了非空白内容');
   assert(compacted.length < raw[name].length, name + ' 没有被压缩');
   if (name.endsWith('.js')) assert.doesNotThrow(() => new Function(compacted), name + ' 压缩后语法错误');
