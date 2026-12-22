@@ -79,6 +79,15 @@ for (const group of Object.values(examples).filter(g => typeof g === 'string')) 
   assert.equal(unitOf('essay'), '人教版八上 · Unit 6 Plan for Yourself');
   assert.equal(unitOf('pilot'), '人教版八上 · Unit 7 When Tomorrow Comes');
   assert.equal(unitOf('rehearsal'), "人教版八上 · Unit 8 Let's Communicate!");
+  assert.equal(unitOf('yoga'), '人教版八下 · Unit 1 Time to Relax');
+  assert.equal(unitOf('dentist'), '人教版八下 · Unit 2 Stay Healthy');
+  assert.equal(unitOf('forgive'), '人教版八下 · Unit 3 Growing Up');
+  assert.equal(unitOf('waterfall'), '人教版八下 · Unit 4 The Wonders of Nature');
+  assert.equal(unitOf('typhoon'), "人教版八下 · Unit 5 Nature's Temper");
+  assert.equal(unitOf('blouse'), '人教版八下 · Unit 6 Crossing Cultures');
+  assert.equal(unitOf('detective'), '人教版八下 · Unit 7 A Good Read');
+  assert.equal(unitOf('charity'), '人教版八下 · Unit 8 Making a Difference');
+  assert.equal(examples.juniorUnits.filter(unit => unit[2] === '八下').length, 8);
   assert.equal(unitOf('notaword'), '');
   assert.equal(unitLookup('高中', ['hypothesis'])('hypothesis'), '');
   assert(require('node:fs').readFileSync(__dirname + '/practice.html', 'utf8').includes('共 ' + pairs.length + ' 个单词'), '页面文案的词数应与词表一致');
@@ -114,7 +123,8 @@ console.log('Four pair decks passed');
 
 const {dailyDeck}=require('./practice.js');
 const {mathBank,mathUnits}=require('./catalog.js');
-assert.equal(mathUnits.length,19);
+assert.equal(mathUnits.length,25);
+assert.deepEqual(mathUnits.slice(19),['三角形的证明','不等式与不等式组','图形的平移与旋转','因式分解','分式与分式方程','平行四边形'],'八下六章顺序应与北师大版一致');
 assert.equal(new Set(mathBank.map(row=>row[2])).size,mathBank.length);
 for(const [unit,point,q,opts,key,why] of mathBank){
   assert(Number.isInteger(unit)&&unit>=0&&unit<mathUnits.length);
