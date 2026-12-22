@@ -73,6 +73,21 @@ for (let topic=0;topic<4;topic++) {
 console.log('Four pair decks passed');
 
 const {dailyDeck}=require('./practice.js');
+const {mathBank,mathUnits}=require('./catalog.js');
+assert.equal(mathUnits.length,6);
+assert.equal(new Set(mathBank.map(row=>row[2])).size,mathBank.length);
+for(const [unit,point,q,opts,key,why] of mathBank){
+  assert(Number.isInteger(unit)&&unit>=0&&unit<mathUnits.length);
+  assert(point&&q&&why&&why.length>=10);
+  assert.equal(opts.length,4);
+  assert.equal(new Set(opts).size,4);
+  assert(Number.isInteger(key)&&key>=0&&key<4);
+}
+for(const unit of mathUnits.keys()){
+  assert(mathBank.filter(row=>row[0]===unit).length>=8,'每章至少 8 题');
+}
+console.log(mathBank.length,'math items across',mathUnits.length,'units checked');
+const seenMath=new Set();
 for(let d=20000;d<20365;d++){
   const deck=dailyDeck(d,science);
   assert.deepEqual(deck,dailyDeck(d,science));
@@ -81,18 +96,25 @@ for(let d=20000;d<20365;d++){
     assert(why && opts[key] && opts[0]!==opts[1]);
     if(i%3===0)assert(examples.初中.split('|').includes(q+' '+opts[key]));
     if(i%3===1){
-      const [c,a,b]=q.match(/\d+/g).map(Number);
-      assert.equal(Number(opts[key]),c-a*b);
+      const row=mathBank.find(row=>row[2]===q);
+      assert(row,'数学题应来自题库');
+      assert.equal(opts.length,4);
+      assert.deepEqual(opts.slice().sort(),row[3].slice().sort(),'选项应是题库选项的重新排列');
+      assert.equal(opts[key],row[3][row[4]],'正确选项应指向题库答案');
+      assert.equal(deck[i][4],mathUnits[row[0]]+' · '+row[1]);
+      seenMath.add(q);
     }
     if(i%3===2){
       const row=science.find(row=>row[0]===q);
       assert.equal(row[1][row[2]],opts[key]);
     }
   });
+  assert.equal(new Set([deck[1],deck[4],deck[7]].map(card=>card[4].split(' · ')[0])).size,3,'每天三题分属不同章节');
 }
+assert.equal(seenMath.size,mathBank.length,'一年内覆盖全部数学题库');
 console.log('365 daily decks verified');
 const {dailyReview,reviewResult}=require('./catalog.js');
-const answers=dailyDeck(21000,science).map((row,i)=>i<3?1-row[2]:row[2]);
+const answers=dailyDeck(21000,science).map((row,i)=>i<3?(row[2]+1)%row[1].length:row[2]);
 const original={21000:answers};
 const retries={};
 const due=day=>dailyReview(original,retries,day);

@@ -2111,7 +2111,7 @@ function setupCloud(snapshot,apply){
     showAuto('已保存到账号 · '+new Date(row.saved).toLocaleString('zh-CN')+' · 自动保存已开启');
   }
   async function call(action,extra={},auth=session){
-    const response=await fetch('/api/study-'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:auth?.device,revision:auth?.revision,...extra}),signal:AbortSignal.timeout(20000)});
+    const response=await fetch('/api/study-'+action,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(studyBody(auth,extra)),signal:AbortSignal.timeout(20000)});
     const row=await response.json();
     if(!response.ok||row.error)throw Error(row.error||'无法读取存档。');
     if(row.role==='guest'&&action!=='info')throw Error('请重新登录并查看存档。');
@@ -2294,87 +2294,247 @@ function lessonOverview(day,start,review,bookData){
 }
 
 // Passwordless account access on the official host only.
-;(()=>{
- const box=document.querySelector('#mobileLogin')
- if(!box||globalThis.location?.hostname!=='dunbaobao.com')return
- const api=async(action,body={},path='auth')=>{
-  const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...body})})
-  const result=await r.json()
-  if(!r.ok||result.error)throw Error(result.error||'请稍后再试')
-  return result
- }
- const names={sms:'手机号',email:'邮箱'}
- async function init(message=''){
-  const {channels,linked,canBind}=await api('status')
-  const logged=linked.length>0,available=channels.filter(c=>!linked.includes(c))
-  box.innerHTML='<p role="status"></p><div class="actions"></div><div class="verifyForm"></div><p class="manage"></p>'
-  const status=box.querySelector('p'),tabs=box.querySelector('.actions'),form=box.querySelector('.verifyForm')
-  status.textContent=message||(logged?'已登录 · '+linked.map(c=>names[c]).join('、')+'已绑定':'首次验证将创建账号。换设备请用同一方式登录，或登录后绑定另一种方式。')
-  const button=(root,label,fn)=>{
-   const b=document.createElement('button')
-   b.type='button';b.textContent=label;b.onclick=fn;root.append(b);return b
+const authNames={sms:'手机号',email:'邮箱'};
+
+function authNetMessage(error,connected){
+  if(connected===false)return '网络未连接，请检查网络后重试。';
+  if(error?.name==='TimeoutError'||error?.name==='AbortError')return '请求超时，请稍后重试。';
+  return '网络连接异常，请稍后重试。';
+}
+
+async function authRequest(action,body={},path='auth'){
+  const connected=typeof navigator==='undefined'||navigator.onLine!==false;
+  let response;
+  try{
+    response=await fetch('/api/'+path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...body}),signal:AbortSignal.timeout(15000)});
+  }catch(error){throw Error(authNetMessage(error,connected));}
+  let result;
+  try{result=await response.json();}catch{throw Error('服务器返回异常，请稍后再试。');}
+  if(!response.ok||result.error)throw Error(result.error||'请稍后再试');
+  return result;
+}
+
+// 校验只依赖传入状态，便于用模拟接口覆盖未开通、过期、重复提交等场景。
+function authCheck(state){
+  const channel=state.channel==='sms'?'sms':'email';
+  const target=(state.target||'').trim();
+  if(!target)return '请填写'+authNames[channel]+'。';
+  if(channel==='sms'&&!/^1[3-9]\d{9}$/.test(target))return '请填写 11 位中国大陆手机号。';
+  if(channel==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(target))return '请填写有效的邮箱地址。';
+  if(!state.agree)return '请先确认监护人授权。';
+  if(state.verify===false)return '';
+  if(!state.nonce)return '请先获取验证码。';
+  if(state.expired)return '验证码已过期，请重新获取。';
+  if(!/^\d{6}$/.test(state.code||''))return '请输入 6 位数字验证码。';
+  if(target!==state.number)return '联系方式已修改，请重新获取验证码。';
+  return '';
+}
+
+// 学习存档请求只带设备标识和版本号，不携带手机号、邮箱或验证码。
+function studyBody(auth,extra={}){
+  return {device:auth?.device,revision:auth?.revision,...extra};
+}
+
+async function setupAuth(box,hooks={}){
+  const api=hooks.api||authRequest;
+  const reload=hooks.reload||(()=>{location.reload();});
+  const ask=hooks.confirm||(text=>confirm(text));
+  const connected=hooks.online||(()=>typeof navigator==='undefined'||navigator.onLine!==false);
+  const later=hooks.setTimeout||((fn,ms)=>setTimeout(fn,ms));
+  const cancel=hooks.clearTimeout||(id=>clearTimeout(id));
+  const codeTtl=300,resendTtl=60;
+  const make=(tag,text,className)=>{
+    const node=document.createElement(tag);
+    if(text)node.textContent=text;
+    if(className)node.className=className;
+    return node;
+  };
+  let codeTimer,resendTimer,busy=false;
+
+  function stopTimers(){
+    cancel(codeTimer);cancel(resendTimer);
+    codeTimer=resendTimer=undefined;
   }
-  const options={}
-  for(const channel of ['sms','email']){
-   if(linked.includes(channel))continue
-   const ready=available.includes(channel)
-   options[channel]=button(tabs,(logged?'绑定':'')+names[channel]+(ready?'':' · 待开通'),()=>choose(channel))
-   options[channel].disabled=!ready||logged&&!canBind
+
+  async function init(message=''){
+    stopTimers();busy=false;
+    const row=await api('status');
+    const channels=Array.isArray(row?.channels)?row.channels:[];
+    const linked=Array.isArray(row?.linked)?row.linked:[];
+    const canBind=!!row?.canBind;
+    const logged=linked.length>0;
+    const available=channels.filter(channel=>!linked.includes(channel));
+    box.replaceChildren();
+    const status=make('p','');
+    status.setAttribute('role','status');
+    const tabs=make('div','','actions');
+    tabs.setAttribute('role','group');
+    tabs.setAttribute('aria-label','选择验证方式');
+    const form=make('div','','verifyForm');
+    const manage=make('p','','manage');
+    box.append(status,tabs,form,manage);
+    status.textContent=message||(logged?'已登录 · '+linked.map(channel=>authNames[channel]).join('、')+'已绑定':'首次验证将创建账号。换设备请用同一方式登录，或登录后绑定另一种方式。');
+    const options={};
+    for(const channel of ['sms','email']){
+      if(linked.includes(channel))continue;
+      const ready=available.includes(channel);
+      const button=make('button',(logged?'绑定':'')+authNames[channel]+(ready?'':' · 待开通'));
+      button.type='button';
+      button.disabled=!ready||(logged&&!canBind);
+      button.setAttribute('aria-pressed','false');
+      button.onclick=()=>choose(channel);
+      tabs.append(button);
+      options[channel]=button;
+    }
+    if(!channels.length)status.textContent='验证码登录筹备中。学习进度仍保存在本机，换设备前请下载本地备份。';
+    if(logged){
+      if(available.length&&!canBind)status.textContent+=' 如需新增绑定，请退出后重新登录。';
+      const end=async path=>{
+        if(path==='delete'&&!ask('确定永久注销账号并删除所有云端学习存档和绑定？无法撤销，本机记录保留。'))return;
+        try{await api('',{},path);reload();}catch(error){status.textContent=error.message;}
+      };
+      const logout=make('button','退出登录');
+      logout.type='button';
+      logout.onclick=()=>end('logout');
+      manage.append(logout);
+      if(canBind){
+        const remove=make('button','注销账号');
+        remove.type='button';
+        remove.onclick=()=>end('delete');
+        manage.append(remove);
+      }
+    }
+    if(!logged&&available.length)choose(available[0]);
+
+    function choose(channel){
+      stopTimers();busy=false;
+      for(const [key,button] of Object.entries(options)){
+        button.classList.toggle('primary',key===channel);
+        button.setAttribute('aria-pressed',String(key===channel));
+      }
+      const sms=channel==='sms';
+      form.replaceChildren();
+      const note=make('p','');
+      note.setAttribute('role','status');
+      note.setAttribute('aria-live','polite');
+      note.id='authNote';
+      const targetLabel=make('label',sms?'中国大陆手机号':'邮箱地址');
+      const target=make('input');
+      target.type=sms?'tel':'email';
+      target.setAttribute('autocomplete',sms?'tel':'email');
+      target.maxLength=sms?25:254;
+      target.placeholder=sms?'11 位手机号':'例如 name@example.com';
+      target.setAttribute('aria-describedby','authNote');
+      targetLabel.append(make('br'),target);
+      const consentLabel=make('label');
+      const agree=make('input');
+      agree.type='checkbox';
+      consentLabel.append(agree,make('span',' 我是监护人或已获监护人同意，允许网站将'+authNames[channel]+'交给'+(sms?'阿里云':'Resend')+'发送验证码。网站保存联系方式的校验摘要用于登录，可注销账号。'));
+      const send=make('button','获取验证码');
+      send.type='button';
+      const codeLabel=make('label','验证码');
+      const code=make('input');
+      code.inputMode='numeric';
+      code.setAttribute('autocomplete','one-time-code');
+      code.maxLength=6;
+      code.placeholder='6 位数字';
+      code.setAttribute('aria-describedby','authNote');
+      codeLabel.append(make('br'),code);
+      const submit=make('button',logged?'确认绑定':'验证并登录','primary');
+      submit.type='button';
+      submit.disabled=true;
+      const targetRow=make('p');
+      targetRow.append(targetLabel);
+      const consentRow=make('p');
+      consentRow.append(consentLabel);
+      const codeRow=make('p');
+      codeRow.append(codeLabel);
+      form.append(targetRow,consentRow,send,codeRow,submit,note);
+
+      let nonce,number,expired=false;
+      function invalidate(flag){
+        target.setAttribute('aria-invalid',String(flag));
+        code.setAttribute('aria-invalid',String(flag));
+      }
+      function tickResend(){
+        let seconds=resendTtl;
+        send.disabled=true;
+        send.textContent=seconds+' 秒后重发';
+        const step=()=>{
+          seconds-=1;
+          if(seconds>0){send.textContent=seconds+' 秒后重发';resendTimer=later(step,1000);return;}
+          send.textContent='重新获取';
+          send.disabled=false;
+        };
+        resendTimer=later(step,1000);
+      }
+      async function run(verify){
+        if(busy)return;
+        const value=target.value.trim();
+        const problem=authCheck({channel,target:value,agree:agree.checked,code:code.value,nonce,number,expired,verify});
+        if(problem){invalidate(true);note.textContent=problem;return;}
+        busy=true;
+        const request=verify?submit:send;
+        request.disabled=true;
+        form.setAttribute('aria-busy','true');
+        note.textContent=verify?'正在验证…':'正在发送…';
+        try{
+          const payload={channel,target:value,consent:true,purpose:logged?'bind':'login'};
+          const result=await api(verify?'verify':'send',verify?{...payload,nonce,code:code.value}:payload);
+          if(verify){
+            stopTimers();
+            invalidate(false);
+            await init(logged?'绑定成功，两种方式均可登录同一账号。':'已登录。请核对下方存档后再保存或恢复。');
+            document.querySelector('#accountCheck')?.click();
+            return;
+          }
+          nonce=result.nonce;
+          number=value;
+          expired=false;
+          invalidate(false);
+          submit.disabled=false;
+          code.value='';
+          code.focus();
+          note.textContent='验证码已申请，5 分钟有效。请勿转发。';
+          tickResend();
+          codeTimer=later(()=>{
+            expired=true;
+            submit.disabled=true;
+            note.textContent='验证码已过期，请重新获取。';
+          },codeTtl*1000);
+        }catch(error){
+          invalidate(true);
+          note.textContent=error.message||'操作失败，请重试。';
+          if(!verify)send.disabled=false;
+        }finally{
+          busy=false;
+          form.setAttribute('aria-busy','false');
+          if(verify)submit.disabled=expired;
+        }
+      }
+      send.onclick=()=>run(false);
+      submit.onclick=()=>run(true);
+    }
   }
-  if(!channels.length)status.textContent='验证码登录筹备中。学习进度仍保存在本机，换设备前请下载本地备份。'
-  if(logged){
-   if(available.length&&!canBind)status.textContent+=' 如需新增绑定，请退出后重新登录。'
-   const manage=box.querySelector('.manage')
-   const end=async path=>{
-    if(path==='delete'&&!confirm('确定永久注销账号并删除所有云端学习存档和绑定？无法撤销，本机记录保留。'))return
-    try{await api('',{},path);location.reload()}catch(e){status.textContent=e.message}
-   }
-   button(manage,'退出登录',()=>end('logout'))
-   if(canBind)button(manage,'注销账号',()=>end('delete'))
-  }
-  let timer
-  function choose(channel){
-   clearInterval(timer)
-   for(const [key,b] of Object.entries(options)){b.classList.toggle('primary',key===channel);b.setAttribute('aria-pressed',String(key===channel))}
-   const sms=channel==='sms'
-   form.innerHTML='<p><label>'+(sms?'中国大陆手机号':'邮箱地址')+'<br><input type="'+(sms?'tel':'email')+'" autocomplete="'+(sms?'tel':'email')+'" maxlength="'+(sms?25:254)+'" placeholder="'+(sms?'11 位手机号':'例如 name@example.com')+'"></label></p>'+
-    '<p><label><input type="checkbox"> 我是监护人或已获监护人同意，允许网站将'+names[channel]+'交给'+(sms?'阿里云':'Resend')+'发送验证码。网站保存联系方式的校验摘要用于登录，可注销账号。</label></p>'+
-    '<button type="button">获取验证码</button><p><label>验证码<br><input inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位数字"></label></p>'+
-    '<button class="primary" type="button" disabled>'+(logged?'确认绑定':'验证并登录')+'</button><p role="status" aria-live="polite"></p>'
-   const [target,agree,code]=form.querySelectorAll('input'),[send,submit]=form.querySelectorAll('button'),note=form.querySelector('[role=status]')
-   let nonce,number
-   async function run(verify){
-    if(!target.value.trim()||!target.checkValidity()){note.textContent='请填写有效的'+names[channel];return}
-    if(!agree.checked){note.textContent='请先确认监护人授权。';return}
-    if(verify&&(target.value!==number||!/^\d{6}$/.test(code.value))){note.textContent='请核对联系方式和 6 位验证码。';return}
-    const b=verify?submit:send
-    b.disabled=true;target.readOnly=true
-    note.textContent='请稍候…'
-    try{
-     const res=await api(verify?'verify':'send',{channel,target:target.value,consent:true,purpose:logged?'bind':'login',nonce,code:verify?code.value:undefined})
-     if(verify){
-      clearInterval(timer)
-      await init(logged?'绑定成功，两种方式均可登录同一账号。':'已登录。请核对下方存档后再保存或恢复。')
-      document.querySelector('#accountCheck')?.click()
-      return
-     }
-     number=target.value;nonce=res.nonce;submit.disabled=false;code.value='';code.focus()
-     note.textContent='验证码已申请，5 分钟有效。请勿转发。'
-     let seconds=60
-     send.textContent='60 秒后重发'
-     timer=setInterval(()=>{
-      if(--seconds>0){send.textContent=seconds+' 秒后重发';return}
-      clearInterval(timer);send.textContent='重新获取';send.disabled=false
-     },1000)
-    }catch(e){note.textContent=e.message;b.disabled=false}
-    finally{target.readOnly=false}
-   }
-   send.onclick=()=>run(false);submit.onclick=()=>run(true)
-  }
-  if(!logged&&available.length)choose(available[0])
- }
- const panel=box.closest('details')
- let started=false
- const open=()=>{if(panel.open&&!started){started=true;init().catch(()=>{started=false;box.textContent='暂时无法查看登录状态，请重新展开。'})}}
- panel.addEventListener('toggle',open);open()
-})();
+
+  await init();
+  return {init};
+}
+
+function connectAuth(){
+  const box=document.querySelector('#mobileLogin');
+  if(!box||globalThis.location?.hostname!=='dunbaobao.com')return;
+  const panel=box.closest('details');
+  let started=false;
+  const open=()=>{
+    if(!panel?.open||started)return;
+    started=true;
+    setupAuth(box).catch(()=>{
+      started=false;
+      box.textContent='暂时无法查看登录状态，请重新展开。';
+    });
+  };
+  panel?.addEventListener('toggle',open);
+  open();
+}
+connectAuth();

@@ -364,10 +364,11 @@ function setupDaily(el,warning){
       add('a','继续今日练习 →').href='#daily';
       return;
     }
-    const {id,d,i,q,opts,key,why,answer,passes}=item;
+    const {id,d,i,q,opts,key,why,point,answer,passes}=item;
     add('small',['英语','数学','科学'][i%3]+' · '+(d===day?'今天':(day-d)+' 天前')+' · 第 '+(passes+1)+' 次订正');
     add('h2',q);
-    const order=passes%2?[0,1]:[1,0];
+    if(point)add('small','知识点：'+point);
+    const order=opts.map((_,j)=>(j+passes)%opts.length);
     order.forEach(j=>add('button',opts[j],()=>{
       loadReview();
       if(today()!==day||!dailyReview(history,records,day).pending.some(row=>row.id===id&&row.passes===passes))return render();
@@ -420,7 +421,7 @@ function setupDaily(el,warning){
     const reviewing=location.hash.startsWith('#review');
     el('meter').hidden=reviewing;
     el('practiceTitle').textContent=reviewing?'错题复习':'三科练习';
-    el('practiceIntro').textContent=reviewing?'回顾近 30 天的三科错题。答对后隔天、再隔 3 天复习。答错从头复习，首次成绩保持不变。':'英语、数学、科学各 3 题。答完每题可以查看解析。';
+    el('practiceIntro').textContent=reviewing?'回顾近 30 天的三科错题。答对后隔天、再隔 3 天复习。答错从头复习，首次成绩保持不变。':'英语、数学、科学各 3 题。数学按北师大版七年级上册分章出题，每题都能看分步解析。';
     if(reviewing)return review(today());
     const day=today(),deck=dailyDeck(day,dailyScience);
     const answers=history[day]??[];
@@ -436,8 +437,9 @@ function setupDaily(el,warning){
       if(stars<9)add('a','重做错题 →').href='#review';
       const recap=add('details','');recap.hidden=stars===9;
       const summary=document.createElement('summary');summary.textContent='查看今日错题与解析';recap.append(summary);
-      deck.forEach(([q,opts,key,why],i)=>{
+      deck.forEach(([q,opts,key,why,point],i)=>{
         if(answers[i]!==key){
+          if(point)recap.append(add('small',point));
           recap.append(add('b',q+' → '+opts[key]),add('p',why));
         }
       });

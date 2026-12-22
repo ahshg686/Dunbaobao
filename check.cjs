@@ -382,7 +382,7 @@ assert(!missingProgressCheck(withExpired,withBooks,21060));
 console.log('Auto-save device, role, revision and review retention checks passed');
 const [stats,priority,drill]=vm.runInNewContext(read('catalog.js')+';[subjectReport,studyPriority,subjectDrill]',{});
 const exam={};
-for(const day of [21000,21001])exam[day]=vm.runInNewContext(read('catalog.js')+';dailyDeck('+day+',dailyScience)',{}).map((q,i)=>i%3===1?1-q[2]:q[2]);
+for(const day of [21000,21001])exam[day]=vm.runInNewContext(read('catalog.js')+';dailyDeck('+day+',dailyScience)',{}).map((q,i)=>i%3===1?(q[2]+1)%q[1].length:q[2]);
 assert.equal(priority(stats(exam,21000,21000)),undefined);
 assert.equal(priority(stats(exam,21000,21001)).name,'数学');
 for(let i=0;i<3;i++)assert.equal(drill(21000,i).length,3);

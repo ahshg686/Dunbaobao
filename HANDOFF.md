@@ -22,7 +22,11 @@
 
 app.js 末尾导出 setupAuth、authCheck、authRequest、studyBody，供测试直接调用。setupAuth 接受 hooks，可注入模拟接口、假定时器、在线状态与确认框；没有注入时使用 fetch 和页面默认行为。authRequest 把断网、超时和服务端错误统一转成中文提示。
 
-authCheck 只在提交验证码时校验 nonce、有效期和六位数字；只获取验证码时跳过这三项。改动这里请同时运行 node auth.test.cjs，否则容易出现「没获取验证码就必然被拦截」的回归。
+authCheck 只在提交验证码时才校验 nonce、有效期和六位数字，只获取验证码时跳过这三项。改动这里请同时运行 node auth.test.cjs，否则容易出现「没获取验证码就必然被拦截」的回归。
+
+## 数学题库
+
+catalog.js 的 mathBank 每题六个字段：章索引、知识点、题干、四个选项、正确项、分步解析。mathCard 让每天三题分属三个不同章节，选项顺序按日期平移；mathUnits 为北师大版七年级上册六章。加题后运行 node practice.test.cjs，会校验题目完整性、四个选项互不相同、六章均有覆盖，以及 365 天抽题不重复出错。旧版两选项的数学记录通过 mathBankFrom 跳过，不参与错题复习。
 
 ## 发布包上限
 
@@ -30,15 +34,16 @@ release.cjs 断言发布包小于 500000 字符且小于 650000 字节。加题�
 
     node -e "const fs=require('fs');const files={};for(const n of ['index.html','practice.html','style.css','app.js','practice.js','catalog.js'])files[n]=fs.readFileSync(n,'utf8');const r=JSON.stringify({sha:'local',files,pages:require('./pages.cjs')(files['catalog.js'])});console.log(r.length,Buffer.byteLength(r))"
 
-继续扩充内容时，优先把 pages 拆成独立资源，不要压缩学生能看到的内容。
+当前余量约 6500 字符。继续扩充内容时，优先把 pages 拆成独立资源，不要压缩学生能看到的内容。
 
 ## 已完成
 
-双验证码表单的无障碍与弱网测试见 auth.test.cjs：两个通道都未开放、只有一个可用、未勾选监护人授权、手机号格式错误、验证码过期、重复点击、断网与超时、绑定第二通道、换设备读取同一份存档。测试使用模拟接口和假定时器，不发送真实短信或邮件，并断言登录模块不写 localStorage。CI 已加入 node auth.test.cjs。
+- 双验证码表单的无障碍与弱网测试见 auth.test.cjs：两个通道都未开放、只有一个可用、未勾选监护人授权、手机号格式错误、验证码过期、重复点击、断网与超时、绑定第二通道、换设备读取同一份存档。测试使用模拟接口和假定时器，不发送真实短信或邮件，并断言登录模块不写 localStorage。CI 已加入 node auth.test.cjs。
+- 数学题库改为北师大版七年级上册分章题库，共 77 道四选项题，练习页支持四选项作答、分步解析和知识点复习。
 
 ## 下一项任务
 
 1. 官网 Worker 侧接入短信与邮箱发信（阿里云短信、Resend），签名、模板和密钥只放环境变量，不进仓库。前端只依据 status 返回的 channels 显示可用方式；未开通时保持提示，不要伪造发送成功。
-2. 补七年级下册数学题库，沿用 catalog.js 中 mathBank 的六字段格式（章节、知识点、题干、四个选项、正确项、分步解析），并扩展 mathUnits。加题后运行 node practice.test.cjs 校验题量与章节覆盖。
+2. 补七年级下册数学题库，沿用 mathBank 的六字段格式并扩展 mathUnits。加题前先按上面的命令测量发布包体积。
 3. 英语词表对齐人教版 2024 新教材七上七个正式单元，替换 practice.js 里的原创示例词，保留现有 15 词日计划和到期复习规则。
 4. 家长周报只做汇总，不加新的积分、排行、抽卡等游戏化机制。
