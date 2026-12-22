@@ -351,6 +351,10 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #englishWeek h3,#englishWeek summary{margin:0}
 #englishWeek p{margin:8px 0}
 #englishWeek details{margin-top:12px;font-size:14px}
+#parentWeek{padding:16px;background:#f7faf3;border:1px solid #cfe3d7;border-radius:16px;margin:16px 0}
+#parentWeek h3{margin:0 0 8px}
+#parentText{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:14px;line-height:1.7;background:white;border:1px solid #dbe6d6;border-radius:12px;padding:12px;margin:0 0 10px}
+#parentWeek small{color:#4a5b52}
 #modeStats>div{display:grid;grid-template-columns:4.5em 1fr auto;gap:8px;align-items:center;font-size:14px;padding:4px 0}
 #modeStats progress{min-width:0;width:100%;accent-color:#24795f}
 #modeStats b{font-weight:600;min-width:92px;text-align:right}

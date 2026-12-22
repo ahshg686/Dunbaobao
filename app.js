@@ -784,12 +784,53 @@ function englishWeek(start,previous){
   link.href=due?study.replace('#study','#wrong'):challenge?study.replace('#study','#challenge'):study;
   link.textContent=due?'今天有 '+due+' 个生词到期，去复习 →':challenge?'去单词闯关 →':'去教材背词 →';
 }
+// 家长周报：只用本机已有记录拼一段能直接发出去的文字，不新增打卡和积分。
+function parentWeek(){
+  const now=calendarDay(new Date()),week=weekReport(now,false),before=weekReport(now,true);
+  const start=week[0].day,end=Math.min(now,week[6].day);
+  const history=localData('dbb.daily'),rows=subjectReport(history,start,end),older=subjectReport(history,start-7,end-7);
+  const days=week.filter(w=>w.active).length,tasks=week.reduce((n,w)=>n+w.tasks,0);
+  const answers=week.reduce((n,w)=>n+w.answers,0),shift=answers-before.reduce((n,w)=>n+w.answers,0);
+  const total=rows.reduce((n,r)=>n+r.total,0),right=rows.reduce((n,r)=>n+r.right,0);
+  const totalOld=older.reduce((n,r)=>n+r.total,0),rightOld=older.reduce((n,r)=>n+r.right,0);
+  const words=Object.entries(localData('dbb.open.v1.初中').history||{});
+  const mastered=words.filter(([,h])=>h.passes>=5&&!h.hard).length;
+  const due=words.filter(([,h])=>h.hard&&h.due<=now).length;
+  const book=localData('dbb.textbook').weekly?.[start]||{};
+  const lines=[dateText(start)+' 至 '+dateText(week[6].day)+' 学习周报'];
+  lines.push('每日足迹：'+week.map((w,i)=>'周'+'一二三四五六日'[i]+(w.active?'✓':w.day>now?'·':'—')).join(' '));
+  lines.push(days?'本周学习 '+days+' 天，探索 '+tasks+' 次，练习与背词作答 '+answers+' 次。':'本周还没有练习记录。');
+  if(shift)lines.push('作答次数比上周'+(shift>0?'多':'少')+' '+Math.abs(shift)+' 次。');
+  if(total){
+    const rate=Math.round(100*right/total),oldRate=Math.round(100*rightOld/totalOld);
+    lines.push('三科首次作答 '+right+' / '+total+' 题 · '+rate+'%'+(totalOld>=10?'（上周同期 '+oldRate+'%，'+(rate===oldRate?'持平':(rate>oldRate?'上升 ':'下降 ')+Math.abs(rate-oldRate)+' 个百分点）'):'')+'。');
+    lines.push(rows.filter(r=>r.total).map(r=>r.name+' '+subjectLabel(r)).join('；')+'。');
+  }
+  lines.push('人教版七上单词：已学 '+words.length+' 个，通过五次复习 '+mastered+' 个'+(due?'，'+due+' 个已到期待复习':'')+'。');
+  if(book.words)lines.push('教材配套背词 '+book.words+' 个，本周新掌握 '+book.mastered+' 个。');
+  const weak=rows.filter(r=>r.total>=5&&r.right<r.total&&r.errors.length).sort((a,b)=>a.right/a.total-b.right/b.total)[0];
+  if(weak)lines.push('薄弱项：'+weak.name+'，'+skillNote(weak));
+  lines.push(days?'下周计划：每天 15 词加三科各 3 题，到期生词先复习，错题隔天重做一次。':'下周计划：每天 10 分钟，先从一个感兴趣的问题开始。');
+  return lines;
+}
 let viewingLastWeek=false;
 function renderGrowth(previous=false){
   viewingLastWeek=previous;
   const now=calendarDay(new Date());
   const week=weekReport(now,previous);
   englishWeek(week[0].day,previous);
+  const report=parentWeek();
+  const sheet=find('#parentText');
+  sheet.textContent=report.join('\n');
+  find('#copyState').textContent='';
+  find('#copyParent').onclick=()=>{
+    const note=find('#copyState'),done=text=>{note.textContent=text;};
+    if(navigator.clipboard?.writeText)navigator.clipboard.writeText(sheet.textContent).then(
+      ()=>done('已复制，可直接发给家长或老师。'),
+      ()=>done('复制未成功，请长按周报文字后手动复制。'));
+    else done('当前浏览器不支持一键复制，请长按周报文字后手动复制。');
+  };
+  find('#printParent').onclick=()=>window.print();
   const overview=find('#weeklySubjects');
   overview.replaceChildren();
   for(const r of subjectReport(localData('dbb.daily'),week[0].day,Math.min(now,week[6].day))){
@@ -854,7 +895,7 @@ function renderGrowth(previous=false){
   const words=Object.entries(localData('dbb.open.v1.初中').history||{});
   const mastered=words.filter(([,h])=>h.passes>=5&&!h.hard);
   const due=words.filter(([,h])=>h.hard&&h.due<=now);
-  find('#englishData').textContent='初中英语示例词 · 已学 '+words.length+'，通过五次复习 '+mastered.length+'，到期生词 '+due.length+'。'+(mastered.length?'已掌握 '+mastered.map(([w])=>w).join('、'):'');
+  find('#englishData').textContent='初中英语（人教版七上词表）· 已学 '+words.length+'，通过五次复习 '+mastered.length+'，到期生词 '+due.length+'。'+(mastered.length?'已掌握 '+mastered.map(([w])=>w).join('、'):'');
   if(due.length){
     const link=element('a','复习示例词 →');
     link.href=location.protocol==='file:'?'practice.html#english':'/open/practice.html#english';
