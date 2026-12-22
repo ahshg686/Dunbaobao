@@ -374,7 +374,7 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #growthOpen{background:#175946;color:white}
 #desk{display:grid;grid-template-columns:1.54fr 1fr;gap:20px;align-items:start}
 #studyColumn{display:grid;gap:14px;min-width:0}
-#desk #today,#desk #pet,#weekPeek{border-radius:24px;border:1px solid #d9e5db;box-shadow:0 3px 6px #23483104}
+#desk #today,#afterClass #pet,#weekPeek{border-radius:24px;border:1px solid #d9e5db;box-shadow:0 3px 6px #23483104}
 #desk #today{padding:24px 28px}
 #dailyTitle{font-size:29px;letter-spacing:.02em;margin:0}
 #taskCount{font-weight:600;color:#427061}
@@ -394,7 +394,7 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #today .bookLine>*{margin:0}
 #today select{border-color:#c9dacf}
 #desk #wordQuest{font-size:15px;text-decoration:none}
-#desk #taskHint{display:block}
+#afterClass #taskHint{display:block}
 #weekPeek{width:100%;background:#154e40;color:white;padding:16px 24px;text-align:left;justify-content:space-between;gap:10px}
 #weekPeek small{display:block;color:#d8efdf;font-size:13px}
 #weekPeek>b{color:#d6f589;font-size:21px}
@@ -402,21 +402,21 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #peekDays span{border-radius:50%;background:#ffffff16;display:grid;place-items:center;width:32px;aspect-ratio:1;font-size:14px}
 #peekDays [data-active=true]{background:#d6f589;color:#174c3d}
 #peekDays [aria-current]{outline:2px solid #d6f589;outline-offset:1px}
-#desk #pet{align-self:stretch;display:flex;flex-direction:column;position:relative;align-items:stretch;background:linear-gradient(#d8eeeb 0%,#f3f7d9 48%,#fffdf4 80%);padding:18px 24px;margin:0;gap:6px;text-align:center;min-width:0}
-#desk #playArea{padding-top:38px}
-#desk #cottage{width:min(100%,258px)}
-#desk #petMood{font-size:13px}
+#afterClass #pet{align-self:stretch;display:flex;flex-direction:column;position:relative;align-items:stretch;background:linear-gradient(#d8eeeb 0%,#f3f7d9 48%,#fffdf4 80%);padding:18px 24px;margin:0;gap:6px;text-align:center;min-width:0}
+#afterClass #playArea{padding-top:38px}
+#afterClass #cottage{width:min(100%,258px)}
+#afterClass #petMood{font-size:13px}
 #pet>div:nth-child(2)>small:first-child{position:absolute;top:21px;left:24px;color:#194b3b;font-size:18px;font-weight:750}
-#desk .petChoice{position:absolute;top:14px;right:20px;font-size:14px}
-#desk .petChoice label{display:none}
-#desk #species{border-color:#b7d5c6;background:#ffffffa8;border-radius:22px;padding:7px 11px}
-#desk #petName{font-size:21px}
-#desk #petPath{margin:9px auto;max-width:360px}
-#desk #petPath li{font-size:13px}
-#desk #petMeter{display:block;margin:auto;height:9px}
-#desk #petMeter[hidden]{display:none}
-#desk #petNote{font-size:14px}
-#desk #sail{display:inline-block;margin-left:8px;font-size:14px}
+#afterClass .petChoice{position:absolute;top:14px;right:20px;font-size:14px}
+#afterClass .petChoice label{display:none}
+#afterClass #species{border-color:#b7d5c6;background:#ffffffa8;border-radius:22px;padding:7px 11px}
+#afterClass #petName{font-size:21px}
+#afterClass #petPath{margin:9px auto;max-width:360px}
+#afterClass #petPath li{font-size:13px}
+#afterClass #petMeter{display:block;margin:auto;height:9px}
+#afterClass #petMeter[hidden]{display:none}
+#afterClass #petNote{font-size:14px}
+#afterClass #sail{display:inline-block;margin-left:8px;font-size:14px}
 #pet details{text-align:left}
 #pet details:first-of-type{margin-top:10px;border-top:1px solid #d5e3d3;padding-top:4px}
 #explore{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0 32px}
@@ -443,7 +443,7 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
  #mast{gap:10px}
  #jumps{gap:14px;font-size:14px}
  #desk{grid-template-columns:1.35fr 1fr;gap:12px}
- #desk #today,#desk #pet{padding:18px}
+ #desk #today,#afterClass #pet{padding:18px}
  #desk #taskLinks a{padding:10px;grid-template-columns:32px 1fr;column-gap:8px}
  #taskLinks svg{padding:6px}
  #peekDays span{width:25px}
@@ -455,9 +455,9 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
  #mast{flex-wrap:wrap;margin-bottom:14px;padding:14px 0 4px}
  #jumps{order:3;width:100%;justify-content:space-between;gap:3px}
  #desk{display:block}
- #desk #pet{margin-top:14px}
- #desk #playArea{padding-top:36px}
- #desk #pet details{max-width:500px;margin-inline:auto}
+ #afterClass #pet{margin-top:14px}
+ #afterClass #playArea{padding-top:36px}
+ #afterClass #pet details{max-width:500px;margin-inline:auto}
  #desk #taskLinks a{grid-template-columns:40px 1fr}
  #library input{order:3;width:100%}
 }
@@ -479,7 +479,7 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
  #peekDays span{width:clamp(18px,6.1vw,29px);font-size:12px}
  #weekPeek small{font-size:12px}
  #weekPeek>b{display:none}
- #desk #cottage{width:200px}
+ #afterClass #cottage{width:200px}
  #desk .bookLine{padding-top:12px}
  #explore{grid-template-columns:1fr 1fr;gap:8px}
  #explore a{padding:12px 14px}
@@ -507,7 +507,7 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #packNote{display:block;margin-top:5px}
 #desk #pack summary{color:#175946;font-weight:bold}
 #takeHome{margin:4px 4px 4px 0}
-#desk #travelOpen{width:100%;margin-top:9px;background:#e0f2ec;color:#125441;border:1px solid #b4ddd1;border-radius:13px;font-weight:bold}
+#afterClass #travelOpen{width:100%;margin-top:9px;background:#e0f2ec;color:#125441;border:1px solid #b4ddd1;border-radius:13px;font-weight:bold}
 #travelCount{color:#15644f;font-weight:700;margin:6px 0 12px}
 #postcard{width:100%;height:auto;display:block;border-radius:13px;margin:14px 0}
 #cityAnswers,#cityActions{display:flex;gap:6px;flex-wrap:wrap}
@@ -562,3 +562,26 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #autoStatus:not([hidden]){display:block;font-size:13px;margin-top:6px}
 #accountFiles .autoChoice{display:block;margin:12px 0 6px}
 #autoStop:not([hidden]){margin:0 4px 8px 0}
+#studyReport,#extras{border:1px solid #d9e5db;border-radius:24px;padding:clamp(16px,2vw,24px);background:#fff;min-width:0}
+#studyReport h2,#extras h2{margin:0;font-size:22px}
+#reportSummary{font-size:15px;margin:8px 0 14px}
+#reportBasis{display:block;color:#48665d;font-size:13px;font-weight:400;margin-top:10px}
+#subjectRows a{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 8px;text-decoration:none;padding:12px 0;border-top:1px solid #e2ebe6}
+#subjectRows span{font-size:14px;color:#365f52}
+#subjectRows small{font-size:13px;color:#11604b}
+#subjectRows progress{width:100%;height:7px;accent-color:#20795e;grid-column:1/-1}
+#subjectRows a:nth-child(2) progress{accent-color:#6762ab}
+#subjectRows a:nth-child(3) progress{accent-color:#3279a7}
+#studyAdvice{background:#e9f5ed;border-radius:16px;padding:14px 16px;margin-top:16px}
+#studyAdvice p{font-size:15px;margin:5px 0 8px}
+#studyAdvice a,#bookQueue a{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+#bookQueue{display:flex;gap:6px 14px;flex-wrap:wrap}
+#bookQueue a{padding:6px 0;font-size:14px}
+#dueBooks{margin-top:16px}
+#weeklySubjects p{font-size:15px;margin:8px 0}
+#afterClass{display:grid;grid-template-columns:1.54fr 1fr;gap:20px;align-items:start;margin:30px 0}
+#afterClass #explore{grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0 18px}
+#afterClass #explore a{display:flex;flex-wrap:wrap;gap:6px}
+#library{margin-top:26px}
+@media(max-width:850px){#studyReport{margin-top:14px}#afterClass{display:block}#afterClass #pet{max-width:520px;margin:14px auto}}
+@media(max-width:370px){#desk #dailyTitle{font-size:19px}#reportTitle{font-size:19px}}

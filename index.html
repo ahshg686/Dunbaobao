@@ -16,7 +16,7 @@
 <div id="desk">
 <div id="studyColumn">
 <article id="today" aria-labelledby="dailyTitle">
-<div class="mhead"><h1 id="dailyTitle">今日任务</h1><small id="taskCount" role="status"></small></div>
+<div class="mhead"><h1 id="dailyTitle">今日学习计划</h1><small id="taskCount" role="status"></small></div>
 <progress id="taskBar" max="3" value="0" aria-label="今日任务完成数"></progress>
 <a id="resumeStudy" hidden></a>
 <div id="taskLinks">
@@ -32,12 +32,121 @@
 <button id="saveProgressLink">学生账号 · 保存或恢复进度 →</button>
 <small id="autoStatus" role="status" hidden></small>
 <a href="#pet" id="care"><b>课后陪伴</b> <span></span></a>
-<div id="starTrack"><strong id="starTitle"></strong><span id="starGoal"></span></div>
-<small id="taskHint"></small>
+
 </article>
 <button id="weekPeek"><span><b>本周成长</b><small id="peekText"></small></span><span id="peekDays"></span><b aria-hidden="true">↗</b></button>
 </div>
 <div id="starToast" role="status" hidden></div>
+<aside id="studyReport" aria-labelledby="reportTitle">
+<div class="mhead"><h2 id="reportTitle">本周练习</h2><small id="reportPeriod"></small></div>
+<p id="reportSummary"></p>
+<div id="subjectRows"></div>
+<small id="reportBasis">仅统计三科练习首次作答，每科至少 5 题才给出针对性建议。</small>
+<div id="studyAdvice"><b>今天怎么练</b><p id="adviceText"></p><a id="adviceLink"></a></div>
+<div id="dueBooks" hidden><b>到期生词</b><div id="bookQueue"></div></div>
+</aside>
+</div>
+<dialog id="travel" aria-labelledby="travelTitle">
+<div class="mhead"><h2 id="travelTitle">中国旅行</h2><button id="travelClose">关闭</button></div>
+<p id="travelCount"></p>
+<div id="travelTabs" role="group" aria-label="旅行视图">
+<button id="viewMap">旅行地图</button><button id="viewAlbum">城市图鉴</button><button id="viewCard">当前站</button>
+</div>
+<section id="mapView">
+<div id="cities" role="group" aria-label="按省级行政区选择城市"></div>
+<small>北 ↑ 方位示意图 · 不表示行政边界或实际距离</small>
+<p id="routeTip"></p>
+<button id="resumeCity" class="primary"></button>
+</section>
+<section id="albumView" hidden>
+<div id="albumFilters"><button>全部</button><button>已收藏</button><button>待探索</button></div>
+<div id="albumCards"></div>
+</section>
+<section id="cardView" hidden><strong id="cityLocation"></strong>
+<canvas id="postcard" width="1000" height="550" role="img"></canvas>
+<h3 id="cityQuestion"></h3>
+<div id="cityAnswers"></div>
+<p id="cityReply" role="status"></p>
+<div id="cityActions"><button id="saveCity" class="primary">保存明信片</button><button id="nextCity">下一站</button><button id="travelLearn">去学习</button></div>
+</section>
+<small>首站免费。每天有学习记录可得 1 点能量，答对新城市的题用 1 点。答错、重看不扣能量。记录只保存在本浏览器。</small>
+</dialog>
+<dialog id="share" aria-labelledby="shareTitle">
+<div class="mhead"><h2 id="shareTitle">分享墩宝宝学习屋</h2><button id="closeShare">关闭</button></div>
+<p id="shareIntro">扫码免费打开，无需注册，不含学习记录。</p>
+<canvas width="1080" height="1440" id="poster" aria-label="墩宝宝学习屋免费分享海报，扫描二维码打开官网"></canvas>
+<input id="publicURL" aria-label="官网链接" readonly value="https://dunbaobao.com/">
+<div class="actions"><button id="copyURL">复制链接</button><button id="savePoster">保存海报</button><button id="systemShare" hidden>系统分享</button></div>
+<p id="shareNote" role="status"></p>
+</dialog>
+<dialog id="weeklyShare" aria-labelledby="weeklyHeading">
+<div class="mhead"><h2 id="weeklyHeading">学习周报海报</h2><button id="closeWeekly">返回周报</button></div>
+<canvas id="weekImage" width="1080" height="1440" role="img"></canvas>
+<small>仅在本机生成。图片含学习汇总，不含昵称和错题。二维码只打开官网。</small>
+<div class="actions"><button id="weekSave" class="primary">保存图片</button><button id="weekSend" hidden>分享图片</button></div>
+<small id="weekNotice" role="status"></small>
+</dialog>
+<dialog id="growth" aria-labelledby="growthTitle">
+<div class="mhead"><h2 id="growthTitle">我的学习成长</h2><button id="closeGrowth">关闭</button></div>
+<details id="accountFiles"><summary>学生账号 · 换设备继续学习</summary>
+<p><a href="https://dunbaobao.com/?tool=center#family">创建学生账号或配对设备 ↗</a></p>
+<small>每位学生使用一个账号和独立浏览器。旧设备先保存，新设备用「添加学生设备」配对后，再到这里恢复。家长设备只能看报告。</small>
+<p>每个账号保存一份存档，含三科逐题作答和订正、学习星、实验完成记录、六册英语打卡与单词复习进度。保存在 Cloudflare，自上次保存起 90 天后过期。默认手动保存。</p>
+<button id="autoStop" hidden>关闭本机自动保存</button> <button id="accountCheck">查看账号和存档</button>
+<p id="accountInfo" role="status"></p>
+<div id="accountTools" hidden>
+<label><input type="checkbox" id="accountConsent"> 已获监护人同意，确认本机记录属于这位学生</label>
+<label class="autoChoice"><input type="checkbox" id="autoChoice"> 本次保存后，允许此浏览器在回到首页时自动上传学习进度</label>
+<small>请等首页显示已保存再退出。其他设备更新过存档时会暂停，不自动覆盖。换人使用前请先关闭自动保存。</small>
+<div class="actions"><button id="cloudSave">保存到账号</button><button id="cloudLoad">恢复到本机</button><button id="cloudRemove">删除云端存档</button></div>
+<small>只在学生专用浏览器中操作。恢复时请关闭教材学习页。本机已有进度的教材会整册保留。存档不含宠物、其他工具、练习模式统计和家庭报告。</small>
+</div>
+<p id="cloudNotice" role="status"></p>
+</details>
+<details id="progressFiles"><summary>下载或导入本地备份</summary>
+<p>学习记录保存在当前浏览器。换设备或清理浏览器前，请先下载备份。</p>
+<small>包含三科练习与错题复习、学习星、实验营完成记录。可在官网主站选择包含六册教材进度。不含宠物、其他工具或账号信息。仅在本机处理，请妥善保管文件。</small>
+<div class="actions"><button id="backupStudy">下载学习备份</button><button id="backupAll" hidden>含教材的完整备份</button><button id="pickStudy">选择备份文件</button></div>
+<input id="studyFile" type="file" accept=".json,application/json" hidden>
+<p id="fileInfo" role="status"></p><button id="restoreStudy" class="primary" hidden>确认合并到本机</button>
+<p><a href="https://dunbaobao.com/?tool=center#family">家庭同步与配对 ↗</a><br><small>仅家庭报告不会恢复逐题进度，请使用上方学生账号存档。</small></p>
+</details>
+<div class="mhead"><h3 id="weekTitle">本周足迹</h3><button id="weekSwitch">看上周</button></div>
+<div id="weekDays"></div><p id="summaryText" role="status"></p>
+<h3>三科首次作答</h3><div id="weeklySubjects"></div>
+<small>周一至周日，按实际练习日期记录。仅统计本浏览器的探索、教材学习、示例练习和本站工具。旧进度缺少日期时只计入累计。</small>
+<article id="englishWeek">
+<h3>英语学习周报</h3>
+<p id="weekWords"></p>
+<div id="modeStats"></div>
+<p id="weekAdvice"></p>
+<a id="weekPractice" href="https://learn.dunbaobao.com/#study">去背词 →</a>
+<details><summary>统计说明</summary><small>六册合计。教材计划中重复学习的词每周只算一次。首次通过五次到期复习计入新掌握，题型正确率包含重练。旧版缺少掌握日期，部分历史成绩已被覆盖，仅展示已保存的记录。</small></details>
+</article>
+<button class="primary" id="makeWeekly">生成周报海报</button>
+<button id="petVisit">看看我的学习宠物</button>
+<a class="centerLink" href="https://dunbaobao.com/?tool=center">我的学习中心 ↗</a>
+<h3>六学科探索</h3><div id="subjectsDone"></div>
+<h3 id="badgeTotal"></h3><div id="trophies"></div>
+<h3>接下来练什么</h3><div id="suggestions"></div>
+<p id="englishData"></p>
+<small>教材每日计划已接入，单词明细保存在教材站，可打开生词本查看「已掌握」。</small>
+<div class="actions"><a href="https://learn.dunbaobao.com/#wrong">教材生词本 ↗</a><a href="https://dunbaobao.com/?tool=center#mistakes">工具错题本 ↗</a></div>
+</dialog>
+
+<div id="library">
+<div class="row"><h2>学科工具 <small id="count"></small></h2><input type="search" placeholder="搜索单词、光学、诗词…" aria-label="搜索工具">
+<label>适用学段 <select id="stage"><option selected>初中</option><option>全部学段</option><option>高中</option></select></label></div>
+<nav aria-label="按学科筛选"></nav>
+<div id="grid"></div>
+<button id="moreTools" aria-controls="grid" hidden>展开全部工具</button>
+</div>
+<div id="afterClass">
+<div id="extras"><h2>课后探索</h2>
+<div id="explore"><a href="practice.html#pair">双人挑战 <small>5 题对战 ↗</small></a><a href="#atlas" id="mapJump">六科冒险 <small>去寻宝 →</small></a><a href="#science">科学趣题 <small>先猜一猜 →</small></a><a href="#camp" id="campJump">实验营 <small>21 天挑战 →</small></a></div>
+<div id="starTrack"><strong id="starTitle"></strong><span id="starGoal"></span></div>
+<small id="taskHint"></small>
+</div>
 <aside id="pet">
 <div id="playArea"><button id="petTouch" aria-label="轻敲宠物蛋">
 <svg viewBox="0 0 300 208" id="cottage" aria-hidden="true" stroke="#245346" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
@@ -174,100 +283,6 @@
 <button id="feed" hidden>分享苹果</button>
 <small id="packNote" role="status"></small>
 </details></div></aside>
-</div>
-<dialog id="travel" aria-labelledby="travelTitle">
-<div class="mhead"><h2 id="travelTitle">中国旅行</h2><button id="travelClose">关闭</button></div>
-<p id="travelCount"></p>
-<div id="travelTabs" role="group" aria-label="旅行视图">
-<button id="viewMap">旅行地图</button><button id="viewAlbum">城市图鉴</button><button id="viewCard">当前站</button>
-</div>
-<section id="mapView">
-<div id="cities" role="group" aria-label="按省级行政区选择城市"></div>
-<small>北 ↑ 方位示意图 · 不表示行政边界或实际距离</small>
-<p id="routeTip"></p>
-<button id="resumeCity" class="primary"></button>
-</section>
-<section id="albumView" hidden>
-<div id="albumFilters"><button>全部</button><button>已收藏</button><button>待探索</button></div>
-<div id="albumCards"></div>
-</section>
-<section id="cardView" hidden><strong id="cityLocation"></strong>
-<canvas id="postcard" width="1000" height="550" role="img"></canvas>
-<h3 id="cityQuestion"></h3>
-<div id="cityAnswers"></div>
-<p id="cityReply" role="status"></p>
-<div id="cityActions"><button id="saveCity" class="primary">保存明信片</button><button id="nextCity">下一站</button><button id="travelLearn">去学习</button></div>
-</section>
-<small>首站免费。每天有学习记录可得 1 点能量，答对新城市的题用 1 点。答错、重看不扣能量。记录只保存在本浏览器。</small>
-</dialog>
-<dialog id="share" aria-labelledby="shareTitle">
-<div class="mhead"><h2 id="shareTitle">分享墩宝宝学习屋</h2><button id="closeShare">关闭</button></div>
-<p id="shareIntro">扫码免费打开，无需注册，不含学习记录。</p>
-<canvas width="1080" height="1440" id="poster" aria-label="墩宝宝学习屋免费分享海报，扫描二维码打开官网"></canvas>
-<input id="publicURL" aria-label="官网链接" readonly value="https://dunbaobao.com/">
-<div class="actions"><button id="copyURL">复制链接</button><button id="savePoster">保存海报</button><button id="systemShare" hidden>系统分享</button></div>
-<p id="shareNote" role="status"></p>
-</dialog>
-<dialog id="weeklyShare" aria-labelledby="weeklyHeading">
-<div class="mhead"><h2 id="weeklyHeading">学习周报海报</h2><button id="closeWeekly">返回周报</button></div>
-<canvas id="weekImage" width="1080" height="1440" role="img"></canvas>
-<small>仅在本机生成。图片含学习汇总，不含昵称和错题。二维码只打开官网。</small>
-<div class="actions"><button id="weekSave" class="primary">保存图片</button><button id="weekSend" hidden>分享图片</button></div>
-<small id="weekNotice" role="status"></small>
-</dialog>
-<dialog id="growth" aria-labelledby="growthTitle">
-<div class="mhead"><h2 id="growthTitle">我的学习成长</h2><button id="closeGrowth">关闭</button></div>
-<details id="accountFiles"><summary>学生账号 · 换设备继续学习</summary>
-<p><a href="https://dunbaobao.com/?tool=center#family">创建学生账号或配对设备 ↗</a></p>
-<small>每位学生使用一个账号和独立浏览器。旧设备先保存，新设备用「添加学生设备」配对后，再到这里恢复。家长设备只能看报告。</small>
-<p>每个账号保存一份存档，含三科逐题作答和订正、学习星、实验完成记录、六册英语打卡与单词复习进度。保存在 Cloudflare，自上次保存起 90 天后过期。默认手动保存。</p>
-<button id="autoStop" hidden>关闭本机自动保存</button> <button id="accountCheck">查看账号和存档</button>
-<p id="accountInfo" role="status"></p>
-<div id="accountTools" hidden>
-<label><input type="checkbox" id="accountConsent"> 已获监护人同意，确认本机记录属于这位学生</label>
-<label class="autoChoice"><input type="checkbox" id="autoChoice"> 本次保存后，允许此浏览器在回到首页时自动上传学习进度</label>
-<small>请等首页显示已保存再退出。其他设备更新过存档时会暂停，不自动覆盖。换人使用前请先关闭自动保存。</small>
-<div class="actions"><button id="cloudSave">保存到账号</button><button id="cloudLoad">恢复到本机</button><button id="cloudRemove">删除云端存档</button></div>
-<small>只在学生专用浏览器中操作。恢复时请关闭教材学习页。本机已有进度的教材会整册保留。存档不含宠物、其他工具、练习模式统计和家庭报告。</small>
-</div>
-<p id="cloudNotice" role="status"></p>
-</details>
-<details id="progressFiles"><summary>下载或导入本地备份</summary>
-<p>学习记录保存在当前浏览器。换设备或清理浏览器前，请先下载备份。</p>
-<small>包含三科练习与错题复习、学习星、实验营完成记录。可在官网主站选择包含六册教材进度。不含宠物、其他工具或账号信息。仅在本机处理，请妥善保管文件。</small>
-<div class="actions"><button id="backupStudy">下载学习备份</button><button id="backupAll" hidden>含教材的完整备份</button><button id="pickStudy">选择备份文件</button></div>
-<input id="studyFile" type="file" accept=".json,application/json" hidden>
-<p id="fileInfo" role="status"></p><button id="restoreStudy" class="primary" hidden>确认合并到本机</button>
-<p><a href="https://dunbaobao.com/?tool=center#family">家庭同步与配对 ↗</a><br><small>仅家庭报告不会恢复逐题进度，请使用上方学生账号存档。</small></p>
-</details>
-<div class="mhead"><h3 id="weekTitle">本周足迹</h3><button id="weekSwitch">看上周</button></div>
-<div id="weekDays"></div><p id="summaryText" role="status"></p>
-<small>周一至周日，按实际练习日期记录。仅统计本浏览器的探索、教材学习、示例练习和本站工具。旧进度缺少日期时只计入累计。</small>
-<article id="englishWeek">
-<h3>英语学习周报</h3>
-<p id="weekWords"></p>
-<div id="modeStats"></div>
-<p id="weekAdvice"></p>
-<a id="weekPractice" href="https://learn.dunbaobao.com/#study">去背词 →</a>
-<details><summary>统计说明</summary><small>六册合计。教材计划中重复学习的词每周只算一次。首次通过五次到期复习计入新掌握，题型正确率包含重练。旧版缺少掌握日期，部分历史成绩已被覆盖，仅展示已保存的记录。</small></details>
-</article>
-<button class="primary" id="makeWeekly">生成周报海报</button>
-<button id="petVisit">看看我的学习宠物</button>
-<a class="centerLink" href="https://dunbaobao.com/?tool=center">我的学习中心 ↗</a>
-<h3>六学科探索</h3><div id="subjectsDone"></div>
-<h3 id="badgeTotal"></h3><div id="trophies"></div>
-<h3>接下来练什么</h3><div id="suggestions"></div>
-<p id="englishData"></p>
-<small>教材每日计划已接入，单词明细保存在教材站，可打开生词本查看「已掌握」。</small>
-<div class="actions"><a href="https://learn.dunbaobao.com/#wrong">教材生词本 ↗</a><a href="https://dunbaobao.com/?tool=center#mistakes">工具错题本 ↗</a></div>
-</dialog>
-<div id="explore"><a href="practice.html#pair">双人挑战 <small>5 题对战 ↗</small></a><a href="#atlas" id="mapJump">六科冒险 <small>去寻宝 →</small></a><a href="#science">科学趣题 <small>先猜一猜 →</small></a><a href="#camp" id="campJump">实验营 <small>21 天挑战 →</small></a></div>
-<div id="library">
-<div class="row"><h2>学科工具 <small id="count"></small></h2><input type="search" placeholder="搜索单词、光学、诗词…" aria-label="搜索工具">
-<label>适用学段 <select id="stage"><option selected>初中</option><option>全部学段</option><option>高中</option></select></label></div>
-<nav aria-label="按学科筛选"></nav>
-<div id="grid"></div>
-<button id="moreTools" aria-controls="grid" hidden>展开全部工具</button>
 </div>
 <div class="row"><h2>探索与实验</h2><a href="practice.html#daily">三科练习 · 9 题 ↗</a></div>
 <div id="lookup">
