@@ -2123,8 +2123,8 @@ function setupCloud(snapshot,apply){
     tools.hidden=!['owner','student'].includes(row.role);
     consent.checked=false;
     load.hidden=!row.revision;remove.hidden=!row.revision||row.role!=='owner';
-    info.textContent=tools.hidden?'请用主设备或已配对的学生设备登录。':
-      (row.role==='owner'?'主设备':'学生设备')+(row.saved?' · 上次保存 '+new Date(row.saved).toLocaleString('zh-CN'):' · 还没有存档');
+    info.textContent=tools.hidden?'请先使用手机号或邮箱登录。':
+      '学生账号'+(row.saved?' · 上次保存 '+new Date(row.saved).toLocaleString('zh-CN'):' · 还没有存档');
   }
   function bind(button,action){
     button.onclick=async()=>{
@@ -2162,7 +2162,7 @@ function setupCloud(snapshot,apply){
     const result=await call('save',payload);
     if(enable)remember(result);else disableAuto();
     display(result);
-    return '云端存档已保存。新设备配对后即可恢复。';
+    return '云端存档已保存。新设备登录同一账号后即可恢复。';
   });
   bind(load,async()=>{
     const before=snapshot(),row=await call('read');
@@ -2292,3 +2292,89 @@ function lessonOverview(day,start,review,bookData){
   }
   find('#dueBooks').hidden=!books.childElementCount;
 }
+
+// Passwordless account access on the official host only.
+;(()=>{
+ const box=document.querySelector('#mobileLogin')
+ if(!box||globalThis.location?.hostname!=='dunbaobao.com')return
+ const api=async(action,body={},path='auth')=>{
+  const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...body})})
+  const result=await r.json()
+  if(!r.ok||result.error)throw Error(result.error||'请稍后再试')
+  return result
+ }
+ const names={sms:'手机号',email:'邮箱'}
+ async function init(message=''){
+  const {channels,linked,canBind}=await api('status')
+  const logged=linked.length>0,available=channels.filter(c=>!linked.includes(c))
+  box.innerHTML='<p role="status"></p><div class="actions"></div><div class="verifyForm"></div><p class="manage"></p>'
+  const status=box.querySelector('p'),tabs=box.querySelector('.actions'),form=box.querySelector('.verifyForm')
+  status.textContent=message||(logged?'已登录 · '+linked.map(c=>names[c]).join('、')+'已绑定':'首次验证将创建账号。换设备请用同一方式登录，或登录后绑定另一种方式。')
+  const button=(root,label,fn)=>{
+   const b=document.createElement('button')
+   b.type='button';b.textContent=label;b.onclick=fn;root.append(b);return b
+  }
+  const options={}
+  for(const channel of ['sms','email']){
+   if(linked.includes(channel))continue
+   const ready=available.includes(channel)
+   options[channel]=button(tabs,(logged?'绑定':'')+names[channel]+(ready?'':' · 待开通'),()=>choose(channel))
+   options[channel].disabled=!ready||logged&&!canBind
+  }
+  if(!channels.length)status.textContent='验证码登录筹备中。学习进度仍保存在本机，换设备前请下载本地备份。'
+  if(logged){
+   if(available.length&&!canBind)status.textContent+=' 如需新增绑定，请退出后重新登录。'
+   const manage=box.querySelector('.manage')
+   const end=async path=>{
+    if(path==='delete'&&!confirm('确定永久注销账号并删除所有云端学习存档和绑定？无法撤销，本机记录保留。'))return
+    try{await api('',{},path);location.reload()}catch(e){status.textContent=e.message}
+   }
+   button(manage,'退出登录',()=>end('logout'))
+   if(canBind)button(manage,'注销账号',()=>end('delete'))
+  }
+  let timer
+  function choose(channel){
+   clearInterval(timer)
+   for(const [key,b] of Object.entries(options)){b.classList.toggle('primary',key===channel);b.setAttribute('aria-pressed',String(key===channel))}
+   const sms=channel==='sms'
+   form.innerHTML='<p><label>'+(sms?'中国大陆手机号':'邮箱地址')+'<br><input type="'+(sms?'tel':'email')+'" autocomplete="'+(sms?'tel':'email')+'" maxlength="'+(sms?25:254)+'" placeholder="'+(sms?'11 位手机号':'例如 name@example.com')+'"></label></p>'+
+    '<p><label><input type="checkbox"> 我是监护人或已获监护人同意，允许网站将'+names[channel]+'交给'+(sms?'阿里云':'Resend')+'发送验证码。网站保存联系方式的校验摘要用于登录，可注销账号。</label></p>'+
+    '<button type="button">获取验证码</button><p><label>验证码<br><input inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位数字"></label></p>'+
+    '<button class="primary" type="button" disabled>'+(logged?'确认绑定':'验证并登录')+'</button><p role="status" aria-live="polite"></p>'
+   const [target,agree,code]=form.querySelectorAll('input'),[send,submit]=form.querySelectorAll('button'),note=form.querySelector('[role=status]')
+   let nonce,number
+   async function run(verify){
+    if(!target.value.trim()||!target.checkValidity()){note.textContent='请填写有效的'+names[channel];return}
+    if(!agree.checked){note.textContent='请先确认监护人授权。';return}
+    if(verify&&(target.value!==number||!/^\d{6}$/.test(code.value))){note.textContent='请核对联系方式和 6 位验证码。';return}
+    const b=verify?submit:send
+    b.disabled=true;target.readOnly=true
+    note.textContent='请稍候…'
+    try{
+     const res=await api(verify?'verify':'send',{channel,target:target.value,consent:true,purpose:logged?'bind':'login',nonce,code:verify?code.value:undefined})
+     if(verify){
+      clearInterval(timer)
+      await init(logged?'绑定成功，两种方式均可登录同一账号。':'已登录。请核对下方存档后再保存或恢复。')
+      document.querySelector('#accountCheck')?.click()
+      return
+     }
+     number=target.value;nonce=res.nonce;submit.disabled=false;code.value='';code.focus()
+     note.textContent='验证码已申请，5 分钟有效。请勿转发。'
+     let seconds=60
+     send.textContent='60 秒后重发'
+     timer=setInterval(()=>{
+      if(--seconds>0){send.textContent=seconds+' 秒后重发';return}
+      clearInterval(timer);send.textContent='重新获取';send.disabled=false
+     },1000)
+    }catch(e){note.textContent=e.message;b.disabled=false}
+    finally{target.readOnly=false}
+   }
+   send.onclick=()=>run(false);submit.onclick=()=>run(true)
+  }
+  if(!logged&&available.length)choose(available[0])
+ }
+ const panel=box.closest('details')
+ let started=false
+ const open=()=>{if(panel.open&&!started){started=true;init().catch(()=>{started=false;box.textContent='暂时无法查看登录状态，请重新展开。'})}}
+ panel.addEventListener('toggle',open);open()
+})();
