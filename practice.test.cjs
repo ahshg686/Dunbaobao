@@ -163,6 +163,28 @@ for(let d=20000;d<20365;d++){
 }
 assert.equal(seenMath.size,mathBank.length,'一年内覆盖全部数学题库');
 console.log('365 daily decks verified');
+{ // 章节专练：只出本章题，选项重排后答案跟着走
+  const {unitDeck}=require('./practice.js');
+  for(const unit of mathUnits.keys()){
+    const deck=unitDeck(unit,7,mathBank,mathUnits);
+    assert.equal(deck.length,8,'每章专练 8 题');
+    assert.equal(new Set(deck.map(row=>row[0])).size,deck.length,'专练不重复出同一道题');
+    for(const [q,opts,key,why,point] of deck){
+      const row=mathBank.find(row=>row[2]===q);
+      assert(row,'专练题应来自题库');
+      assert.equal(row[0],unit,'专练只出所选章节');
+      assert.deepEqual(opts.slice().sort(),row[3].slice().sort(),'专练选项应是题库选项的重新排列');
+      assert.equal(opts[key],row[3][row[4]],'专练正确选项应指向题库答案');
+      assert.equal(point,mathUnits[unit]+' · '+row[1]);
+      assert(why&&why.length>=10);
+    }
+    assert.deepEqual(unitDeck(unit,7,mathBank,mathUnits),deck,'同一 seed 的专练结果固定');
+    assert.notDeepEqual(unitDeck(unit,8,mathBank,mathUnits).map(row=>row[0]),deck.map(row=>row[0]),'不同 seed 应换一批题');
+  }
+  console.log('Chapter drills across',mathUnits.length,'units checked');
+  const page=require('node:fs').readFileSync(__dirname+'/practice.html','utf8');
+  for(const id of ['unitPick','unitGo'])assert(page.includes('id="'+id+'"'),'章节专练的 '+id+' 应存在于练习页');
+}
 const {dailyReview,reviewResult}=require('./catalog.js');
 const answers=dailyDeck(21000,science).map((row,i)=>i<3?(row[2]+1)%row[1].length:row[2]);
 const original={21000:answers};

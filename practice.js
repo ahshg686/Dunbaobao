@@ -211,7 +211,7 @@ if (typeof document === 'undefined') {
   const daily=setupDaily(el,warning);
   function route() {
     if(location.hash==='#junior')grade.value='初中';
-    const active=/^#(daily|review[012]?|drill[012])$/.test(location.hash);
+    const active=/^#(daily|review[012]?|drill[012]|unit\d+)$/.test(location.hash);
     el('daily').hidden=!active;
     const math = location.hash === '#fractions';
     const pair = location.hash === '#pair';
@@ -256,6 +256,22 @@ function pairDeck(topic,science,labs) {
   });
 }
 if (typeof document==='undefined') module.exports.pairDeck=pairDeck;
+
+// 章节专练：只取某一章的题，按 seed 决定顺序与选项位置，题量与解析都沿用题库。
+function unitDeck(unit,seed,bank=mathBank,units=mathUnits){
+  const rows=bank.filter(row=>row[0]===unit);
+  const count=Math.min(8,rows.length);
+  const used=new Set(),deck=[];
+  for(let i=0;i<count;i++){
+    let j=((seed*7+i*5)%rows.length+rows.length)%rows.length;
+    while(used.has(j))j=(j+1)%rows.length;
+    used.add(j);
+    const row=rows[j],shift=((seed+i)%4+4)%4;
+    deck.push([row[2],row[3].map((_,k)=>row[3][(k+shift)%4]),(row[4]-shift+4)%4,row[5],units[unit]+' · '+row[1]]);
+  }
+  return deck;
+}
+if (typeof document==='undefined') module.exports.unitDeck=unitDeck;
 
 function setupPair(el) {
   const sides=['left','right'], keys=['AS','KL'];
@@ -429,8 +445,44 @@ function setupDaily(el,warning){
     }
     ask(0);
   }
+  function unitRun(unit){
+    const deck=unitDeck(unit,today()%97);
+    el('meter').hidden=true;
+    el('practiceTitle').textContent=(mathUnits[unit]||'章节')+' · 章节专练';
+    el('practiceIntro').textContent='按教材一章一组抽 8 题，答完看分步解析，不计入三科首次正确率。';
+    let right=0;
+    function ask(index){
+      panel.replaceChildren();
+      if(index>=deck.length){
+        el('stars').textContent='章节专练已完成';
+        add('h2','答对 '+right+' / '+deck.length+' 题');
+        add('a','换一章继续 →').href='#daily';
+        add('a','查看学习记录 →').href='index.html#growth';
+        return;
+      }
+      const [q,opts,key,why,point]=deck[index];
+      el('stars').textContent='第 '+(index+1)+' / '+deck.length+' 题';
+      add('small',point);
+      add('h2',q);
+      opts.forEach((opt,j)=>add('button',opt,()=>{
+        if(j===key)right++;
+        panel.replaceChildren();
+        el('stars').textContent='第 '+(index+1)+' / '+deck.length+' 题';
+        add('small',point);
+        add('b',q);
+        add('p',(j===key?'答对了。':'正确答案是「'+opts[key]+'」。')+why);
+        add('button',index===deck.length-1?'查看结果':'下一题',()=>ask(index+1)).className='primary';
+      }));
+    }
+    ask(0);
+  }
+  const picker=el('unitPick');
+  if(picker&&!picker.options.length)mathUnits.forEach((name,index)=>picker.add(new Option((index<6?'七上 · ':index<12?'七下 · ':index<19?'八上 · ':'八下 · ')+name,index)));
+  if(el('unitGo'))el('unitGo').onclick=()=>{location.hash='#unit'+picker.value;};
   function render(feedback=false){
     load();
+    const unit=location.hash.match(/^#unit(\d+)$/);
+    if(unit)return unitRun(Number(unit[1]));
     if(/^#drill[012]$/.test(location.hash))return drill(Number(location.hash.at(-1)));
     const reviewing=location.hash.startsWith('#review');
     el('meter').hidden=reviewing;
