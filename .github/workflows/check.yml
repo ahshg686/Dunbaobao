@@ -17,6 +17,7 @@ jobs:
       - run: node practice.test.cjs
       - run: node auth.test.cjs
       - run: node release.test.cjs
+      - run: node split.test.cjs
       - run: node release.cjs > /dev/null
   publish:
     needs: verify

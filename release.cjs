@@ -22,6 +22,17 @@ const release = JSON.stringify({sha,files,pages});
 const bytes = Buffer.byteLength(release);
 // Match the Worker response.text() limit and retain a byte ceiling.
 assert(release.length<500000 && bytes<650000);
+// --split <dir>：把知识页写成独立静态文件，bundle.json 只留六个网页文件，配合 Worker 就够绕开体积上限。
+const splitAt = process.argv.indexOf('--split');
+if (splitAt > 0) {
+  const { writePages } = require('./split.cjs');
+  const dir = process.argv[splitAt + 1] || 'dist';
+  const thin = JSON.stringify({sha,files});
+  const written = writePages(pages, dir);
+  require('node:fs').writeFileSync(require('node:path').join(dir,'bundle.json'),thin);
+  process.stderr.write('拆包 '+written.count+' 页 → '+dir+'，页面 '+written.bytes+' 字节，bundle.json 从 '+release.length+' 字符降到 '+thin.length+' 字符\n');
+  process.exit(0);
+}
 const saved = Object.keys(raw).reduce((sum,name)=>sum+raw[name].length-files[name].length,0)
   + Object.keys(sourcePages).reduce((sum,path)=>sum+sourcePages[path].length-pages[path].length,0);
 process.stderr.write('release '+release.length+' 字符 / '+bytes+' 字节，压缩省 '+saved+' 字符，页面 '+Object.keys(pages).length+' 个\n');

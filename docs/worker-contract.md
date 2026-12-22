@@ -118,6 +118,25 @@ Worker 的环境变量（名字可自定，但仓库里**一律不出现具体�
 - `auth.test.cjs`：用模拟接口覆盖未开通、过期、重复提交、断网、超时、不写 localStorage。
 - `check.cjs`：覆盖云端存档校验、覆盖保护、自动保存与恢复的合并逻辑。
 
-## 6. 发布包限制
+## 6. 发布包限制与拆包
 
-静态页与知识页由 `release.cjs` 打包成 `bundle.json`，提交到 `site-release` 分支，Worker 从这里读。单次响应上限 500000 字符 / 650000 字节（`response.text()` 限制），`release.test.cjs` 会守住这条线。继续加大批内容前，先把 `pages.cjs` 的知识页拆成独立静态资源，这一步需要 Worker 一起改。
+静态页与知识页由 `release.cjs` 打包成 `bundle.json`，提交到 `site-release` 分支，Worker 从这里读。单次响应上限 500000 字符 / 650000 字节（`response.text()` 限制），`release.test.cjs` 会守住这条线。
+
+仓库侧已经准备好拆包：运行 `node release.cjs --split dist` 会生成
+
+```
+dist/
+  bundle.json        只含六个网页文件（约 315000 字符，比整包小约三成半）
+  pages.json         路由 → 文件映射，{"pages":{"/open/learn/axis":"pages/learn/axis.html"}}
+  pages/…            120 个知识页，每页一个静态文件（合计约 231000 字节）
+```
+
+`split.cjs` 负责写入与命名：`/open/` → `pages/index.html`，`/open/learn/` → `pages/learn/index.html`，`/open/learn/axis` → `pages/learn/axis.html`，`/open/sitemap.xml` → `pages/sitemap.xml`。`split.test.cjs` 断言每个文件与 bundle 里的同名页面逐字一致、映射覆盖全部路由、路径不会跳出 `pages/`，并守住「精简 bundle 至少缩小三成」。
+
+Worker 要做的只有三件事：
+
+1. 发布时把 `dist/pages/` 与 `dist/pages.json` 一起放到静态存储（R2 或仓库目录），`bundle.json` 仍按现在的路径读。
+2. 请求 `/open/...` 时先查 `pages.json`，命中就直接返回对应文件（`Content-Type: text/html; charset=utf-8`，`Cache-Control: public, max-age=3600`）；`sitemap.xml` 用 `application/xml`。
+3. 没命中再走现有逻辑（返回 404 或回落到首页），`/open/` 与 `/open/learn/` 由映射里的 `index.html` 提供，不需要额外规则。
+
+改完之后 bundle 只剩六个文件，知识页数量可以继续加而不挤占上限；在此之前发布包仍走单文件形态，每次加内容都要先用 `node release.test.cjs` 量体积。

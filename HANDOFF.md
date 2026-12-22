@@ -50,7 +50,7 @@ release.cjs 断言发布包小于 500000 字符且小于 650000 字节，并在�
 
 发布时由 compact.cjs 压掉排版空白：JS 去掉整行注释、行首缩进、行尾空格与空行，CSS 去注释并收紧空白，HTML 把逐行缩进拼成一行。字符串、模板字符串和注释里的字符一律不碰，源码在仓库里保持原样可读。release.test.cjs 是这条规则的守门测试：去掉整行注释与全部空白后必须与源文件逐字一致，HTML 的标签序列、属性值和可见文字必须与源文件相同，catalog.js 压缩后取到的 lessons 与 tools 必须完全等价。
 
-当前为 487163 字符 / 641532 字节，字符余量约 12800，字节余量约 8400。pages.cjs 里与 canonical 描述重复的 og:url、og:type、og:description 已经删掉换取空间，详情页仍保留 title、description、canonical 和 og:title。再往后要大幅加内容时，还是得把 pages 拆成独立静态资源（需要官网 Worker 同步改），不要压缩学生能看到的内容。
+当前为 487163 字符 / 641532 字节，字符余量约 12800，字节余量约 8400。pages.cjs 里与 canonical 描述重复的 og:url、og:type、og:description 已经删掉换取空间，详情页仍保留 title、description、canonical 和 og:title。再往后要大幅加内容时，用 node release.cjs --split dist 把 pages 拆成独立静态资源（split.cjs 负责落盘与命名，split.test.cjs 守门），Worker 侧照 docs/worker-contract.md 第 6 节接上即可，不要压缩学生能看到的内容。
 
 ## 已完成
 
@@ -66,5 +66,5 @@ release.cjs 断言发布包小于 500000 字符且小于 650000 字节，并在�
 
 1. 官网 Worker 侧接入短信与邮箱发信（阿里云短信、Resend），签名、模板和密钥只放环境变量，不进仓库。接口的请求体、响应字段、错误码与限流要求已经写进 docs/worker-contract.md，照它实现即可，前端不用改。前端只依据 status 返回的 channels 显示可用方式；未开通时保持提示，不要伪造发送成功。
 2. 发布包已加排版空白压缩，当前 487163 字符 / 641532 字节，余量约 12800 字符。要再大幅扩内容（一次性加很多章、很多页）时，把 pages.cjs 生成的知识页拆成独立静态资源，这需要官网 Worker 一起改。
-3. 四册（七上、七下、八上、八下）已补齐。发布包字节余量只剩约 8400，继续加九年级内容前要先解决拆包：把 pages.cjs 生成的知识页拆成独立静态资源，需要官网 Worker 一起改；在此之前每加一批内容都要先量体积。
+3. 四册（七上、七下、八上、八下）已补齐。发布包字节余量只剩约 8400，九年级内容暂时加不进去。拆包的仓库侧已做完：node release.cjs --split dist 会把 120 个知识页写成独立文件（合计约 231000 字节），bundle.json 降到约 315000 字符；等 Worker 按 docs/worker-contract.md 第 6 节读取 pages.json，就能继续加内容。
 4. 家长周报接云端存档后，可加家长端查看入口；不要做排名、积分和抽卡。
