@@ -790,6 +790,11 @@ function renderGrowth(previous=false){
   const now=calendarDay(new Date());
   const week=weekReport(now,previous);
   englishWeek(week[0].day,previous);
+  const overview=find('#weeklySubjects');
+  overview.replaceChildren();
+  for(const r of subjectReport(localData('dbb.daily'),week[0].day,Math.min(now,week[6].day))){
+    overview.append(element('p',r.name+' · '+(r.total?subjectLabel(r):'暂无作答')+(r.errors.length>=2&&r.total>=5?'。'+skillNote(r):'')));
+  }
   find('#weekTitle').textContent=(previous?'上周':'本周')+' · '+dateText(week[0].day)+' – '+dateText(week[6].day);
   const toggle=find('#weekSwitch');
   toggle.textContent=previous?'回本周':'看上周';
@@ -1512,7 +1517,11 @@ function renderTasks(){
   const suggestion=quizCount>0&&quizCount<9?['quiz','继续三科练习 · 第 '+(quizCount+1)+' / 9 题']:
     row?.n&&!row.done?['vocab','继续'+grades[which[0]]+terms[which[2]]+'英语 · 还剩 '+(row.total-row.n)+' 词']:
     review.pending.length?['redo','复习三科错题 · '+review.pending.length+' 题']:
-    due?['wordReview','复习本册到期生词 · '+due+' 词']:null;
+    due?['wordReview','复习本册到期生词 · '+due+' 词']:
+    !tasks[1][1]?['vocab','开始今日背词 · '+find('#vocab b').textContent]:
+    !tasks[2][1]?['quiz','开始三科练习 · 9 题']:
+    !tasks[3][1]?['experiment','动手做实验 · '+tasks[3][2]]:null;
+  resume.onclick=suggestion?.[0]==='experiment'?()=>find('#experiment').onclick():null;
   resume.hidden=!suggestion;
   if(suggestion){
     resume.href=find('#'+suggestion[0]).href;
@@ -1524,6 +1533,7 @@ function renderTasks(){
     review.later?'下次在 '+(review.soon-day)+' 天后':review.done?'已巩固 '+review.done+' 题':'暂无错题';
 
   const week=weekReport(day,false);
+  lessonOverview(day,week[0].day,review,plan);
   find('#peekText').textContent='已学习 '+week.filter(d=>d.active).length+' 天 · 查看周报';
   const days=find('#peekDays');
   days.replaceChildren();
@@ -2229,4 +2239,56 @@ function setupCloud(snapshot,apply){
   document.addEventListener('visibilitychange',schedule);
   find('#growth').addEventListener('close',schedule);
   schedule();
+}
+function subjectLabel(row){
+  return row.total?row.right+' / '+row.total+' 题正确 · '+Math.round(row.right*100/row.total)+'%':'本周还未作答';
+}
+function skillNote(row){
+  if(row.id===0)return '先遮住中文，说出 '+row.errors.slice(-2).join('、')+' 的意思，再核对选项。';
+  if(row.id===1)return '先算乘法，再算减法。试着写出「'+row.errors.at(-1).replace(' = ?','')+'」的中间步骤。';
+  return '想一想「'+row.errors.at(-1)+'」先解释原因，再选答案。';
+}
+function lessonOverview(day,start,review,bookData){
+  const history=localData('dbb.daily');
+  const rows=subjectReport(history,start,day),last=subjectReport(history,start-7,day-7);
+  const focus=studyPriority(rows);
+  const box=find('#subjectRows');
+  box.replaceChildren();
+  const total=rows.reduce((sum,r)=>sum+r.total,0);
+  const right=rows.reduce((sum,r)=>sum+r.right,0);
+  find('#reportPeriod').textContent=dateText(start)+' 至 '+dateText(day);
+  find('#reportSummary').textContent=total?'首次答对 '+right+' / '+total+' 题 · '+review.pending.length+' 题待复习':'完成三科练习后，这里会显示各科正确率。';
+  const due=rows.map(r=>review.pending.filter(item=>item.i%3===r.id).length);
+  for(const r of rows){
+    const a=element('a',''),bar=element('progress','');
+    a.href=find('#redo').href.split('#')[0]+'#'+(due[r.id]?'review':'drill')+r.id;
+    const label=due[r.id]?'订正 '+due[r.id]+' 题':'专项练习 3 题';
+    const before=last[r.id];
+    const change=before.total>=5&&r.total>=5?Math.round(100*r.right/r.total)-Math.round(100*before.right/before.total):null;
+    a.append(element('b',r.name),element('span',subjectLabel(r)));
+    bar.max=r.total||1;bar.value=r.right;bar.setAttribute('aria-label',r.name+'首次答对题数');
+    a.append(bar,element('small',change==null?'':change===0?'与上周同期持平':'较上周同期 '+(change>0?'+':'')+change+' 个百分点'),element('small',label+' →'));
+    box.append(a);
+  }
+  const advice=find('#adviceText'),action=find('#adviceLink');
+  const next=focus||rows.find(r=>due[r.id]);
+  if(next){
+    advice.textContent=focus?skillNote(focus):'有到期错题，先不看答案，试着重新做一遍。';
+    action.href=box.children[next.id].href;
+    action.textContent=due[next.id]?'订正'+next.name+'错题 →':'练 3 道'+next.name+'题 →';
+  }else{
+    const enough=rows.every(r=>r.total>=5);
+    const finished=history[day]?.length===9;
+    advice.textContent=!enough?'本周作答还不多，先做日常练习。每道题答完后都能看解析。':'本周各科错题都少于两道。选一道题，试着把解题过程讲给别人听。';
+    action.href=finished?find('#vocab').href:find('#quiz').href;
+    action.textContent=finished?'去背词 →':'继续三科练习 →';
+  }
+  const books=find('#bookQueue');books.replaceChildren();
+  if(bookData.day===day)for(const [id,r] of Object.entries(bookData.reviews||{})){
+    if(!r.due||!Object.hasOwn(guides,id))continue;
+    const link=element('a',grades[id[0]]+terms[id[2]]+' · '+r.due+' 词');
+    link.href=bookLink(id).replace('#study','&review=current#wrong');
+    books.append(link);
+  }
+  find('#dueBooks').hidden=!books.childElementCount;
 }

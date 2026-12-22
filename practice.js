@@ -197,7 +197,7 @@ if (typeof document === 'undefined') {
   const daily=setupDaily(el,warning);
   function route() {
     if(location.hash==='#junior')grade.value='初中';
-    const active=['#daily','#review'].includes(location.hash);
+    const active=/^#(daily|review[012]?|drill[012])$/.test(location.hash);
     el('daily').hidden=!active;
     const math = location.hash === '#fractions';
     const pair = location.hash === '#pair';
@@ -343,9 +343,20 @@ function setupDaily(el,warning){
   }
   function review(day,last){
     loadReview();
-    const {pending,later,done,soon}=dailyReview(history,records,day);
+    const report=dailyReview(history,records,day);
+    const subject=Number(location.hash.slice(7));
+    const filtered=/^#review[012]$/.test(location.hash);
+    const pending=filtered?report.pending.filter(row=>row.i%3===subject):report.pending;
+    const {later,done,soon}=report;
     panel.replaceChildren();
     el('stars').textContent='待复习 '+pending.length+' 题 · 等待下次复习 '+later+' 题 · 已巩固 '+done+' 题';
+    if(filtered)el('stars').textContent=['英语','数学','科学'][subject]+' · 待复习 '+pending.length+' 题';
+    if(filtered&&!pending.length){
+      add('h2','本科今天的错题已复习完');
+      if(report.pending.length)add('a','复习其他科目 · '+report.pending.length+' 题 →').href='#review';
+      add('a','同科再练 3 题 →').href='#drill'+subject;
+      return;
+    }
     const item=pending.find(row=>row.id!==last)||pending[0];
     if(!item){
       add('h2',later||done?'今天的错题已复习完':'近 30 天还没有错题');
@@ -375,9 +386,38 @@ function setupDaily(el,warning){
       el('stars').textContent=correct?'本次答对 · 待复习 '+(pending.length-1)+' 题':'仍需练习 · 待复习 '+pending.length+' 题';
     }));
   }
+  function drill(subject){
+    const cards=subjectDrill(today(),subject);
+    el('meter').hidden=true;
+    el('practiceTitle').textContent=['英语词义','数学运算顺序','科学现象'][subject]+'专项练习';
+    el('practiceIntro').textContent='回练一周前的同科题目，不计入首次正确率。';
+    let right=0;
+    function ask(index){
+      panel.replaceChildren();
+      if(index===cards.length){
+        el('stars').textContent='专项练习已完成';
+        add('h2','答对 '+right+' / 3 题');
+        add('a','回到今日学习计划 →').href='index.html#today';
+        add('a','查看待复习错题 →').href='#review';
+        return;
+      }
+      const [q,opts,key,why]=cards[index];
+      el('stars').textContent='第 '+(index+1)+' / 3 题';
+      add('h2',q);
+      opts.forEach((opt,j)=>add('button',opt,()=>{
+        if(j===key)right++;
+        panel.replaceChildren();
+        add('b',q);
+        add('p',(j===key?'答对了。':'正确答案是「'+opts[key]+'」。')+why);
+        add('button',index===2?'查看结果':'下一题',()=>ask(index+1)).className='primary';
+      }));
+    }
+    ask(0);
+  }
   function render(feedback=false){
     load();
-    const reviewing=location.hash==='#review';
+    if(/^#drill[012]$/.test(location.hash))return drill(Number(location.hash.at(-1)));
+    const reviewing=location.hash.startsWith('#review');
     el('meter').hidden=reviewing;
     el('practiceTitle').textContent=reviewing?'错题复习':'三科练习';
     el('practiceIntro').textContent=reviewing?'回顾近 30 天的三科错题。答对后隔天、再隔 3 天复习。答错从头复习，首次成绩保持不变。':'英语、数学、科学各 3 题。答完每题可以查看解析。';

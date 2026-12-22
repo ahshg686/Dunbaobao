@@ -856,3 +856,26 @@ function reviewResult(day,passes,correct){
   return {passes:passes+1,due:day+([1,3,0][passes])};
 }
 if(typeof module!=='undefined')module.exports={juniorExamples,dailyDeck,dailyReview,reviewResult};
+// Only first attempts in the daily nine-question exercise count toward these rates.
+function subjectReport(history,start,end){
+  const rows=['英语','数学','科学'].map((name,id)=>({name,id,total:0,right:0,errors:[]}));
+  for(let d=start;d<=end;d++){
+    if(!Array.isArray(history[d]))continue;
+    const deck=dailyDeck(d,dailyScience);
+    history[d].slice(0,9).forEach((choice,i)=>{
+      if(choice!==0&&choice!==1)return;
+      const row=rows[i%3];
+      row.total++;
+      if(choice===deck[i][2])row.right++;
+      else row.errors.push(deck[i][0]);
+    });
+  }
+  return rows;
+}
+function studyPriority(rows){
+  return rows.filter(r=>r.total>=5&&r.total-r.right>=2)
+    .sort((a,b)=>a.right*b.total-b.right*a.total||b.total-a.total)[0];
+}
+function subjectDrill(day,subject){
+  return dailyDeck(day-7,dailyScience).filter((_,i)=>i%3===subject);
+}
