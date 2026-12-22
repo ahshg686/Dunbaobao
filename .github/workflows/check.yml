@@ -15,6 +15,7 @@ jobs:
           persist-credentials: false
       - run: node check.cjs
       - run: node practice.test.cjs
+      - run: node auth.test.cjs
       - run: node release.cjs > /dev/null
   publish:
     needs: verify
