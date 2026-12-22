@@ -13,8 +13,6 @@ function page(path,title,description,content){
 <link rel="canonical" href="${url}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
-<meta property="og:url" content="${url}">
-<meta property="og:type" content="article">
 <link rel="stylesheet" href="/open/style.css">
 </head><body><header><a href="/"><strong>✳ 墩宝宝学习屋</strong></a><a href="${root}">知识目录</a></header>
 <main class="reading">${content}</main></body></html>`;
