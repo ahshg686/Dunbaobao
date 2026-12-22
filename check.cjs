@@ -370,3 +370,13 @@ assert(missingProgressCheck(withBooks,{...withBooks,books:{}}));
 assert(missingProgressCheck(withBooks,{...withBooks,daily:{21000:[1]}}));
 assert(missingProgressCheck(withBooks,{...withBooks,books:{'7-1':{days:1,history:{pen:{}},task:{names:['pen'],status:[]}}}}));
 console.log('Cloud overwrite guard passed');
+const autoMatchesTest=vm.runInNewContext(read('catalog.js')+'\n'+read('app.js')+';autoMatches',{document:{createElement,querySelector}});
+const autoAuth={device:'A',revision:'v1'};
+assert(autoMatchesTest(autoAuth,{...autoAuth,role:'student'}));
+for(const change of [{device:'B'},{revision:'v2'},{role:'parent'},{role:'guest'},{revision:''}]){
+  assert(!autoMatchesTest(autoAuth,{...autoAuth,role:'owner',...change}));
+}
+const withExpired={...withBooks,review:{'21000-1':{passes:3,due:21004}}};
+assert(missingProgressCheck(withExpired,withBooks,21059));
+assert(!missingProgressCheck(withExpired,withBooks,21060));
+console.log('Auto-save device, role, revision and review retention checks passed');

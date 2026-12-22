@@ -1505,6 +1505,19 @@ function renderTasks(){
   const studyCount=tasks.filter(([id,done])=>id!=='care'&&done).length;
   find('#taskBar').value=studyCount;
   const review=dailyReview(localData('dbb.daily'),localData('dbb.daily.review'),day);
+  const resume=find('#resumeStudy'),quizCount=localData('dbb.daily')[day]?.length||0;
+  const plan=localData('dbb.textbook'),which=find('#taskBook').value;
+  const row=plan.day===day&&plan.tasks?.[which];
+  const due=plan.day===day&&plan.reviews?.[which]?.due;
+  const suggestion=quizCount>0&&quizCount<9?['quiz','继续三科练习 · 第 '+(quizCount+1)+' / 9 题']:
+    row?.n&&!row.done?['vocab','继续'+grades[which[0]]+terms[which[2]]+'英语 · 还剩 '+(row.total-row.n)+' 词']:
+    review.pending.length?['redo','复习三科错题 · '+review.pending.length+' 题']:
+    due?['wordReview','复习本册到期生词 · '+due+' 词']:null;
+  resume.hidden=!suggestion;
+  if(suggestion){
+    resume.href=find('#'+suggestion[0]).href;
+    resume.textContent=suggestion[1]+' →';
+  }
   const redo=find('#redo');
   redo.dataset.done=String(!review.pending.length&&!!(review.done+review.later));
   redo.querySelector('span').textContent=review.pending.length?'待订正 '+review.pending.length+' 题 →':
@@ -1524,6 +1537,7 @@ function renderTasks(){
   find('#taskCount').textContent=dateText(day)+' · '+studyCount+' / 3 项';
   renderStars(day,completed);
   travelSummary();
+  if(typeof window!=='undefined')window.dispatchEvent(new Event('study-updated'));
   find('#experiment').onclick=()=>{
     find('#camp').open=true;
     if(activeExperiment!==index)selectCamp(index,true);
@@ -1965,14 +1979,23 @@ function setupStudyFiles(){
     const labs=campLabs.map((_,i)=>i).filter(i=>localStorage.getItem('dbb.camp.v1.'+i)==='done');
     return readStudyFile({format:'dbb-study-1',daily:get('daily'),review:get('daily.review'),stars:get('stars'),labs},calendarDay(new Date()));
   }
-  find('#backupStudy').onclick=()=>{
+  const full=find('#backupAll');
+  full.hidden=location.hostname!=='dunbaobao.com';
+  find('#backupStudy').onclick=()=>download(false);
+  full.onclick=()=>download(true);
+  async function download(includeBooks){
     try{
       const data=snapshot(),a=element('a','');
+      if(includeBooks){
+        info.textContent='正在读取六册教材…';
+        data.books=(await transferBooks('export')).plans;
+        data.selected=find('#taskBook').value;
+      }
       const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
-      a.href=url;a.download='墩宝宝学习备份-'+calendarDay(new Date())+'.json';
+      a.href=url;a.download=(includeBooks?'墩宝宝含教材备份-':'墩宝宝学习备份-')+new Date().toISOString().slice(0,10)+'.json';
       a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
       info.textContent='已请求下载，请在文件中确认保存。';
-    }catch{info.textContent='本机记录读取失败，请检查浏览器存储权限。';}
+    }catch{info.textContent='备份失败，请检查网络和浏览器存储权限后重试。';}
   };
   find('#pickStudy').onclick=()=>{restore.hidden=true;input.value='';input.click();};
   input.onchange=async()=>{
@@ -1983,8 +2006,12 @@ function setupStudyFiles(){
       if(file.size>2000000)throw Error();
       const data=readStudyFile(JSON.parse(await file.text()),calendarDay(new Date()));
       if(input.files[0]!==file)return;
+      const preview=data.books?await transferBooks('check',data.books):null;
+      if(input.files[0]!==file)return;
       previous=snapshot();pending=mergeStudyFile(previous,data);
+      if(preview){pending.books=data.books;pending.selected=data.selected;}
       info.textContent='文件含 '+Object.keys(data.daily).length+' 天练习、'+Object.keys(data.review).length+' 条订正、'+Object.keys(data.stars).length+' 颗学习星、'+data.labs.length+' 个实验。'+pending.conflicts+' 天答案冲突。冲突时保留本机答案和订正，合并后刷新。';
+      if(preview)info.textContent+=' 可恢复 '+preview.added+' 册教材，保留本机进度不同的 '+preview.conflicts+' 册。请先关闭教材页。';
       restore.hidden=false;
     }catch{info.textContent='文件无效或无法读取，请选择本站下载的学习备份。';}
   };
@@ -2006,7 +2033,18 @@ function setupStudyFiles(){
       for(const [key,old] of undo.reverse())old===null?localStorage.removeItem(key):localStorage.setItem(key,old);
     }
   }
-  restore.onclick=()=>apply(previous,pending);
+  restore.onclick=async()=>{
+    restore.hidden=true;
+    try{
+      if(JSON.stringify(previous)!==JSON.stringify(snapshot()))throw Error('本机进度已变化，请重新选择文件。');
+      localStorage.removeItem('dbb.autoStudy');
+      if(pending.books){
+        await transferBooks('restore',pending.books);
+        if(!localStorage.getItem('dbb.taskBook')&&Object.hasOwn(guides,pending.selected))localStorage.setItem('dbb.taskBook',JSON.stringify({value:pending.selected,time:Date.now()}));
+      }
+      apply(previous,pending);
+    }catch(e){info.textContent=e.message||'无法恢复，请重新选择文件。';}
+  };
   setupCloud(snapshot,apply);
 }
 if(typeof window!=='undefined')setupStudyFiles();
@@ -2027,7 +2065,10 @@ function transferBooks(action,plans){
     frame?.postMessage({kind:'transfer-books',action,plans,nonce},origin);
   });
 }
-function missingProgress(old,data){
+function autoMatches(auth,current){
+  return !!auth?.device&&!!auth.revision&&['owner','student'].includes(current.role)&&current.device===auth.device&&current.revision===auth.revision;
+}
+function missingProgress(old,data,day=calendarDay(new Date())){
   return Object.keys(old.books).some(id=>{
     const a=old.books[id],b=data.books[id];
     if(!b||a.days>b.days||Object.keys(a.history).some(word=>!Object.hasOwn(b.history,word)))return true;
@@ -2036,15 +2077,31 @@ function missingProgress(old,data){
     }
     return false;
   })||Object.entries(old.daily).some(([d,row])=>row.some((answer,i)=>data.daily[d]?.[i]!==answer))||
-    Object.entries(old.review).some(([id,r])=>!data.review[id]||data.review[id].due<r.due)||
+    Object.entries(old.review).some(([id,r])=>!data.review[id]?Number(id.split('-')[0])>=day-59:data.review[id].due<r.due)||
     old.labs.some(i=>!data.labs.includes(i))||Object.keys(old.stars).some(d=>!data.stars[d]);
 }
 function setupCloud(snapshot,apply){
   const tools=find('#accountTools'),info=find('#accountInfo'),notice=find('#cloudNotice');
   const check=find('#accountCheck'),consent=find('#accountConsent'),save=find('#cloudSave'),load=find('#cloudLoad'),remove=find('#cloudRemove');
   let session;
-  async function call(action,extra={}){
-    const response=await fetch('/api/study-'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:session?.device,revision:session?.revision,...extra}),signal:AbortSignal.timeout(20000)});
+  const choice=find('#autoChoice'),stop=find('#autoStop'),status=find('#autoStatus');
+  const autoKey='dbb.autoStudy';
+  stop.hidden=!localData(autoKey).device;
+  function showAuto(message){
+    status.textContent=message;
+    status.hidden=!message;
+    stop.hidden=!localData(autoKey).device;
+  }
+  function disableAuto(message=''){
+    localStorage.removeItem(autoKey);choice.checked=false;showAuto(message);
+  }
+  stop.onclick=()=>{disableAuto('已关闭自动保存');notice.textContent='已关闭此浏览器的自动保存。';};
+  function remember(row){
+    localStorage.setItem(autoKey,JSON.stringify({device:row.device,revision:row.revision,saved:row.saved}));
+    showAuto('已保存到账号 · '+new Date(row.saved).toLocaleString('zh-CN')+' · 自动保存已开启');
+  }
+  async function call(action,extra={},auth=session){
+    const response=await fetch('/api/study-'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:auth?.device,revision:auth?.revision,...extra}),signal:AbortSignal.timeout(20000)});
     const row=await response.json();
     if(!response.ok||row.error)throw Error(row.error||'无法读取存档。');
     if(row.role==='guest'&&action!=='info')throw Error('请重新登录并查看存档。');
@@ -2052,6 +2109,7 @@ function setupCloud(snapshot,apply){
   }
   function display(row){
     session=row;
+    choice.checked=!!row.device&&localData(autoKey).device===row.device;
     tools.hidden=!['owner','student'].includes(row.role);
     consent.checked=false;
     load.hidden=!row.revision;remove.hidden=!row.revision||row.role!=='owner';
@@ -2087,10 +2145,13 @@ function setupCloud(snapshot,apply){
       if(missingProgress(old,data))
         return '云端有本机缺少的学习进度，已停止覆盖。请先恢复或用原设备保存。';
     }
-    if(!confirm('将本机 '+n+' 册英语、'+days+' 天三科练习及相关进度上传到当前学生账号。'+(session.revision?'这会替换上次存档。':'')+'确认保存？'))return '已取消。';
+    const enable=choice.checked;
+    if(!confirm((enable?'保存并开启本机自动上传。':'手动保存，关闭本机自动上传。')+'将本机 '+n+' 册英语、'+days+' 天三科练习及相关进度上传到当前学生账号。'+(session.revision?'这会替换上次存档。':'')+'确认保存？'))return '已取消。';
     const payload={data,consent:true};
     if(new Blob([JSON.stringify(payload)]).size>730000)return '存档过大，请下载本地备份。';
-    display(await call('save',payload));
+    const result=await call('save',payload);
+    if(enable)remember(result);else disableAuto();
+    display(result);
     return '云端存档已保存。新设备配对后即可恢复。';
   });
   bind(load,async()=>{
@@ -2100,6 +2161,7 @@ function setupCloud(snapshot,apply){
     const preview=await transferBooks('check',data.books);
     if(!confirm('将恢复 '+preview.added+' 册英语，保留本机进度不同的 '+preview.conflicts+' 册。合并 '+Object.keys(data.daily).length+' 天三科练习，'+merged.conflicts+' 天答案冲突时保留本机。确认后刷新页面。'))return '已取消。';
     if(JSON.stringify(before)!==JSON.stringify(snapshot()))return '本机进度已变化，请重新恢复。';
+    disableAuto();
     const result=await transferBooks('restore',data.books);
     if(result.conflicts!==preview.conflicts)throw Error('教材进度有变化，已保留本机记录。请重新核对。');
     if(!localStorage.getItem('dbb.taskBook')&&Object.hasOwn(guides,data.selected))localStorage.setItem('dbb.taskBook',JSON.stringify({value:data.selected,time:Date.now()}));
@@ -2108,8 +2170,63 @@ function setupCloud(snapshot,apply){
   });
   bind(remove,async()=>{
     if(!confirm('确定删除这个账号的云端学习存档？无法撤销。本机进度和家庭报告不变。'))return '已取消。';
-    display(await call('remove'));
+    display(await call('remove'));disableAuto();
     return '已删除云端存档。';
   });
   find('#growth').addEventListener('close',()=>{tools.hidden=true;session=null;consent.checked=false;info.textContent=notice.textContent='';});
+  let timer,running=false,again=false;
+  function schedule(){
+    if(location.hostname!=='dunbaobao.com'||!localData(autoKey).device||document.hidden)return;
+    clearTimeout(timer);
+    timer=setTimeout(autoSave,1600);
+  }
+  function unchanged(auth){
+    const now=localData(autoKey);
+    return now.device===auth.device&&now.revision===auth.revision;
+  }
+  async function autoSave(){
+    const auth=localData(autoKey);
+    if(!auth.device||document.hidden||find('#growth').open)return;
+    if(running){again=true;return;}
+    running=true;
+    try{
+      showAuto('正在核对云端进度…');
+      const current=await call('info',{},null);
+      if(!unchanged(auth))return;
+      if(current.device!==auth.device||!['owner','student'].includes(current.role)){
+        disableAuto('账号已变化，自动保存已关闭。请重新确认账号。');return;
+      }
+      if(!autoMatches(auth,current)){
+        disableAuto('云端存档已变化，已暂停上传。请先核对账号存档。');return;
+      }
+      const [remote,books]=await Promise.all([call('read',{},current),transferBooks('export')]);
+      if(!unchanged(auth))return;
+      const data={...snapshot(),books:books.plans,selected:find('#taskBook').value};
+      if(missingProgress(remote.data,data)){
+        disableAuto('云端有本机缺少的进度，已暂停上传。请核对存档。');return;
+      }
+      const stamp='已保存到账号 · '+new Date(current.saved).toLocaleString('zh-CN');
+      if(JSON.stringify(remote.data)===JSON.stringify(data)){
+        showAuto(stamp+' · 自动保存已开启');return;
+      }
+      if(find('#growth').open||document.hidden){showAuto('本机有变化，返回首页后自动保存。');return;}
+      const payload={data,consent:true};
+      if(new Blob([JSON.stringify(payload)]).size>730000){disableAuto('进度文件过大，请下载含教材的备份。');return;}
+      const saved=await call('save',payload,current);
+      if(unchanged(auth))remember(saved);
+    }catch{
+      if(unchanged(auth))showAuto('自动保存未完成，记录仍在本机。请联网后返回首页重试。');
+    }finally{
+      running=false;
+      if(again){again=false;schedule();}
+    }
+  }
+  if(localData(autoKey).device)showAuto('本机已开启自动保存，等待核对…');
+  window.addEventListener('study-updated',schedule);
+  window.addEventListener('pageshow',schedule);
+  window.addEventListener('online',schedule);
+  window.addEventListener('storage',e=>{if(e.key===autoKey&&!e.newValue)showAuto('本机已关闭自动保存');});
+  document.addEventListener('visibilitychange',schedule);
+  find('#growth').addEventListener('close',schedule);
+  schedule();
 }
