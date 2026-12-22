@@ -435,7 +435,7 @@ function setupDaily(el,warning){
     const reviewing=location.hash.startsWith('#review');
     el('meter').hidden=reviewing;
     el('practiceTitle').textContent=reviewing?'错题复习':'三科练习';
-    el('practiceIntro').textContent=reviewing?'回顾近 30 天的三科错题。答对后隔天、再隔 3 天复习。答错从头复习，首次成绩保持不变。':'英语、数学、科学各 3 题。数学按北师大版七年级上册分章出题，每题都能看分步解析。';
+    el('practiceIntro').textContent=reviewing?'回顾近 30 天的三科错题。答对后隔天、再隔 3 天复习。答错从头复习，首次成绩保持不变。':'英语、数学、科学各 3 题。数学按北师大版七上、七下十二章出题，每题都能看分步解析。';
     if(reviewing)return review(today());
     const day=today(),deck=dailyDeck(day,dailyScience);
     const answers=history[day]??[];

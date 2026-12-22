@@ -100,7 +100,7 @@ console.log('Four pair decks passed');
 
 const {dailyDeck}=require('./practice.js');
 const {mathBank,mathUnits}=require('./catalog.js');
-assert.equal(mathUnits.length,6);
+assert.equal(mathUnits.length,12);
 assert.equal(new Set(mathBank.map(row=>row[2])).size,mathBank.length);
 for(const [unit,point,q,opts,key,why] of mathBank){
   assert(Number.isInteger(unit)&&unit>=0&&unit<mathUnits.length);
