@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
-const {schedule,record,examples,calculate,matches} = require('./practice.js');
-for (const group of Object.values(examples)) {
+const {schedule,record,examples,calculate,matches,unitLookup} = require('./practice.js');
+for (const group of Object.values(examples).filter(g => typeof g === 'string')) {
   const words = group.split('|').map(pair => pair.split(' ')[0]);
   assert.equal(new Set(words).size,words.length);
   const old = {day:1,total:10,history:{[words[0]]:{}},queue:words.slice(1,10)};
@@ -43,6 +43,32 @@ for (const group of Object.values(examples)) {
   assert.equal(h.hard,false);
   schedule(state,words,60);
   assert(!state.queue.includes(words[0]));
+}
+{ // 人教版（2024）七上词表与单元反查
+  const pairs = examples.初中.split('|').map(pair => pair.split(' '));
+  assert(pairs.length >= 150, '初中词表至少 150 词');
+  for (const [word, meaning] of pairs) {
+    assert.match(word, /^[A-Za-z]+$/, '词条只收单词，不含空格或短语：' + word);
+    assert(meaning && !meaning.includes(' '), '释义必须紧跟词后：' + word);
+  }
+  assert.equal(new Set(pairs.map(pair => pair[0])).size, pairs.length, '词表不应重复');
+  assert.equal(examples.juniorUnits.reduce((n, unit) => n + unit[1], 0), pairs.length, '单元词数之和应等于词表长度');
+  assert(examples.juniorUnits.every(unit => unit[0] && unit[1] > 0));
+  const unitOf = unitLookup('初中', pairs.map(pair => pair[0]));
+  assert.equal(unitOf('bell'), '人教版七上 · Starter Unit 1 Hello!');
+  assert.equal(unitOf('need'), '人教版七上 · Starter Unit 2 Keep Tidy!');
+  assert.equal(unitOf('carrot'), '人教版七上 · Starter Unit 3 Welcome!');
+  assert.equal(unitOf('classmate'), '人教版七上 · Unit 1 You and Me');
+  assert.equal(unitOf('knee'), "人教版七上 · Unit 2 We're Family!");
+  assert.equal(unitOf('locker'), '人教版七上 · Unit 3 My School');
+  assert.equal(unitOf('scientist'), '人教版七上 · Unit 4 My Favourite Subject');
+  assert.equal(unitOf('wildlife'), '人教版七上 · Unit 5 Fun Clubs');
+  assert.equal(unitOf('prepare'), '人教版七上 · Unit 6 A Day in the Life');
+  assert.equal(unitOf('chocolate'), '人教版七上 · Unit 7 Happy Birthday');
+  assert.equal(unitOf('notaword'), '');
+  assert.equal(unitLookup('高中', ['hypothesis'])('hypothesis'), '');
+  assert(require('node:fs').readFileSync(__dirname + '/practice.html', 'utf8').includes('共 ' + pairs.length + ' 个单词'), '页面文案的词数应与词表一致');
+  console.log(pairs.length,'个人教版七上单词、',examples.juniorUnits.length,'个单元映射通过');
 }
 for (const [op,answer] of [['＋','10/12'],['−','-1/6'],['×','1/6'],['÷','2/3']]) {
   const result = calculate(1,3,op,1,2);

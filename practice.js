@@ -1,7 +1,8 @@
 'use strict';
 const examples = {
   初中: typeof document==='undefined'?require('./catalog.js').juniorExamples:juniorExamples,
-  高中: 'hypothesis 假设|evidence 证据|observe 观察|analyze 分析|variable 变量|estimate 估计|accurate 准确的|conclude 得出结论|significant 显著的|adapt 适应|diverse 多样的|sustainable 可持续的|resource 资源|efficient 高效的|perspective 视角|challenge 挑战|potential 潜力|strategy 策略|evaluate 评价|contrast 对比|consequence 后果|independent 独立的|illustrate 举例说明|essential 必不可少的'
+  高中: 'hypothesis 假设|evidence 证据|observe 观察|analyze 分析|variable 变量|estimate 估计|accurate 准确的|conclude 得出结论|significant 显著的|adapt 适应|diverse 多样的|sustainable 可持续的|resource 资源|efficient 高效的|perspective 视角|challenge 挑战|potential 潜力|strategy 策略|evaluate 评价|contrast 对比|consequence 后果|independent 独立的|illustrate 举例说明|essential 必不可少的',
+  juniorUnits: typeof document==='undefined'?require('./catalog.js').juniorUnits:juniorUnits
 };
 const dailyLimit = 15;
 const intervals = [1,2,4,7,15];
@@ -62,8 +63,20 @@ function matches(answer, result) {
   const [n,m=1] = answer.trim().split('/').map(Number);
   return m ? n*result.m === m*result.n : null;
 }
+// 教材单元反查：词表按单元顺序排列，累加词数即可定位每个词属于哪一单元。
+function unitLookup(group, words) {
+  const units = group === '初中' ? examples.juniorUnits : null;
+  if (!Array.isArray(units) || !units.length) return () => '';
+  const map = new Map();
+  let at = 0;
+  for (const [name, count] of units) {
+    for (let i = 0; i < count && at + i < words.length; i++) map.set(words[at + i], name);
+    at += count;
+  }
+  return word => map.has(word) ? '人教版七上 · ' + map.get(word) : '';
+}
 if (typeof document === 'undefined') {
-  module.exports = {schedule, record, calculate, matches, examples, today};
+  module.exports = {schedule, record, calculate, matches, examples, today, unitLookup};
 } else {
   const el = id => document.getElementById(id);
   const cache = new Map();
@@ -97,7 +110,8 @@ if (typeof document === 'undefined') {
     schedule(state,Object.keys(bank),today());
     save(group,state);
     const word = state.queue[0];
-    el('stats').textContent = '累计打卡 ' + state.days + ' 天 · 今日完成 ' + (state.total-state.queue.length) + '/' + state.total;
+    const unit = word ? unitLookup(group, Object.keys(bank))(word) : '';
+    el('stats').textContent = '累计打卡 ' + state.days + ' 天 · 今日完成 ' + (state.total-state.queue.length) + '/' + state.total + (unit ? ' · ' + unit : '');
     el('word').textContent = word || (state.total ? '今日已完成' : '今天暂无到期词');
     el('actions').hidden = !word;
     el('meaning').textContent = word ? '先想想它的意思' : '可以打开下方生词本复习。';

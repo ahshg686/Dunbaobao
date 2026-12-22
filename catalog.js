@@ -811,7 +811,9 @@ moreDestinations.forEach(([city,theme,q,choices,right,hint,line,scene],i)=>{
   travelCities.push([city,theme,q,choices,right,hint,line,sky,ink,travelScenes[scene]]);
 });
 
-const juniorExamples='river 河流|garden 花园|bridge 桥|weather 天气|cloud 云|travel 旅行|picnic 野餐|healthy 健康的|library 图书馆|borrow 借入|return 归还|lesson 课|quiet 安静的|careful 仔细的|share 分享|choose 选择|future 未来|useful 有用的|habit 习惯|protect 保护|forest 森林|museum 博物馆|invite 邀请|practice 练习|prepare 准备|journey 旅程|improve 改进';
+// 人教版（2024）七年级上册单词，按教材单元顺序排列，只收单词不收短语，方便逐词背记。
+const juniorUnits=[['Starter Unit 1 Hello!',8],['Starter Unit 2 Keep Tidy!',5],['Starter Unit 3 Welcome!',8],['Unit 1 You and Me',22],["Unit 2 We're Family!",15],['Unit 3 My School',26],['Unit 4 My Favourite Subject',20],['Unit 5 Fun Clubs',22],['Unit 6 A Day in the Life',24],['Unit 7 Happy Birthday',19]];
+const juniorExamples='unit 单元|section 部分|greet 问候|everyone 每人|start 开始|conversation 谈话|spell 拼写|bell 铃|bottle 瓶子|eraser 橡皮|key 钥匙|thing 东西|need 需要|fun 乐趣|yard 院子|carrot 胡萝卜|goose 鹅|count 数数|another 另一个|else 其他的|circle 圈出|each 每个|other 另外的|full 完整的|grade 年级|classmate 同班同学|mistake 错误|country 国家|same 相同的|twin 双胞胎|both 两个都|band 乐队|pot 锅|tofu 豆腐|parrot 鹦鹉|guitar 吉他|tennis 网球|page 页|even 甚至|hey 嘿|would 将会|information 信息|hobby 业余爱好|mean 意思是|husband 丈夫|bat 球棒|together 一起|spend 花费|activity 活动|chess 国际象棋|grandparent 祖父母|funny 好笑的|laugh 笑|different 不同的|violin 小提琴|hat 帽子|handsome 英俊的|knee 膝盖|hall 礼堂|building 建筑物|across 穿过|field 场地|gym 体育馆|office 办公室|large 大的|special 特别的|smart 聪明的|whiteboard 白板|important 重要的|notice 通知|locker 储物柜|drawer 抽屉|corner 角落|bookcase 书柜|screen 屏幕|modern 现代的|amazing 惊人的|raise 举起|flag 旗|most 大多数|seat 座位|delicious 美味的|similar 相似的|sound 听起来|biology 生物学|geography 地理|history 历史|boring 乏味的|useful 有用的|exciting 令人激动的|past 过去|number 数字|reason 原因|remember 记住|French 法语|excellent 优秀的|instrument 乐器|singer 歌手|future 未来|term 学期|problem 难题|magic 魔法|life 生活|scientist 科学家|club 俱乐部|join 参加|choose 选择|drama 戏剧|feeling 感觉|news 消息|musical 音乐的|exactly 确切地|drum 鼓|ability 能力|paint 绘画|climb 攀登|act 表演|interested 感兴趣的|nature 自然|beef 牛肉|soon 不久|mind 头脑|collect 收集|insect 昆虫|discover 发现|wildlife 野生动物|shower 淋浴|brush 刷|tooth 牙齿|duty 值班|usually 通常|reporter 记者|around 大约|homework 家庭作业|saying 谚语|rise 升起|stay 停留|routine 常规|restaurant 餐馆|housework 家务|while 当……时|weekend 周末|daily 每日的|break 休息|finish 完成|hockey 曲棍球|already 已经|dark 昏暗的|outside 在外面|prepare 准备|celebrate 庆祝|surprise 惊喜|something 某事|sale 出售|kilo 千克|yogurt 酸奶|total 总数|price 价格|balloon 气球|chocolate 巧克力|pizza 比萨饼|list 清单|own 自己的|example 例子|language 语言|international 国际的|mark 记号|date 日期|national 国家的';
 
 // 数学题库按北师大版七年级上册六章编排：[章索引, 知识点, 题干, 四个选项, 正确选项, 分步解析]。
 // 题干、选项与解析全部原创，可离线使用；新增题目请同时补充到对应章并保持四个选项互不相同。
@@ -911,7 +913,13 @@ function dailyDeck(day,science) {
   for(let i=0;i<3;i++){
     const n=day*3+i;
     const [word,meaning]=words[n%words.length];
-    const [other,wrong]=words[(n+1+day%23)%words.length];
+    // 干扰项要换一个释义不同的词，避免两个选项文字一样。
+    let step=1+day%23;
+    let [other,wrong]=words[(n+step)%words.length];
+    while(wrong===meaning&&step<words.length){
+      step++;
+      [other,wrong]=words[(n+step)%words.length];
+    }
     deck.push([word,[meaning,wrong],0,other+' 的意思是“'+wrong+'”。','英语 · 词义辨析']);
     deck.push(mathCard(day,i));
     const q=science[n%science.length];
@@ -950,7 +958,7 @@ function reviewResult(day,passes,correct){
   if(!correct)return {passes:0,due:day};
   return {passes:passes+1,due:day+([1,3,0][passes])};
 }
-if(typeof module!=='undefined')module.exports={juniorExamples,dailyDeck,dailyReview,reviewResult,mathBank,mathUnits};
+if(typeof module!=='undefined')module.exports={juniorExamples,juniorUnits,dailyDeck,dailyReview,reviewResult,mathBank,mathUnits};
 // Only first attempts in the daily nine-question exercise count toward these rates.
 function subjectReport(history,start,end){
   const rows=['英语','数学','科学'].map((name,id)=>({name,id,total:0,right:0,errors:[]}));
