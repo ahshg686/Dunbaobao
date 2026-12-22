@@ -5,7 +5,7 @@
 ## 接手步骤
 
 1. 从 main 创建工作分支。阅读 README.md，使用 Node.js 22 或更高版本。只改公开前端时可直接打开 index.html 预览。
-2. 运行 node check.cjs 和 node practice.test.cjs。验证手机宽度与桌面端。不要把学生数据提交到仓库。
+2. 运行 node check.cjs、node practice.test.cjs 和 node auth.test.cjs。验证手机宽度与桌面端。不要把学生数据提交到仓库。
 3. 提交 PR 供维护者审核。提交后用 node release.cjs 检查 HEAD 的发布包。main 的发布工作流会更新 site-release。
 4. 官网另有 Cloudflare Worker 和 Durable Objects。此仓库不包含服务器代码、真实账号、商业模板、教材站或供应商密钥。自行部署静态页只使用本地学习功能。
 
@@ -18,6 +18,27 @@
 - /api/study-info 查看版本，/api/study-save 和 /api/study-read 要带 device 和 revision。登录不自动覆盖本机学习记录。
 - /api/logout 退出本机，/api/delete 注销账号。只在隔离环境使用虚构数据测试注销。
 
+## 前端登录层
+
+app.js 末尾导出 setupAuth、authCheck、authRequest、studyBody，供测试直接调用。setupAuth 接受 hooks，可注入模拟接口、假定时器、在线状态与确认框；没有注入时使用 fetch 和页面默认行为。authRequest 把断网、超时和服务端错误统一转成中文提示。
+
+authCheck 只在提交验证码时校验 nonce、有效期和六位数字；只获取验证码时跳过这三项。改动这里请同时运行 node auth.test.cjs，否则容易出现「没获取验证码就必然被拦截」的回归。
+
+## 发布包上限
+
+release.cjs 断言发布包小于 500000 字符且小于 650000 字节。加题库或知识页面前先本地测量：
+
+    node -e "const fs=require('fs');const files={};for(const n of ['index.html','practice.html','style.css','app.js','practice.js','catalog.js'])files[n]=fs.readFileSync(n,'utf8');const r=JSON.stringify({sha:'local',files,pages:require('./pages.cjs')(files['catalog.js'])});console.log(r.length,Buffer.byteLength(r))"
+
+继续扩充内容时，优先把 pages 拆成独立资源，不要压缩学生能看到的内容。
+
+## 已完成
+
+双验证码表单的无障碍与弱网测试见 auth.test.cjs：两个通道都未开放、只有一个可用、未勾选监护人授权、手机号格式错误、验证码过期、重复点击、断网与超时、绑定第二通道、换设备读取同一份存档。测试使用模拟接口和假定时器，不发送真实短信或邮件，并断言登录模块不写 localStorage。CI 已加入 node auth.test.cjs。
+
 ## 下一项任务
 
-为双验证码表单补充无障碍与弱网测试，覆盖两个通道都未开放、只有一个可用、验证码过期、重复点击、断网重试、换设备读取同一份存档。使用模拟接口。不要在浏览器存储或日志记录手机号、邮箱和验证码。
+1. 官网 Worker 侧接入短信与邮箱发信（阿里云短信、Resend），签名、模板和密钥只放环境变量，不进仓库。前端只依据 status 返回的 channels 显示可用方式；未开通时保持提示，不要伪造发送成功。
+2. 补七年级下册数学题库，沿用 catalog.js 中 mathBank 的六字段格式（章节、知识点、题干、四个选项、正确项、分步解析），并扩展 mathUnits。加题后运行 node practice.test.cjs 校验题量与章节覆盖。
+3. 英语词表对齐人教版 2024 新教材七上七个正式单元，替换 practice.js 里的原创示例词，保留现有 15 词日计划和到期复习规则。
+4. 家长周报只做汇总，不加新的积分、排行、抽卡等游戏化机制。
