@@ -44,11 +44,13 @@ app.js 的 parentWeek() 返回一组纯文本行，renderGrowth() 写进 #parent
 
 ## 发布包上限
 
-release.cjs 断言发布包小于 500000 字符且小于 650000 字节。加题库或知识页面前先本地测量：
+release.cjs 断言发布包小于 500000 字符且小于 650000 字节，并在打印发布包时把字符数、字节数、压缩省下的字符与页面数写到 stderr。加题库或知识页面前先本地测量：
 
-    node -e "const fs=require('fs');const files={};for(const n of ['index.html','practice.html','style.css','app.js','practice.js','catalog.js'])files[n]=fs.readFileSync(n,'utf8');const r=JSON.stringify({sha:'local',files,pages:require('./pages.cjs')(files['catalog.js'])});console.log(r.length,Buffer.byteLength(r))"
+    node release.test.cjs
 
-当前为 494483 字符 / 636900 字节，余量约 5500 字符。pages.cjs 里与 canonical 描述重复的 og:url、og:type、og:description 已经删掉换取空间，详情页仍保留 title、description、canonical 和 og:title。继续扩充内容时，先把 pages 拆成独立资源再动内容，不要压缩学生能看到的内容。
+发布时由 compact.cjs 压掉排版空白：JS 去掉行首缩进、行尾空格与空行，CSS 去注释并收紧空白，HTML 把逐行缩进拼成一行。字符串、模板字符串和注释里的字符一律不碰，源码在仓库里保持原样可读。release.test.cjs 是这条规则的守门测试：去掉全部空白后必须与源文件逐字一致，HTML 的标签序列、属性值和可见文字必须与源文件相同，catalog.js 压缩后取到的 lessons 与 tools 必须完全等价。
+
+当前为 466788 字符 / 609209 字节，余量约 33200 字符。pages.cjs 里与 canonical 描述重复的 og:url、og:type、og:description 已经删掉换取空间，详情页仍保留 title、description、canonical 和 og:title。再往后要大幅加内容时，还是得把 pages 拆成独立静态资源（需要官网 Worker 同步改），不要压缩学生能看到的内容。
 
 ## 已完成
 
@@ -60,6 +62,6 @@ release.cjs 断言发布包小于 500000 字符且小于 650000 字节。加题�
 ## 下一项任务
 
 1. 官网 Worker 侧接入短信与邮箱发信（阿里云短信、Resend），签名、模板和密钥只放环境变量，不进仓库。前端只依据 status 返回的 channels 显示可用方式；未开通时保持提示，不要伪造发送成功。
-2. 把 pages.cjs 生成的知识页拆出发布包（单独静态资源），发布包余量只剩约 5500 字符，不拆就无法再加题库或词表。
-3. 拆包后按同样做法补八年级上下册的人教版词表与北师大版数学题库，juniorUnits 追加 `八上/八下` 学段，practice.html 与 README 词数同步。
+2. 发布包已加排版空白压缩，余量约 33200 字符；八上、八下题库与词表可先按现有节奏补。要再大幅扩内容（一次性加很多章、很多页）时，把 pages.cjs 生成的知识页拆成独立静态资源，这需要官网 Worker 一起改。
+3. 按同样做法补八年级上下册的人教版词表与北师大版数学题库，juniorUnits 追加 `八上/八下` 学段，practice.html 与 README 词数同步。
 4. 家长周报接云端存档后，可加家长端查看入口；不要做排名、积分和抽卡。
