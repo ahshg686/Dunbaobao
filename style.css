@@ -558,3 +558,7 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #cloudNotice{font-weight:bold}
 
 #saveProgressLink{display:block;font-size:14px;background:#eef6ef;color:#175341;border:1px solid #d8e8dc;border-radius:12px;margin-top:10px;padding:10px 14px;min-height:44px}
+#resumeStudy:not([hidden]){display:block;color:#12553e;background:#e0f3e9;font-weight:700;text-decoration:none;border-radius:12px;padding:12px 14px;margin:0 0 14px}
+#autoStatus:not([hidden]){display:block;font-size:13px;margin-top:6px}
+#accountFiles .autoChoice{display:block;margin:12px 0 6px}
+#autoStop:not([hidden]){margin:0 4px 8px 0}
