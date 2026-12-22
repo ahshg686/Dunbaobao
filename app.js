@@ -895,7 +895,7 @@ function renderGrowth(previous=false){
   const words=Object.entries(localData('dbb.open.v1.初中').history||{});
   const mastered=words.filter(([,h])=>h.passes>=5&&!h.hard);
   const due=words.filter(([,h])=>h.hard&&h.due<=now);
-  find('#englishData').textContent='初中英语（人教版七上词表）· 已学 '+words.length+'，通过五次复习 '+mastered.length+'，到期生词 '+due.length+'。'+(mastered.length?'已掌握 '+mastered.map(([w])=>w).join('、'):'');
+  find('#englishData').textContent='初中英语（人教版七上七下词表）· 已学 '+words.length+'，通过五次复习 '+mastered.length+'，到期生词 '+due.length+'。'+(mastered.length?'已掌握 '+mastered.map(([w])=>w).join('、'):'');
   if(due.length){
     const link=element('a','复习示例词 →');
     link.href=location.protocol==='file:'?'practice.html#english':'/open/practice.html#english';

@@ -65,10 +65,14 @@ for (const group of Object.values(examples).filter(g => typeof g === 'string')) 
   assert.equal(unitOf('wildlife'), '人教版七上 · Unit 5 Fun Clubs');
   assert.equal(unitOf('prepare'), '人教版七上 · Unit 6 A Day in the Life');
   assert.equal(unitOf('chocolate'), '人教版七上 · Unit 7 Happy Birthday');
+  assert.equal(unitOf('duckling'), '人教版七下 · Unit 8 Once upon a Time');
+  assert.equal(unitOf('fox'), '人教版七下 · Unit 1 Animal Friends');
+  assert.equal(unitOf('diary'), '人教版七下 · Unit 7 A Day to Remember');
+  assert.equal(examples.juniorUnits.filter(unit => unit[2] === '七下').length, 8);
   assert.equal(unitOf('notaword'), '');
   assert.equal(unitLookup('高中', ['hypothesis'])('hypothesis'), '');
   assert(require('node:fs').readFileSync(__dirname + '/practice.html', 'utf8').includes('共 ' + pairs.length + ' 个单词'), '页面文案的词数应与词表一致');
-  console.log(pairs.length,'个人教版七上单词、',examples.juniorUnits.length,'个单元映射通过');
+  console.log(pairs.length,'个人教版七上七下单词、',examples.juniorUnits.length,'个单元映射通过');
 }
 for (const [op,answer] of [['＋','10/12'],['−','-1/6'],['×','1/6'],['÷','2/3']]) {
   const result = calculate(1,3,op,1,2);

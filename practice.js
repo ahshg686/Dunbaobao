@@ -69,11 +69,11 @@ function unitLookup(group, words) {
   if (!Array.isArray(units) || !units.length) return () => '';
   const map = new Map();
   let at = 0;
-  for (const [name, count] of units) {
-    for (let i = 0; i < count && at + i < words.length; i++) map.set(words[at + i], name);
+  for (const [name, count, grade] of units) {
+    for (let i = 0; i < count && at + i < words.length; i++) map.set(words[at + i], '人教版' + (grade || '') + ' · ' + name);
     at += count;
   }
-  return word => map.has(word) ? '人教版七上 · ' + map.get(word) : '';
+  return word => map.get(word) || '';
 }
 if (typeof document === 'undefined') {
   module.exports = {schedule, record, calculate, matches, examples, today, unitLookup};

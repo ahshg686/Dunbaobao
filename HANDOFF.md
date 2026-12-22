@@ -26,13 +26,13 @@ authCheck 只在提交验证码时才校验 nonce、有效期和六位数字，�
 
 ## 数学题库
 
-catalog.js 的 mathBank 每题六个字段：章索引、知识点、题干、四个选项、正确项、分步解析。mathCard 让每天三题分属三个不同章节，选项顺序按日期平移；mathUnits 为北师大版七年级上册六章。加题后运行 node practice.test.cjs，会校验题目完整性、四个选项互不相同、六章均有覆盖，以及 365 天抽题不重复出错。旧版两选项的数学记录通过 mathBankFrom 跳过，不参与错题复习。
+catalog.js 的 mathBank 每题六个字段：章索引、知识点、题干、四个选项、正确项、分步解析。mathCard 让每天三题分属三个不同章节，选项顺序按日期平移；mathUnits 为北师大版七上、七下共十二章，mathBank 125 题，每章 8 题以上。加题后运行 node practice.test.cjs，会校验题目完整性、四个选项互不相同、十二章均有覆盖，以及 365 天抽题不重复出错。旧版两选项的数学记录通过 mathBankFrom 跳过，不参与错题复习。
 
 ## 英语词表
 
-catalog.js 的 juniorExamples 是按人教版（2024）七年级上册单元顺序排列的扁平词表，格式为 `单词 中文|单词 中文`，只收单词不收短语，因为练习页按空格切分词条。juniorUnits 与词表一一对应，记录每个单元的英文名和词数，practice.js 的 unitLookup 靠累加词数反查单词所属单元，打卡页会显示「人教版七上 · Unit 3 My School」。
+catalog.js 的 juniorExamples 是按人教版（2024）七上 10 个单元、七下 8 个单元顺序排列的扁平词表，共 287 个单词，格式为 `单词 中文|单词 中文`，只收单词不收短语，因为练习页按空格切分词条。juniorUnits 与词表一一对应，每项是 `[单元英文名, 词数, 七上/七下]`，practice.js 的 unitLookup 靠累加词数反查单词所属单元并拼出「人教版七下 · Unit 8 Once upon a Time」这样的标签。
 
-改词表时必须同步三处：juniorUnits 的词数之和等于词总数、practice.html 里写的词数、README 的词数说明。node practice.test.cjs 会校验唯一性、无空格、单元词数合计、九个指定词的单元归属，以及页面文案词数与实际词数一致。
+改词表时必须同步三处：juniorUnits 的词数之和等于词总数、practice.html 里写的词数、README 的词数说明。node practice.test.cjs 会校验唯一性、无空格、单元词数合计、指定词的单元归属、七下八单元的存在，以及页面文案词数与实际词数一致。
 
 dailyDeck 的英语干扰项会跳过释义相同的词，避免两个选项文字一样。旧版「初中 27 词」的记录仍按原单词存在浏览器本地，不影响现有进度。
 
@@ -48,18 +48,18 @@ release.cjs 断言发布包小于 500000 字符且小于 650000 字节。加题�
 
     node -e "const fs=require('fs');const files={};for(const n of ['index.html','practice.html','style.css','app.js','practice.js','catalog.js'])files[n]=fs.readFileSync(n,'utf8');const r=JSON.stringify({sha:'local',files,pages:require('./pages.cjs')(files['catalog.js'])});console.log(r.length,Buffer.byteLength(r))"
 
-当前为 487920 字符 / 624767 字节，余量约 12000 字符。pages.cjs 里与 canonical 描述重复的 og:url、og:type、og:description 已经删掉换取空间，详情页仍保留 title、description、canonical 和 og:title。继续扩充内容时，优先把 pages 拆成独立资源，不要压缩学生能看到的内容，也不要再往 catalog.js 里堆词表。
+当前为 494483 字符 / 636900 字节，余量约 5500 字符。pages.cjs 里与 canonical 描述重复的 og:url、og:type、og:description 已经删掉换取空间，详情页仍保留 title、description、canonical 和 og:title。继续扩充内容时，先把 pages 拆成独立资源再动内容，不要压缩学生能看到的内容。
 
 ## 已完成
 
 - 双验证码表单的无障碍与弱网测试见 auth.test.cjs：两个通道都未开放、只有一个可用、未勾选监护人授权、手机号格式错误、验证码过期、重复点击、断网与超时、绑定第二通道、换设备读取同一份存档。测试使用模拟接口和假定时器，不发送真实短信或邮件，并断言登录模块不写 localStorage。CI 已加入 node auth.test.cjs。
-- 数学题库改为北师大版七年级上册分章题库，共 77 道四选项题，练习页支持四选项作答、分步解析和知识点复习。
-- 英语初中词表换成人教版（2024）七年级上册 10 个单元共 169 个单词，打卡页显示所属单元；旧 27 个原创示例词退场，高中 24 词保留为示例。
-- 家长周报：我的成长里新增可复制、可打印的纯文本周报，含每日足迹、作答环比、三科正确率与百分点变化、人教版七上单词进度、一条薄弱练法和下周计划；不新增游戏化机制。
+- 数学题库改为北师大版七上、七下十二章题库，共 125 道四选项题，练习页支持四选项作答、分步解析和知识点复习。
+- 英语初中词表换成人教版（2024）七上 10 个单元、七下 8 个单元共 287 个单词，打卡页显示所属学段与单元；旧 27 个原创示例词退场，高中 24 词保留为示例。
+- 家长周报：我的成长里新增可复制、可打印的纯文本周报，含每日足迹、作答环比、三科正确率与百分点变化、单词进度、一条薄弱练法和下周计划；不新增游戏化机制。
 
 ## 下一项任务
 
 1. 官网 Worker 侧接入短信与邮箱发信（阿里云短信、Resend），签名、模板和密钥只放环境变量，不进仓库。前端只依据 status 返回的 channels 显示可用方式；未开通时保持提示，不要伪造发送成功。
-2. 补七年级下册数学题库，沿用 mathBank 的六字段格式并扩展 mathUnits。加题前先按上面的命令测量发布包体积。
-3. 英语词表补七年级下册人教版（2024）单元词，做法同上册：juniorExamples 追加、juniorUnits 追加单元与词数、同步页面与 README 词数。词表已接近发布包上限，动手前先把 pages 拆成独立资源，或把词表移出 catalog.js。
-4. 家长周报接云端存档后，可加「本周与班上无关的自身趋势」之外的家长端查看入口；不要做排名、积分和抽卡。
+2. 把 pages.cjs 生成的知识页拆出发布包（单独静态资源），发布包余量只剩约 5500 字符，不拆就无法再加题库或词表。
+3. 拆包后按同样做法补八年级上下册的人教版词表与北师大版数学题库，juniorUnits 追加 `八上/八下` 学段，practice.html 与 README 词数同步。
+4. 家长周报接云端存档后，可加家长端查看入口；不要做排名、积分和抽卡。
