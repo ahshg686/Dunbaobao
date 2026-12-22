@@ -126,8 +126,10 @@
 <article id="parentWeek">
 <h3>家长周报</h3>
 <pre id="parentText" tabindex="0"></pre>
-<div class="actions"><button id="copyParent">复制周报</button><button id="printParent">打印</button></div>
+<div class="actions"><button id="copyParent">复制周报</button><button id="printParent">打印</button><button id="backupSave">导出记录</button><button id="backupLoad">导入记录</button></div>
 <p id="copyState" role="status"></p>
+<p id="backupState" role="status"><small>导出的是本机学习记录（不含账号与密钥），换设备或换浏览器时可导入恢复，文件只在你的设备上。</small></p>
+<input type="file" id="backupFile" accept=".json,application/json" hidden>
 <small>只统计本浏览器本周记录，可直接发给家长或老师；不含联系方式和账号信息。要图片版用下方周报海报。</small>
 </article>
 <button class="primary" id="makeWeekly">生成周报海报</button>

@@ -316,6 +316,27 @@ assert(parentLines[1].startsWith('每日足迹：'));
 assert(parentLines.some(line=>line.includes('人教版七上单词')));
 assert.equal(parentLines.at(-1).startsWith('下周计划'),true);
 console.log('Parent weekly report text passed');
+{ // 学习记录导出与导入：只处理 dbb.* 键，坏文件要拒绝
+  const [backupData,restoreData]=vm.runInNewContext(read('catalog.js')+'\n'+read('app.js')+';[backupData,restoreData]',{document:{createElement,querySelector}});
+  const makeStore=(data={})=>({data,get length(){return Object.keys(this.data).length;},key(i){return Object.keys(this.data)[i];},getItem(k){return this.data[k]??null;},setItem(k,v){this.data[k]=v;}});
+  const source=makeStore({'dbb.daily':'{"1":[0]}','dbb.open.v1.初中':'{"days":2}','someone.else':'keep'});
+  const dump=backupData(source);
+  assert.equal(dump.v,1);
+  assert.deepEqual(Object.keys(dump.records).sort(),['dbb.daily','dbb.open.v1.初中'],'只导出本站记录');
+  const target=makeStore();
+  const restored=restoreData(JSON.stringify(dump),target);
+  assert.equal(restored.ok,true);
+  assert.equal(restored.count,2);
+  assert.equal(target.data['dbb.daily'],'{"1":[0]}');
+  assert.equal(restoreData('不是 JSON',target).ok,false);
+  assert.equal(restoreData(JSON.stringify({v:2,records:{}}),target).ok,false);
+  assert.equal(restoreData(JSON.stringify({v:1,records:null}),target).ok,false);
+  const ignored=makeStore();
+  assert.equal(restoreData(JSON.stringify({v:1,records:{'other.key':'x','dbb.bad':7}}),ignored).count,0,'非本站键与非字符串值都不写入');
+  assert.equal(Object.keys(ignored.data).length,0);
+  assert(backupData(makeStore()).records,'空记录也能导出成合法备份');
+  console.log('Learning record backup and restore passed');
+}
 snapshot.reviews={};
 snapshot.weekly={123:{words:4,mastered:1,scores:[[1,2],[0,0],[0,0],[1,1]],days:{123:3}}};
 const monday=123-(new Date(123*86400000).getUTCDay()+6)%7;

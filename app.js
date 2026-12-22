@@ -813,6 +813,28 @@ function parentWeek(){
   lines.push(days?'下周计划：每天 15 词加三科各 3 题，到期生词先复习，错题隔天重做一次。':'下周计划：每天 10 分钟，先从一个感兴趣的问题开始。');
   return lines;
 }
+// 学习记录备份：把本机 dbb.* 记录导出成 JSON，换设备时导入恢复；不经过任何服务器，也不含账号信息。
+function backupData(storage=localStorage){
+  const records={};
+  for(let i=0;i<storage.length;i++){
+    const key=storage.key(i);
+    if(typeof key==='string'&&key.startsWith('dbb.'))records[key]=storage.getItem(key);
+  }
+  return {v:1,at:calendarDay(new Date()),records};
+}
+function restoreData(text,storage=localStorage){
+  let parsed;
+  try{parsed=JSON.parse(text);}catch{return {ok:false,reason:'这不是有效的备份文件。',count:0};}
+  const records=parsed&&parsed.v===1?parsed.records:null;
+  if(!records||typeof records!=='object')return {ok:false,reason:'备份文件格式不对，请选择这个网站导出的文件。',count:0};
+  let count=0;
+  for(const [key,value] of Object.entries(records)){
+    if(!key.startsWith('dbb.')||typeof value!=='string')continue;
+    try{storage.setItem(key,value);count++;}
+    catch{return {ok:false,reason:'浏览器拒绝了写入，可能是隐私模式或空间不足。',count};}
+  }
+  return {ok:true,reason:'',count};
+}
 let viewingLastWeek=false;
 function renderGrowth(previous=false){
   viewingLastWeek=previous;
@@ -831,6 +853,28 @@ function renderGrowth(previous=false){
     else done('当前浏览器不支持一键复制，请长按周报文字后手动复制。');
   };
   find('#printParent').onclick=()=>window.print();
+  const saveBackup=find('#backupSave'),loadBackup=find('#backupLoad'),pickFile=find('#backupFile');
+  if(saveBackup)saveBackup.onclick=()=>{
+    const blob=new Blob([JSON.stringify(backupData())],{type:'application/json'}),url=URL.createObjectURL(blob),link=element('a');
+    link.href=url;
+    link.download='墩宝宝学习记录-'+calendarDay(new Date())+'.json';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    find('#backupState').textContent='已导出备份，换设备时用「导入记录」恢复。';
+  };
+  if(loadBackup&&pickFile){
+    loadBackup.onclick=()=>pickFile.click();
+    pickFile.onchange=()=>{
+      const picked=pickFile.files&&pickFile.files[0];
+      if(!picked)return;
+      const reader=new FileReader();
+      reader.onload=()=>{
+        const result=restoreData(String(reader.result));
+        find('#backupState').textContent=result.ok?'已恢复 '+result.count+' 项记录，刷新页面后生效。':result.reason;
+      };
+      reader.readAsText(picked);
+    };
+  }
   const overview=find('#weeklySubjects');
   overview.replaceChildren();
   for(const r of subjectReport(localData('dbb.daily'),week[0].day,Math.min(now,week[6].day))){
