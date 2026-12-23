@@ -92,6 +92,12 @@ for (const group of Object.values(examples).filter(g => typeof g === 'string')) 
   assert.equal(unitOf('telescope'), '人教版九上 · Unit 6 Beyond Earth');
   assert.equal(unitOf('rhythm'), '人教版九上 · Unit 7 Feel the Rhythm');
   assert.equal(examples.juniorUnits.filter(unit => unit[2] === '九上').length, 8);
+  assert.equal(unitOf('mooncake'), "人教版九下 · Unit 1 Let's Celebrate!");
+  assert.equal(unitOf('artefact'), '人教版九下 · Unit 2 A Look into the Past');
+  assert.equal(unitOf('porcelain'), '人教版九下 · Unit 3 A Taste of Art');
+  assert.equal(unitOf('landfill'), '人教版九下 · Unit 4 Reduce, Reuse, Recycle');
+  assert.equal(unitOf('yearbook'), '人教版九下 · Unit 5 Open to New Beginnings');
+  assert.equal(examples.juniorUnits.filter(unit => unit[2] === '九下').length, 5);
   assert.equal(unitOf('notaword'), '');
   assert.equal(unitLookup('高中', ['hypothesis'])('hypothesis'), '');
   assert(require('node:fs').readFileSync(__dirname + '/practice.html', 'utf8').includes('共 ' + pairs.length + ' 个单词'), '页面文案的词数应与词表一致');
