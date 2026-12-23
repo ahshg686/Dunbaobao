@@ -127,9 +127,10 @@ console.log('Four pair decks passed');
 
 const {dailyDeck}=require('./practice.js');
 const {mathBank,mathUnits}=require('./catalog.js');
-assert.equal(mathUnits.length,31);
+assert.equal(mathUnits.length,34);
 assert.deepEqual(mathUnits.slice(19,25),['三角形的证明','不等式与不等式组','图形的平移与旋转','因式分解','分式与分式方程','平行四边形'],'八下六章顺序应与北师大版一致');
-assert.deepEqual(mathUnits.slice(25),['特殊平行四边形','一元二次方程','图形的相似','投影与视图','二次函数','概率的进一步认识'],'九上六章应按北师大版 2026 新教材顺序排列');
+assert.deepEqual(mathUnits.slice(25,31),['特殊平行四边形','一元二次方程','图形的相似','投影与视图','二次函数','概率的进一步认识'],'九上六章应按北师大版 2026 新教材顺序排列');
+assert.deepEqual(mathUnits.slice(31),['直角三角形的边角关系','反比例函数','圆'],'九下三章应按新教材顺序排列（二次函数已上移九上）');
 assert.equal(new Set(mathBank.map(row=>row[2])).size,mathBank.length);
 for(const [unit,point,q,opts,key,why] of mathBank){
   assert(Number.isInteger(unit)&&unit>=0&&unit<mathUnits.length);

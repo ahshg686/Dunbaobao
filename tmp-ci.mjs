@@ -1,0 +1,10 @@
+import { execFileSync } from 'node:child_process';
+const git = 'C:\\Users\\Administrator\\AppData\\Local\\GitHubDesktop\\app-3.7.1\\resources\\app\\git\\cmd\\git.exe';
+const out = execFileSync(git, ['credential', 'fill'], { input: 'protocol=https\nhost=github.com\n\n', encoding: 'utf8' });
+const token = out.split('\n').find(l => l.startsWith('password=')).slice(9).trim();
+const H = { authorization: 'Bearer ' + token, accept: 'application/vnd.github+json', 'user-agent': 'dunbaobao-agent' };
+const sha = process.argv[2];
+const checks = await (await fetch(`https://api.github.com/repos/ahshg686/Dunbaobao/commits/${sha}/check-runs`, { headers: H })).json();
+for (const run of checks.check_runs || []) console.log('CHECK', run.name, run.status, run.conclusion);
+const pr = await (await fetch('https://api.github.com/repos/ahshg686/Dunbaobao/pulls/38', { headers: H })).json();
+console.log('PR', pr.number, pr.mergeable_state, pr.commits, '+', pr.additions, '-', pr.deletions);

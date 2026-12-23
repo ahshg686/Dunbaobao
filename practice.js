@@ -510,7 +510,7 @@ function setupDaily(el,warning){
     ask(0);
   }
   const picker=el('unitPick');
-  if(picker&&!picker.options.length)mathUnits.forEach((name,index)=>picker.add(new Option((index<6?'七上 · ':index<12?'七下 · ':index<19?'八上 · ':index<25?'八下 · ':'九上 · ')+name,index)));
+  if(picker&&!picker.options.length)mathUnits.forEach((name,index)=>picker.add(new Option((index<6?'七上 · ':index<12?'七下 · ':index<19?'八上 · ':index<25?'八下 · ':index<31?'九上 · ':'九下 · ')+name,index)));
   if(el('unitGo'))el('unitGo').onclick=()=>{location.hash='#unit'+picker.value;};
   function render(feedback=false){
     load();
@@ -521,7 +521,7 @@ function setupDaily(el,warning){
     const reviewing=location.hash.startsWith('#review');
     el('meter').hidden=reviewing;
     el('practiceTitle').textContent=reviewing?'错题复习':'三科练习';
-    el('practiceIntro').textContent=reviewing?'回顾近 30 天的三科错题。答对后隔天、再隔 3 天复习。答错从头复习，首次成绩保持不变。':'英语、数学、科学各 3 题。数学按北师大版七上、七下、八上、八下、九上三十一章出题，每题都能看分步解析。';
+    el('practiceIntro').textContent=reviewing?'回顾近 30 天的三科错题。答对后隔天、再隔 3 天复习。答错从头复习，首次成绩保持不变。':'英语、数学、科学各 3 题。数学按北师大版七上、七下、八上、八下、九上、九下三十四章出题，每题都能看分步解析。';
     if(reviewing)return review(today());
     const day=today(),deck=dailyDeck(day,dailyScience);
     const answers=history[day]??[];
