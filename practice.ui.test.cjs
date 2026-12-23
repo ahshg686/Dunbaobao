@@ -114,3 +114,19 @@ if (summary.includes('错过的题')) {
   assert(/\d+ \/ \d+ 题/.test(ids.get('stars').textContent), '重做时应有题号');
 }
 console.log('章节专练界面冒烟通过：渲染、作答、键盘、结算与错题重做都正常');
+
+const pick = ids.get('wordUnit');
+assert(pick.children.length >= 40, '单元下拉应列出初中六册全部单元：' + pick.children.length);
+pick.value = '0';
+pick.onchange();
+const wordNode = ids.get('word');
+assert(/^[A-Za-z]+$/.test(wordNode.textContent), '选单元后应给出该单元的单词：' + wordNode.textContent);
+assert(ids.get('stats').textContent.includes('人教版七上 · Starter Unit 1'), '统计行应显示所选单元：' + ids.get('stats').textContent);
+ids.get('know').click();
+const scoped = JSON.parse(store.get('dbb.open.v1.初中.0') || '{}');
+assert(scoped.history && Object.keys(scoped.history).length === 1, '单元专练进度应单独存档');
+pick.value = '-1';
+pick.onchange();
+assert(!JSON.parse(store.get('dbb.open.v1.初中')).history[Object.keys(scoped.history)[0]],
+  '单元进度不应写进整册进度');
+console.log('英语单元打卡冒烟通过：选单元、限词、独立存档都正常');

@@ -94,7 +94,28 @@ if (typeof document === 'undefined') {
     catch { warning(); }
   }
   const grade = el('grade');
+  const wordUnit = el('wordUnit');
   grade.value = read('preference',{grade:'初中'}).grade;
+  function fillUnits() {
+    const pairs = grade.value === '初中'
+      ? examples.juniorUnits.map((unit,index) => [index, unit[2] + ' · ' + unit[0]])
+      : [];
+    wordUnit.replaceChildren();
+    const all = document.createElement('option');
+    all.value = '-1';
+    all.textContent = '全部单元';
+    wordUnit.append(all);
+    for (const [index,label] of pairs) {
+      const option = document.createElement('option');
+      option.value = String(index);
+      option.textContent = label;
+      wordUnit.append(option);
+    }
+    wordUnit.hidden = !pairs.length;
+    const pref = read('preference',{});
+    wordUnit.value = pairs.some(([index]) => index === pref.unit) ? String(pref.unit) : '-1';
+  }
+  fillUnits();
   function countPractice(type) {
     const day=today();
     const weeks=read('weeks',{});
@@ -106,15 +127,21 @@ if (typeof document === 'undefined') {
   function cards() {
     const group = grade.value;
     const bank = Object.fromEntries(examples[group].split('|').map(pair => pair.split(' ')));
-    const state = read(group,{days:0,history:{}});
-    schedule(state,Object.keys(bank),today());
-    save(group,state);
+    const lookup = unitLookup(group, Object.keys(bank));
+    const picked = group === '初中' ? Number(wordUnit.value) : -1;
+    const scoped = picked >= 0 && examples.juniorUnits[picked]
+      ? Object.keys(bank).filter(word => lookup(word).endsWith(' · ' + examples.juniorUnits[picked][0]))
+      : Object.keys(bank);
+    const key = group + (picked >= 0 ? '.' + picked : '');
+    const state = read(key,{days:0,history:{}});
+    schedule(state,scoped,today());
+    save(key,state);
     const word = state.queue[0];
-    const unit = word ? unitLookup(group, Object.keys(bank))(word) : '';
+    const unit = word ? lookup(word) : '';
     el('stats').textContent = '累计打卡 ' + state.days + ' 天 · 今日完成 ' + (state.total-state.queue.length) + '/' + state.total + (unit ? ' · ' + unit : '');
     el('word').textContent = word || (state.total ? '今日已完成' : '今天暂无到期词');
     el('actions').hidden = !word;
-    el('meaning').textContent = word ? '先想想它的意思' : '可以打开下方生词本复习。';
+    el('meaning').textContent = word ? '先想想它的意思' : (picked >= 0 ? '本单元今天已练完，可换单元或用下方生词本复习。' : '可以打开下方生词本复习。');
     el('show').onclick = () => { el('meaning').textContent = bank[word]; };
     el('say').onclick = () => {
       if (!window.speechSynthesis) {
@@ -169,6 +196,14 @@ if (typeof document === 'undefined') {
   grade.onchange = () => {
     const pref = read('preference',{});
     pref.grade = grade.value;
+    pref.unit = -1;
+    save('preference',pref);
+    fillUnits();
+    cards();
+  };
+  wordUnit.onchange = () => {
+    const pref = read('preference',{});
+    pref.unit = Number(wordUnit.value);
     save('preference',pref);
     cards();
   };
