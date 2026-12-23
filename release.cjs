@@ -6,7 +6,7 @@ const git = (...args) => execFileSync('git',args,{encoding:'utf8'});
 const sha = git('rev-parse','HEAD').trim();
 const files = {};
 const raw = {};
-for (const name of ['index.html','practice.html','style.css','app.js','practice.js','catalog.js']) {
+for (const name of ['index.html','practice.html','style.css','app.js','practice.js','catalog.js','wordmeta.js']) {
   assert.match(git('ls-tree',sha,'--',name),/^100644 blob /);
   const body = git('show',sha + ':' + name);
   assert(body.trim() && !body.includes('\0'));

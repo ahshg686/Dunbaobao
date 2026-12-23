@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const { compactFile, compactHtml, stripCommentLines } = require('./compact.cjs');
 
-const names = ['index.html', 'practice.html', 'style.css', 'app.js', 'practice.js', 'catalog.js'];
+const names = ['index.html', 'practice.html', 'style.css', 'app.js', 'practice.js', 'catalog.js','wordmeta.js'];
 const raw = {};
 for (const name of names) raw[name] = fs.readFileSync(name, 'utf8');
 
@@ -15,7 +15,7 @@ const attrs = (s) => (s.match(/\b[a-z-]+="[^"]*"/g) || []);
 
 // 1. 代码与样式：去掉整行注释与全部空白后必须逐字一致，等于说只删了空白与注释（样式另允许删注释）。
 const noComment = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
-for (const name of ['style.css', 'app.js', 'practice.js', 'catalog.js']) {
+for (const name of ['style.css', 'app.js', 'practice.js', 'catalog.js','wordmeta.js']) {
   const compacted = compactFile(name, raw[name]);
   const reference = name.endsWith('.css') ? noComment(raw[name]) : stripCommentLines(raw[name]);
   assert.equal(squeeze(compacted), squeeze(reference), name + ' 压缩改动了非空白内容');

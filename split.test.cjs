@@ -13,7 +13,7 @@ assert.equal(pageFile('/open/sitemap.xml'), 'sitemap.xml');
 assert.equal(pageFile('/open/learn/science-vote'), 'learn/science-vote.html');
 
 const raw = {};
-for (const name of ['index.html', 'practice.html', 'style.css', 'app.js', 'practice.js', 'catalog.js']) {
+for (const name of ['index.html', 'practice.html', 'style.css', 'app.js', 'practice.js', 'catalog.js','wordmeta.js']) {
   raw[name] = fs.readFileSync(name, 'utf8');
 }
 const source = require('./pages.cjs')(raw['catalog.js']);

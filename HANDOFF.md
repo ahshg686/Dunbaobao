@@ -61,6 +61,7 @@ release.cjs 断言发布包小于 800000 字符且小于 1000000 字节，并在
 - 九上已补完：北师大版数学六章 48 题、人教版九上 8 个单元 342 词。
 - 九下已补完：北师大版数学三章 24 题（直角三角形的边角关系、反比例函数、圆，新教材把二次函数上移后九下只剩三章），人教版九下五个单元（Let's Celebrate! / A Look into the Past / A Taste of Art / Reduce, Reuse, Recycle / Open to New Beginnings）163 词。至此初中六册词表 47 个单元 1176 词齐全，词条按各单元词表与词性转换清单整理，跨册去重，带连字符的词（world-famous 等）换成同义单词以适配按空格切分的约定。
 - 英语打卡支持按单元练：右上角下拉列出六册 47 个单元，选中后只从该单元取词，进度写到 `dbb.open.v1.初中.<下标>`，与整册进度互不影响；切换学段时下拉收起。practice.ui.test.cjs 覆盖选单元、限词、独立存档三段。
+- 音标与词频标注：`wordmeta.js` 由 `node tools/wordmeta.cjs <path-to-ecdict.csv>` 生成，数据来自 ECDICT（MIT），只保留 catalog.js 词表用到的词，格式 `{"word":["音标",柯林斯星级0-5,中考标记0/1]}`，当前 1176 词里 1164 词有音标、560 词标为中考词、唯一未收录的是 ginkgo。打卡页显示音标与「中考高频 / 柯林斯 N★」，勾选「只练中考高频词」后只排中考词，进度另存到 `… #zk`。发布清单已从六个文件扩到七个（release.cjs、release.test.cjs、split.test.cjs 同步），practice.test.cjs 校验词条覆盖、音标字符、星级范围与中考词数量。改词表后必须重跑生成脚本，否则 practice.test.cjs 会报覆盖不全。
 - 抽题覆盖修正：mathCard 的章内取题从「base+slot*4」改成「base*3+slot」，34 章、每章 8〜18 题时一年 365 天里每一题都会出现；原来 34 章下有一题整年抽不到，practice.test.cjs 的全年覆盖断言抓到后改了公式。
 - 章节专练：练习页「三科练习」里可选北师大版三十四章中的任意一章，抽 8 题成一组，题目与选项都取自 mathBank，按 seed 重排选项，不计入三科首次正确率。practice.js 的 unitDeck(unit,seed,bank,units) 是纯函数，practice.test.cjs 逐章断言「只出本章题、选项重排后答案跟着走、同 seed 结果固定、不同 seed 换题」。答完一组会列出错题与解析，可只重做错题；作答支持 1–4 / A–D 与回车进入下一题。practice.ui.test.cjs 用最小 DOM 桩把「渲染 → 选项带标号 → 键盘作答 → 下一步 → 结算 → 错题重做」整条链路跑一遍，CI verify 已加入。
 - 学习记录导出与导入：我的成长里可把本机 dbb.* 记录导出成 JSON 文件、换设备再导入，只处理本站键、坏文件直接拒绝，不走服务器。backupData(storage) 与 restoreData(text, storage) 是纯函数，check.cjs 覆盖导出范围、写回、坏 JSON、版本不符与非法键。

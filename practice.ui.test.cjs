@@ -54,7 +54,7 @@ const context = {
 };
 context.globalThis = context;
 
-const source = fs.readFileSync('catalog.js', 'utf8') + '\n' + fs.readFileSync('practice.js', 'utf8');
+const source = fs.readFileSync('catalog.js', 'utf8') + '\n' + fs.readFileSync('wordmeta.js', 'utf8') + '\n' + fs.readFileSync('practice.js', 'utf8');
 vm.runInNewContext(source, context, { timeout: 5000 });
 
 const text = (node) => [node.textContent, ...node.children.map(text)].join(' ');
@@ -130,3 +130,20 @@ pick.onchange();
 assert(!JSON.parse(store.get('dbb.open.v1.初中')).history[Object.keys(scoped.history)[0]],
   '单元进度不应写进整册进度');
 console.log('英语单元打卡冒烟通过：选单元、限词、独立存档都正常');
+
+pick.value = '-1';
+pick.onchange();
+const phon = ids.get('phonetic').textContent;
+assert(/^\/.+\/$/.test(phon), '应显示音标：' + phon);
+assert(ids.get('wordTag').textContent.length > 0, '应显示中考或柯林斯标记：' + ids.get('wordTag').textContent);
+const zkBox = ids.get('zkOnly');
+zkBox.checked = true;
+zkBox.onchange();
+assert(ids.get('stats').textContent.includes('只练中考词'), '勾选后应提示只练中考词：' + ids.get('stats').textContent);
+const zkWord = ids.get('word').textContent;
+assert(/^[A-Za-z]+$/.test(zkWord), '勾选后仍应给出单词：' + zkWord);
+assert(JSON.parse(store.get('dbb.open.v1.初中#zk')).history !== undefined, '中考词应单独存档');
+assert(ids.get('wordTag').textContent.includes('中考高频'), '中考词应标出中考高频：' + ids.get('wordTag').textContent);
+zkBox.checked = false;
+zkBox.onchange();
+console.log('音标与中考筛选冒烟通过：音标、星级、只练中考词都正常');
