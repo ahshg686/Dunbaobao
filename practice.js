@@ -449,30 +449,63 @@ function setupDaily(el,warning){
     const deck=unitDeck(unit,today()%97);
     el('meter').hidden=true;
     el('practiceTitle').textContent=(mathUnits[unit]||'章节')+' · 章节专练';
-    el('practiceIntro').textContent='按教材一章一组抽 8 题，答完看分步解析，不计入三科首次正确率。';
+    el('practiceIntro').textContent='按教材一章一组抽 8 题，答完看分步解析，不计入三科首次正确率。可按 1–4 或 A–D 选答案。';
     let right=0;
-    function ask(index){
+    const wrong=[];
+    function ask(index,list){
+      const cards=list||deck;
       panel.replaceChildren();
-      if(index>=deck.length){
+      if(index>=cards.length){
         el('stars').textContent='章节专练已完成';
-        add('h2','答对 '+right+' / '+deck.length+' 题');
+        add('h2','答对 '+right+' / '+cards.length+' 题');
+        if(wrong.length){
+          add('p','错过的题：'+wrong.length+' 道，下面按原题顺序列出。');
+          const recap=add('details','');
+          const summary=document.createElement('summary');
+          summary.textContent='展开错题与解析';
+          recap.append(summary);
+          wrong.forEach(([q,opts,key,why,point])=>{
+            recap.append(add('small',point),add('b',q+' → '+opts[key]),add('p',why));
+          });
+          add('button','只重做这 '+wrong.length+' 题',()=>{
+            const retry=wrong.slice();
+            wrong.length=0;
+            right=0;
+            ask(0,retry);
+          }).className='primary';
+        }
         add('a','换一章继续 →').href='#daily';
         add('a','查看学习记录 →').href='index.html#growth';
         return;
       }
-      const [q,opts,key,why,point]=deck[index];
-      el('stars').textContent='第 '+(index+1)+' / '+deck.length+' 题';
+      const [q,opts,key,why,point]=cards[index];
+      el('stars').textContent='第 '+(index+1)+' / '+cards.length+' 题';
       add('small',point);
       add('h2',q);
-      opts.forEach((opt,j)=>add('button',opt,()=>{
-        if(j===key)right++;
+      const answer=j=>{
+        const correct=j===key;
+        if(correct)right++;
+        else wrong.push(cards[index]);
         panel.replaceChildren();
-        el('stars').textContent='第 '+(index+1)+' / '+deck.length+' 题';
+        el('stars').textContent='第 '+(index+1)+' / '+cards.length+' 题';
         add('small',point);
         add('b',q);
-        add('p',(j===key?'答对了。':'正确答案是「'+opts[key]+'」。')+why);
-        add('button',index===deck.length-1?'查看结果':'下一题',()=>ask(index+1)).className='primary';
-      }));
+        add('p',(correct?'答对了。':'正确答案是「'+opts[key]+'」。')+why);
+        const next=add('button',index===cards.length-1?'查看结果':'下一题',()=>ask(index+1,cards));
+        next.className='primary';
+        next.focus();
+        window.onkeydown=event=>{
+          if(event.key==='Enter'||event.key===' '){event.preventDefault();next.click();}
+        };
+      };
+      opts.forEach((opt,j)=>add('button','ABCD'[j]+'. '+opt,()=>answer(j)));
+      window.onkeydown=event=>{
+        if(event.altKey||event.ctrlKey||event.metaKey)return;
+        const picked='1234'.indexOf(event.key)>=0?'1234'.indexOf(event.key):'abcd'.indexOf(event.key.toLowerCase());
+        if(picked<0||picked>=opts.length)return;
+        event.preventDefault();
+        answer(picked);
+      };
     }
     ask(0);
   }
@@ -481,6 +514,7 @@ function setupDaily(el,warning){
   if(el('unitGo'))el('unitGo').onclick=()=>{location.hash='#unit'+picker.value;};
   function render(feedback=false){
     load();
+    window.onkeydown=null;
     const unit=location.hash.match(/^#unit(\d+)$/);
     if(unit)return unitRun(Number(unit[1]));
     if(/^#drill[012]$/.test(location.hash))return drill(Number(location.hash.at(-1)));
