@@ -1,7 +1,8 @@
 'use strict';
 const examples = {
   初中: typeof document==='undefined'?require('./catalog.js').juniorExamples:juniorExamples,
-  高中: 'hypothesis 假设|evidence 证据|observe 观察|analyze 分析|variable 变量|estimate 估计|accurate 准确的|conclude 得出结论|significant 显著的|adapt 适应|diverse 多样的|sustainable 可持续的|resource 资源|efficient 高效的|perspective 视角|challenge 挑战|potential 潜力|strategy 策略|evaluate 评价|contrast 对比|consequence 后果|independent 独立的|illustrate 举例说明|essential 必不可少的'
+  高中: 'hypothesis 假设|evidence 证据|observe 观察|analyze 分析|variable 变量|estimate 估计|accurate 准确的|conclude 得出结论|significant 显著的|adapt 适应|diverse 多样的|sustainable 可持续的|resource 资源|efficient 高效的|perspective 视角|challenge 挑战|potential 潜力|strategy 策略|evaluate 评价|contrast 对比|consequence 后果|independent 独立的|illustrate 举例说明|essential 必不可少的',
+  juniorUnits: typeof document==='undefined'?require('./catalog.js').juniorUnits:juniorUnits
 };
 const dailyLimit = 15;
 const intervals = [1,2,4,7,15];
@@ -62,8 +63,20 @@ function matches(answer, result) {
   const [n,m=1] = answer.trim().split('/').map(Number);
   return m ? n*result.m === m*result.n : null;
 }
+// 教材单元反查：词表按单元顺序排列，累加词数即可定位每个词属于哪一单元。
+function unitLookup(group, words) {
+  const units = group === '初中' ? examples.juniorUnits : null;
+  if (!Array.isArray(units) || !units.length) return () => '';
+  const map = new Map();
+  let at = 0;
+  for (const [name, count, grade] of units) {
+    for (let i = 0; i < count && at + i < words.length; i++) map.set(words[at + i], '人教版' + (grade || '') + ' · ' + name);
+    at += count;
+  }
+  return word => map.get(word) || '';
+}
 if (typeof document === 'undefined') {
-  module.exports = {schedule, record, calculate, matches, examples, today};
+  module.exports = {schedule, record, calculate, matches, examples, today, unitLookup};
 } else {
   const el = id => document.getElementById(id);
   const cache = new Map();
@@ -81,7 +94,28 @@ if (typeof document === 'undefined') {
     catch { warning(); }
   }
   const grade = el('grade');
+  const wordUnit = el('wordUnit');
   grade.value = read('preference',{grade:'初中'}).grade;
+  function fillUnits() {
+    const pairs = grade.value === '初中'
+      ? examples.juniorUnits.map((unit,index) => [index, unit[2] + ' · ' + unit[0]])
+      : [];
+    wordUnit.replaceChildren();
+    const all = document.createElement('option');
+    all.value = '-1';
+    all.textContent = '全部单元';
+    wordUnit.append(all);
+    for (const [index,label] of pairs) {
+      const option = document.createElement('option');
+      option.value = String(index);
+      option.textContent = label;
+      wordUnit.append(option);
+    }
+    wordUnit.hidden = !pairs.length;
+    const pref = read('preference',{});
+    wordUnit.value = pairs.some(([index]) => index === pref.unit) ? String(pref.unit) : '-1';
+  }
+  fillUnits();
   function countPractice(type) {
     const day=today();
     const weeks=read('weeks',{});
@@ -93,14 +127,21 @@ if (typeof document === 'undefined') {
   function cards() {
     const group = grade.value;
     const bank = Object.fromEntries(examples[group].split('|').map(pair => pair.split(' ')));
-    const state = read(group,{days:0,history:{}});
-    schedule(state,Object.keys(bank),today());
-    save(group,state);
+    const lookup = unitLookup(group, Object.keys(bank));
+    const picked = group === '初中' ? Number(wordUnit.value) : -1;
+    const scoped = picked >= 0 && examples.juniorUnits[picked]
+      ? Object.keys(bank).filter(word => lookup(word).endsWith(' · ' + examples.juniorUnits[picked][0]))
+      : Object.keys(bank);
+    const key = group + (picked >= 0 ? '.' + picked : '');
+    const state = read(key,{days:0,history:{}});
+    schedule(state,scoped,today());
+    save(key,state);
     const word = state.queue[0];
-    el('stats').textContent = '累计打卡 ' + state.days + ' 天 · 今日完成 ' + (state.total-state.queue.length) + '/' + state.total;
+    const unit = word ? lookup(word) : '';
+    el('stats').textContent = '累计打卡 ' + state.days + ' 天 · 今日完成 ' + (state.total-state.queue.length) + '/' + state.total + (unit ? ' · ' + unit : '');
     el('word').textContent = word || (state.total ? '今日已完成' : '今天暂无到期词');
     el('actions').hidden = !word;
-    el('meaning').textContent = word ? '先想想它的意思' : '可以打开下方生词本复习。';
+    el('meaning').textContent = word ? '先想想它的意思' : (picked >= 0 ? '本单元今天已练完，可换单元或用下方生词本复习。' : '可以打开下方生词本复习。');
     el('show').onclick = () => { el('meaning').textContent = bank[word]; };
     el('say').onclick = () => {
       if (!window.speechSynthesis) {
@@ -155,6 +196,14 @@ if (typeof document === 'undefined') {
   grade.onchange = () => {
     const pref = read('preference',{});
     pref.grade = grade.value;
+    pref.unit = -1;
+    save('preference',pref);
+    fillUnits();
+    cards();
+  };
+  wordUnit.onchange = () => {
+    const pref = read('preference',{});
+    pref.unit = Number(wordUnit.value);
     save('preference',pref);
     cards();
   };
@@ -197,7 +246,7 @@ if (typeof document === 'undefined') {
   const daily=setupDaily(el,warning);
   function route() {
     if(location.hash==='#junior')grade.value='初中';
-    const active=/^#(daily|review[012]?|drill[012])$/.test(location.hash);
+    const active=/^#(daily|review[012]?|drill[012]|unit\d+)$/.test(location.hash);
     el('daily').hidden=!active;
     const math = location.hash === '#fractions';
     const pair = location.hash === '#pair';
@@ -242,6 +291,22 @@ function pairDeck(topic,science,labs) {
   });
 }
 if (typeof document==='undefined') module.exports.pairDeck=pairDeck;
+
+// 章节专练：只取某一章的题，按 seed 决定顺序与选项位置，题量与解析都沿用题库。
+function unitDeck(unit,seed,bank=mathBank,units=mathUnits){
+  const rows=bank.filter(row=>row[0]===unit);
+  const count=Math.min(8,rows.length);
+  const used=new Set(),deck=[];
+  for(let i=0;i<count;i++){
+    let j=((seed*7+i*5)%rows.length+rows.length)%rows.length;
+    while(used.has(j))j=(j+1)%rows.length;
+    used.add(j);
+    const row=rows[j],shift=((seed+i)%4+4)%4;
+    deck.push([row[2],row[3].map((_,k)=>row[3][(k+shift)%4]),(row[4]-shift+4)%4,row[5],units[unit]+' · '+row[1]]);
+  }
+  return deck;
+}
+if (typeof document==='undefined') module.exports.unitDeck=unitDeck;
 
 function setupPair(el) {
   const sides=['left','right'], keys=['AS','KL'];
@@ -364,10 +429,11 @@ function setupDaily(el,warning){
       add('a','继续今日练习 →').href='#daily';
       return;
     }
-    const {id,d,i,q,opts,key,why,answer,passes}=item;
+    const {id,d,i,q,opts,key,why,point,answer,passes}=item;
     add('small',['英语','数学','科学'][i%3]+' · '+(d===day?'今天':(day-d)+' 天前')+' · 第 '+(passes+1)+' 次订正');
     add('h2',q);
-    const order=passes%2?[0,1]:[1,0];
+    if(point)add('small','知识点：'+point);
+    const order=opts.map((_,j)=>(j+passes)%opts.length);
     order.forEach(j=>add('button',opts[j],()=>{
       loadReview();
       if(today()!==day||!dailyReview(history,records,day).pending.some(row=>row.id===id&&row.passes===passes))return render();
@@ -414,13 +480,83 @@ function setupDaily(el,warning){
     }
     ask(0);
   }
+  function unitRun(unit){
+    const deck=unitDeck(unit,today()%97);
+    el('meter').hidden=true;
+    el('practiceTitle').textContent=(mathUnits[unit]||'章节')+' · 章节专练';
+    el('practiceIntro').textContent='按教材一章一组抽 8 题，答完看分步解析，不计入三科首次正确率。可按 1–4 或 A–D 选答案。';
+    let right=0;
+    const wrong=[];
+    function ask(index,list){
+      const cards=list||deck;
+      panel.replaceChildren();
+      if(index>=cards.length){
+        el('stars').textContent='章节专练已完成';
+        add('h2','答对 '+right+' / '+cards.length+' 题');
+        if(wrong.length){
+          add('p','错过的题：'+wrong.length+' 道，下面按原题顺序列出。');
+          const recap=add('details','');
+          const summary=document.createElement('summary');
+          summary.textContent='展开错题与解析';
+          recap.append(summary);
+          wrong.forEach(([q,opts,key,why,point])=>{
+            recap.append(add('small',point),add('b',q+' → '+opts[key]),add('p',why));
+          });
+          add('button','只重做这 '+wrong.length+' 题',()=>{
+            const retry=wrong.slice();
+            wrong.length=0;
+            right=0;
+            ask(0,retry);
+          }).className='primary';
+        }
+        add('a','换一章继续 →').href='#daily';
+        add('a','查看学习记录 →').href='index.html#growth';
+        return;
+      }
+      const [q,opts,key,why,point]=cards[index];
+      el('stars').textContent='第 '+(index+1)+' / '+cards.length+' 题';
+      add('small',point);
+      add('h2',q);
+      const answer=j=>{
+        const correct=j===key;
+        if(correct)right++;
+        else wrong.push(cards[index]);
+        panel.replaceChildren();
+        el('stars').textContent='第 '+(index+1)+' / '+cards.length+' 题';
+        add('small',point);
+        add('b',q);
+        add('p',(correct?'答对了。':'正确答案是「'+opts[key]+'」。')+why);
+        const next=add('button',index===cards.length-1?'查看结果':'下一题',()=>ask(index+1,cards));
+        next.className='primary';
+        next.focus();
+        window.onkeydown=event=>{
+          if(event.key==='Enter'||event.key===' '){event.preventDefault();next.click();}
+        };
+      };
+      opts.forEach((opt,j)=>add('button','ABCD'[j]+'. '+opt,()=>answer(j)));
+      window.onkeydown=event=>{
+        if(event.altKey||event.ctrlKey||event.metaKey)return;
+        const picked='1234'.indexOf(event.key)>=0?'1234'.indexOf(event.key):'abcd'.indexOf(event.key.toLowerCase());
+        if(picked<0||picked>=opts.length)return;
+        event.preventDefault();
+        answer(picked);
+      };
+    }
+    ask(0);
+  }
+  const picker=el('unitPick');
+  if(picker&&!picker.options.length)mathUnits.forEach((name,index)=>picker.add(new Option((index<6?'七上 · ':index<12?'七下 · ':index<19?'八上 · ':index<25?'八下 · ':index<31?'九上 · ':'九下 · ')+name,index)));
+  if(el('unitGo'))el('unitGo').onclick=()=>{location.hash='#unit'+picker.value;};
   function render(feedback=false){
     load();
+    window.onkeydown=null;
+    const unit=location.hash.match(/^#unit(\d+)$/);
+    if(unit)return unitRun(Number(unit[1]));
     if(/^#drill[012]$/.test(location.hash))return drill(Number(location.hash.at(-1)));
     const reviewing=location.hash.startsWith('#review');
     el('meter').hidden=reviewing;
     el('practiceTitle').textContent=reviewing?'错题复习':'三科练习';
-    el('practiceIntro').textContent=reviewing?'回顾近 30 天的三科错题。答对后隔天、再隔 3 天复习。答错从头复习，首次成绩保持不变。':'英语、数学、科学各 3 题。答完每题可以查看解析。';
+    el('practiceIntro').textContent=reviewing?'回顾近 30 天的三科错题。答对后隔天、再隔 3 天复习。答错从头复习，首次成绩保持不变。':'英语、数学、科学各 3 题。数学按北师大版七上、七下、八上、八下、九上、九下三十四章出题，每题都能看分步解析。';
     if(reviewing)return review(today());
     const day=today(),deck=dailyDeck(day,dailyScience);
     const answers=history[day]??[];
@@ -436,8 +572,9 @@ function setupDaily(el,warning){
       if(stars<9)add('a','重做错题 →').href='#review';
       const recap=add('details','');recap.hidden=stars===9;
       const summary=document.createElement('summary');summary.textContent='查看今日错题与解析';recap.append(summary);
-      deck.forEach(([q,opts,key,why],i)=>{
+      deck.forEach(([q,opts,key,why,point],i)=>{
         if(answers[i]!==key){
+          if(point)recap.append(add('small',point));
           recap.append(add('b',q+' → '+opts[key]),add('p',why));
         }
       });

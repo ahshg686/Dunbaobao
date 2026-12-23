@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
-const {schedule,record,examples,calculate,matches} = require('./practice.js');
-for (const group of Object.values(examples)) {
+const {schedule,record,examples,calculate,matches,unitLookup} = require('./practice.js');
+for (const group of Object.values(examples).filter(g => typeof g === 'string')) {
   const words = group.split('|').map(pair => pair.split(' ')[0]);
   assert.equal(new Set(words).size,words.length);
   const old = {day:1,total:10,history:{[words[0]]:{}},queue:words.slice(1,10)};
@@ -44,6 +44,65 @@ for (const group of Object.values(examples)) {
   schedule(state,words,60);
   assert(!state.queue.includes(words[0]));
 }
+{ // 人教版（2024）七上词表与单元反查
+  const pairs = examples.初中.split('|').map(pair => pair.split(' '));
+  assert(pairs.length >= 150, '初中词表至少 150 词');
+  for (const [word, meaning] of pairs) {
+    assert.match(word, /^[A-Za-z]+$/, '词条只收单词，不含空格或短语：' + word);
+    assert(meaning && !meaning.includes(' '), '释义必须紧跟词后：' + word);
+  }
+  assert.equal(new Set(pairs.map(pair => pair[0])).size, pairs.length, '词表不应重复');
+  assert.equal(examples.juniorUnits.reduce((n, unit) => n + unit[1], 0), pairs.length, '单元词数之和应等于词表长度');
+  assert(examples.juniorUnits.every(unit => unit[0] && unit[1] > 0));
+  const unitOf = unitLookup('初中', pairs.map(pair => pair[0]));
+  assert.equal(unitOf('bell'), '人教版七上 · Starter Unit 1 Hello!');
+  assert.equal(unitOf('need'), '人教版七上 · Starter Unit 2 Keep Tidy!');
+  assert.equal(unitOf('carrot'), '人教版七上 · Starter Unit 3 Welcome!');
+  assert.equal(unitOf('classmate'), '人教版七上 · Unit 1 You and Me');
+  assert.equal(unitOf('knee'), "人教版七上 · Unit 2 We're Family!");
+  assert.equal(unitOf('locker'), '人教版七上 · Unit 3 My School');
+  assert.equal(unitOf('scientist'), '人教版七上 · Unit 4 My Favourite Subject');
+  assert.equal(unitOf('wildlife'), '人教版七上 · Unit 5 Fun Clubs');
+  assert.equal(unitOf('prepare'), '人教版七上 · Unit 6 A Day in the Life');
+  assert.equal(unitOf('chocolate'), '人教版七上 · Unit 7 Happy Birthday');
+  assert.equal(unitOf('duckling'), '人教版七下 · Unit 8 Once upon a Time');
+  assert.equal(unitOf('fox'), '人教版七下 · Unit 1 Animal Friends');
+  assert.equal(unitOf('diary'), '人教版七下 · Unit 7 A Day to Remember');
+  assert.equal(examples.juniorUnits.filter(unit => unit[2] === '七下').length, 8);
+  assert.equal(examples.juniorUnits.filter(unit => unit[2] === '八上').length, 8);
+  assert.equal(unitOf('landslide'), '');
+  assert.equal(unitOf('ancient'), '人教版八上 · Unit 1 Happy Holiday');
+  assert.equal(unitOf('biscuit'), '人教版八上 · Unit 2 Home Sweet Home');
+  assert.equal(unitOf('outgoing'), '人教版八上 · Unit 3 Same or Different?');
+  assert.equal(unitOf('cheetah'), '人教版八上 · Unit 4 Amazing Plants and Animals');
+  assert.equal(unitOf('tablespoon'), '人教版八上 · Unit 5 What a Delicious Meal!');
+  assert.equal(unitOf('essay'), '人教版八上 · Unit 6 Plan for Yourself');
+  assert.equal(unitOf('pilot'), '人教版八上 · Unit 7 When Tomorrow Comes');
+  assert.equal(unitOf('rehearsal'), "人教版八上 · Unit 8 Let's Communicate!");
+  assert.equal(unitOf('yoga'), '人教版八下 · Unit 1 Time to Relax');
+  assert.equal(unitOf('dentist'), '人教版八下 · Unit 2 Stay Healthy');
+  assert.equal(unitOf('forgive'), '人教版八下 · Unit 3 Growing Up');
+  assert.equal(unitOf('waterfall'), '人教版八下 · Unit 4 The Wonders of Nature');
+  assert.equal(unitOf('typhoon'), "人教版八下 · Unit 5 Nature's Temper");
+  assert.equal(unitOf('blouse'), '人教版八下 · Unit 6 Crossing Cultures');
+  assert.equal(unitOf('detective'), '人教版八下 · Unit 7 A Good Read');
+  assert.equal(unitOf('charity'), '人教版八下 · Unit 8 Making a Difference');
+  assert.equal(examples.juniorUnits.filter(unit => unit[2] === '八下').length, 8);
+  assert.equal(unitOf('flashcard'), '人教版九上 · Unit 3 Smart Learning');
+  assert.equal(unitOf('telescope'), '人教版九上 · Unit 6 Beyond Earth');
+  assert.equal(unitOf('rhythm'), '人教版九上 · Unit 7 Feel the Rhythm');
+  assert.equal(examples.juniorUnits.filter(unit => unit[2] === '九上').length, 8);
+  assert.equal(unitOf('mooncake'), "人教版九下 · Unit 1 Let's Celebrate!");
+  assert.equal(unitOf('artefact'), '人教版九下 · Unit 2 A Look into the Past');
+  assert.equal(unitOf('porcelain'), '人教版九下 · Unit 3 A Taste of Art');
+  assert.equal(unitOf('landfill'), '人教版九下 · Unit 4 Reduce, Reuse, Recycle');
+  assert.equal(unitOf('yearbook'), '人教版九下 · Unit 5 Open to New Beginnings');
+  assert.equal(examples.juniorUnits.filter(unit => unit[2] === '九下').length, 5);
+  assert.equal(unitOf('notaword'), '');
+  assert.equal(unitLookup('高中', ['hypothesis'])('hypothesis'), '');
+  assert(require('node:fs').readFileSync(__dirname + '/practice.html', 'utf8').includes('共 ' + pairs.length + ' 个单词'), '页面文案的词数应与词表一致');
+  console.log(pairs.length,'个人教版七上七下单词、',examples.juniorUnits.length,'个单元映射通过');
+}
 for (const [op,answer] of [['＋','10/12'],['−','-1/6'],['×','1/6'],['÷','2/3']]) {
   const result = calculate(1,3,op,1,2);
   assert.equal(matches(answer,result),true);
@@ -73,6 +132,24 @@ for (let topic=0;topic<4;topic++) {
 console.log('Four pair decks passed');
 
 const {dailyDeck}=require('./practice.js');
+const {mathBank,mathUnits}=require('./catalog.js');
+assert.equal(mathUnits.length,34);
+assert.deepEqual(mathUnits.slice(19,25),['三角形的证明','不等式与不等式组','图形的平移与旋转','因式分解','分式与分式方程','平行四边形'],'八下六章顺序应与北师大版一致');
+assert.deepEqual(mathUnits.slice(25,31),['特殊平行四边形','一元二次方程','图形的相似','投影与视图','二次函数','概率的进一步认识'],'九上六章应按北师大版 2026 新教材顺序排列');
+assert.deepEqual(mathUnits.slice(31),['直角三角形的边角关系','反比例函数','圆'],'九下三章应按新教材顺序排列（二次函数已上移九上）');
+assert.equal(new Set(mathBank.map(row=>row[2])).size,mathBank.length);
+for(const [unit,point,q,opts,key,why] of mathBank){
+  assert(Number.isInteger(unit)&&unit>=0&&unit<mathUnits.length);
+  assert(point&&q&&why&&why.length>=10);
+  assert.equal(opts.length,4);
+  assert.equal(new Set(opts).size,4);
+  assert(Number.isInteger(key)&&key>=0&&key<4);
+}
+for(const unit of mathUnits.keys()){
+  assert(mathBank.filter(row=>row[0]===unit).length>=8,'每章至少 8 题');
+}
+console.log(mathBank.length,'math items across',mathUnits.length,'units checked');
+const seenMath=new Set();
 for(let d=20000;d<20365;d++){
   const deck=dailyDeck(d,science);
   assert.deepEqual(deck,dailyDeck(d,science));
@@ -81,18 +158,47 @@ for(let d=20000;d<20365;d++){
     assert(why && opts[key] && opts[0]!==opts[1]);
     if(i%3===0)assert(examples.初中.split('|').includes(q+' '+opts[key]));
     if(i%3===1){
-      const [c,a,b]=q.match(/\d+/g).map(Number);
-      assert.equal(Number(opts[key]),c-a*b);
+      const row=mathBank.find(row=>row[2]===q);
+      assert(row,'数学题应来自题库');
+      assert.equal(opts.length,4);
+      assert.deepEqual(opts.slice().sort(),row[3].slice().sort(),'选项应是题库选项的重新排列');
+      assert.equal(opts[key],row[3][row[4]],'正确选项应指向题库答案');
+      assert.equal(deck[i][4],mathUnits[row[0]]+' · '+row[1]);
+      seenMath.add(q);
     }
     if(i%3===2){
       const row=science.find(row=>row[0]===q);
       assert.equal(row[1][row[2]],opts[key]);
     }
   });
+  assert.equal(new Set([deck[1],deck[4],deck[7]].map(card=>card[4].split(' · ')[0])).size,3,'每天三题分属不同章节');
 }
+assert.equal(seenMath.size,mathBank.length,'一年内覆盖全部数学题库');
 console.log('365 daily decks verified');
+{ // 章节专练：只出本章题，选项重排后答案跟着走
+  const {unitDeck}=require('./practice.js');
+  for(const unit of mathUnits.keys()){
+    const deck=unitDeck(unit,7,mathBank,mathUnits);
+    assert.equal(deck.length,8,'每章专练 8 题');
+    assert.equal(new Set(deck.map(row=>row[0])).size,deck.length,'专练不重复出同一道题');
+    for(const [q,opts,key,why,point] of deck){
+      const row=mathBank.find(row=>row[2]===q);
+      assert(row,'专练题应来自题库');
+      assert.equal(row[0],unit,'专练只出所选章节');
+      assert.deepEqual(opts.slice().sort(),row[3].slice().sort(),'专练选项应是题库选项的重新排列');
+      assert.equal(opts[key],row[3][row[4]],'专练正确选项应指向题库答案');
+      assert.equal(point,mathUnits[unit]+' · '+row[1]);
+      assert(why&&why.length>=10);
+    }
+    assert.deepEqual(unitDeck(unit,7,mathBank,mathUnits),deck,'同一 seed 的专练结果固定');
+    assert.notDeepEqual(unitDeck(unit,8,mathBank,mathUnits).map(row=>row[0]),deck.map(row=>row[0]),'不同 seed 应换一批题');
+  }
+  console.log('Chapter drills across',mathUnits.length,'units checked');
+  const page=require('node:fs').readFileSync(__dirname+'/practice.html','utf8');
+  for(const id of ['unitPick','unitGo'])assert(page.includes('id="'+id+'"'),'章节专练的 '+id+' 应存在于练习页');
+}
 const {dailyReview,reviewResult}=require('./catalog.js');
-const answers=dailyDeck(21000,science).map((row,i)=>i<3?1-row[2]:row[2]);
+const answers=dailyDeck(21000,science).map((row,i)=>i<3?(row[2]+1)%row[1].length:row[2]);
 const original={21000:answers};
 const retries={};
 const due=day=>dailyReview(original,retries,day);

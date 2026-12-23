@@ -12,6 +12,7 @@
 <h2 id="practiceTitle">三科练习</h2>
 <p id="practiceIntro">英语、数学、科学各 3 题。每答对一题得一颗星，完成 9 题计一天。</p>
 <progress id="meter" max="9" aria-label="今日进度"></progress>
+<div class="row"><label>章节专练 <select id="unitPick" aria-label="选择教材章节"></select></label><button id="unitGo">开始专练</button></div>
 <div id="quest" aria-live="polite"></div>
 <small>进度仅保存在当前浏览器，按本地日期换题。英语使用初中示例词。</small>
 </article>
@@ -31,8 +32,8 @@
 </article>
 <p id="warning" role="alert"></p>
 <article id="english">
-<div class="row"><h2>英语打卡</h2><select aria-label="示例词组" id="grade"><option>初中</option><option>高中</option></select></div>
-<p>原创示例词 · 初中 27 词，高中 24 词，非教材词表。每天最多 15 词，优先复习到期生词。</p>
+<div class="row"><h2>英语打卡</h2><select aria-label="示例词组" id="grade"><option>初中</option><option>高中</option></select> <select id="wordUnit" aria-label="选择教材单元"></select></div>
+<p>初中词表按人教版（2024）七上 10 个单元、七下 8 个、八上 8 个、八下 8 个、九上 8 个、九下 5 个单元的顺序排列，共 1176 个单词（只收单词、不含短语），成都等用人教版地区可直接跟校内进度。右上角选中某个单元就只练该单元的词，进度单独记，不跟整册混在一起。高中 24 词为示例。每天最多 15 词，优先复习到期生词。</p>
 <div class="pad">
 <small id="stats"></small>
 <h1 id="word" lang="en"></h1>
