@@ -129,19 +129,26 @@ if (typeof document === 'undefined') {
     const bank = Object.fromEntries(examples[group].split('|').map(pair => pair.split(' ')));
     const lookup = unitLookup(group, Object.keys(bank));
     const picked = group === '初中' ? Number(wordUnit.value) : -1;
-    const scoped = picked >= 0 && examples.juniorUnits[picked]
+    const zk = group === '初中' && el('zkOnly').checked;
+    const info = word => (typeof wordMeta === 'object' && wordMeta ? wordMeta[word] : null) || null;
+    const scoped = (picked >= 0 && examples.juniorUnits[picked]
       ? Object.keys(bank).filter(word => lookup(word).endsWith(' · ' + examples.juniorUnits[picked][0]))
-      : Object.keys(bank);
-    const key = group + (picked >= 0 ? '.' + picked : '');
+      : Object.keys(bank)).filter(word => !zk || (info(word)?.[2] === 1));
+    const key = group + (picked >= 0 ? '.' + picked : '') + (zk ? '#zk' : '');
     const state = read(key,{days:0,history:{}});
     schedule(state,scoped,today());
     save(key,state);
     const word = state.queue[0];
     const unit = word ? lookup(word) : '';
-    el('stats').textContent = '累计打卡 ' + state.days + ' 天 · 今日完成 ' + (state.total-state.queue.length) + '/' + state.total + (unit ? ' · ' + unit : '');
+    el('stats').textContent = '累计打卡 ' + state.days + ' 天 · 今日完成 ' + (state.total-state.queue.length) + '/' + state.total + (unit ? ' · ' + unit : '') + (zk ? ' · 只练中考词' : '');
     el('word').textContent = word || (state.total ? '今日已完成' : '今天暂无到期词');
+    const detail = word ? info(word) : null;
+    el('phonetic').textContent = detail && detail[0] ? '/' + detail[0] + '/' : '';
+    el('wordTag').textContent = word && detail
+      ? [detail[2] === 1 ? '中考高频' : '', detail[1] ? '柯林斯 ' + detail[1] + '★' : ''].filter(Boolean).join(' · ')
+      : '';
     el('actions').hidden = !word;
-    el('meaning').textContent = word ? '先想想它的意思' : (picked >= 0 ? '本单元今天已练完，可换单元或用下方生词本复习。' : '可以打开下方生词本复习。');
+    el('meaning').textContent = word ? '先想想它的意思' : (picked >= 0 ? '本单元今天已练完，可换单元或用下方生词本复习。' : (zk ? '中考高频词今天已练完，取消勾选可以继续练整册。' : '可以打开下方生词本复习。'));
     el('show').onclick = () => { el('meaning').textContent = bank[word]; };
     el('say').onclick = () => {
       if (!window.speechSynthesis) {
@@ -204,6 +211,14 @@ if (typeof document === 'undefined') {
   wordUnit.onchange = () => {
     const pref = read('preference',{});
     pref.unit = Number(wordUnit.value);
+    save('preference',pref);
+    cards();
+  };
+  const zkOnly = el('zkOnly');
+  zkOnly.checked = !!read('preference',{}).zk;
+  zkOnly.onchange = () => {
+    const pref = read('preference',{});
+    pref.zk = zkOnly.checked;
     save('preference',pref);
     cards();
   };

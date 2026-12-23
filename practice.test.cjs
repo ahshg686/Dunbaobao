@@ -101,7 +101,23 @@ for (const group of Object.values(examples).filter(g => typeof g === 'string')) 
   assert.equal(unitOf('notaword'), '');
   assert.equal(unitLookup('高中', ['hypothesis'])('hypothesis'), '');
   assert(require('node:fs').readFileSync(__dirname + '/practice.html', 'utf8').includes('共 ' + pairs.length + ' 个单词'), '页面文案的词数应与词表一致');
-  console.log(pairs.length,'个人教版七上七下单词、',examples.juniorUnits.length,'个单元映射通过');
+  const {wordMeta} = require('./wordmeta.js');
+  const words = pairs.map(pair => pair[0]);
+  assert.equal(Object.keys(wordMeta).length, words.length, '音标库应覆盖全部单词');
+  for (const word of words) {
+    const row = wordMeta[word];
+    assert(Array.isArray(row) && row.length === 3, word + ' 的音标记录格式不对');
+    assert(row[0] === '' || (/^[^\d\u4e00-\u9fa5]+$/.test(row[0]) && /[a-zæɑɒɔəɜɪʊʌθðʃʒŋ]/i.test(row[0])), word + ' 的音标含异常字符：' + row[0]);
+    assert(row[1] >= 0 && row[1] <= 5 && Number.isInteger(row[1]), word + ' 的柯林斯星级应为 0–5');
+    assert(row[2] === 0 || row[2] === 1, word + ' 的中考标记应为 0/1');
+  }
+  const phonetics = words.filter(word => wordMeta[word][0]);
+  const zhongkao = words.filter(word => wordMeta[word][2] === 1);
+  assert(phonetics.length > words.length * 0.95, '有音标的词应占绝大多数：' + phonetics.length);
+  assert(zhongkao.length > 450, '中考词标记应覆盖多数常用词：' + zhongkao.length);
+  assert(zhongkao.includes('ability') && !zhongkao.includes('ginkgo'), '中考词的取舍应与词库一致');
+  assert(require('node:fs').readFileSync(__dirname + '/practice.html', 'utf8').includes('wordmeta.js'), '练习页应加载音标数据');
+  console.log(pairs.length,'个人教版七上七下单词、',examples.juniorUnits.length,'个单元映射通过，',phonetics.length,'词有音标、',zhongkao.length,'词标为中考');
 }
 for (const [op,answer] of [['＋','10/12'],['−','-1/6'],['×','1/6'],['÷','2/3']]) {
   const result = calculate(1,3,op,1,2);
