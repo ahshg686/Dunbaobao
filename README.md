@@ -21,7 +21,7 @@
 
 在 GitHub 上 Fork 仓库，在 catalog.js 中按现有格式添加学科、标题、简介、HTTPS 网址及建议学段（当前优先提交初中内容）。请使用面向学生的公开链接，确认没有重复并检查电脑和手机上的显示效果。通过 Pull Request 提交修改，说明工具来源和适用年级。请勿提交个人信息、账号密钥或未经许可的素材。
 
-运行 node check.cjs、node practice.test.cjs 和 node auth.test.cjs 可检查目录、交互逻辑与验证码登录流程。测试使用模拟页面元素和模拟接口，不访问外站，也不发送真实短信或邮件。node release.test.cjs 检查发布包体积与压缩规则：发布时会压掉排版空白和整行注释，但它断言压缩前后去掉这两样后逐字一致，页面标签、属性和可见文字都不能变。手机号登录、邮箱登录与云端存档的接口约定见 docs/worker-contract.md，服务器代码不在本仓库。发布包受 Worker 单次响应的体积上限约束，运行 node release.cjs --split dist 可把知识页拆成独立静态文件（node split.test.cjs 校验拆分结果），Worker 接上映射后就能继续扩页。
+运行 node check.cjs、node practice.test.cjs、node practice.ui.test.cjs 和 node auth.test.cjs 可检查目录、题库与词表、章节专练的界面流程以及验证码登录流程。测试使用模拟页面元素和模拟接口，不访问外站，也不发送真实短信或邮件。node release.test.cjs 检查发布包体积与压缩规则：发布时会压掉排版空白和整行注释，但它断言压缩前后去掉这两样后逐字一致，页面标签、属性和可见文字都不能变。手机号登录、邮箱登录与云端存档的接口约定见 docs/worker-contract.md，服务器代码不在本仓库。发布包受 Worker 单次响应的体积上限约束，运行 node release.cjs --split dist 可把知识页拆成独立静态文件（node split.test.cjs 校验拆分结果），Worker 接上映射后就能继续扩页。
 
 ## 审核和发布
 
