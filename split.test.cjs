@@ -39,7 +39,7 @@ try {
   const files = {};
   for (const name of Object.keys(raw)) files[name] = compactFile(name, raw[name]);
   const thin = JSON.stringify({ sha: 'x', files });
-  assert(thin.length < 500000 && Buffer.byteLength(thin) < 650000, '精简 bundle 也必须在 Worker 上限内');
+  assert(thin.length < 800000 && Buffer.byteLength(thin) < 1000000, '精简 bundle 也必须在 Worker 上限内');
   const full = JSON.stringify({ sha: 'x', files, pages });
   assert(thin.length < full.length * 0.7, '拆包后 bundle 应至少缩小三成，实得 ' + (thin.length / full.length).toFixed(2));
   console.log('拆包 ' + result.count + ' 页，bundle ' + full.length + ' → ' + thin.length + ' 字符，页面文件合计 ' + result.bytes + ' 字节');

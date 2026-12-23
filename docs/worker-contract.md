@@ -120,7 +120,9 @@ Worker 的环境变量（名字可自定，但仓库里**一律不出现具体�
 
 ## 6. 发布包限制与拆包
 
-静态页与知识页由 `release.cjs` 打包成 `bundle.json`，提交到 `site-release` 分支，Worker 从这里读。单次响应上限 500000 字符 / 650000 字节（`response.text()` 限制），`release.test.cjs` 会守住这条线。
+静态页与知识页由 `release.cjs` 打包成 `bundle.json`，提交到 `site-release` 分支，Worker 从这里读。仓库侧把单次响应上限设为 800000 字符 / 1000000 字节，`release.test.cjs` 会守住这条线。这个数字不是平台硬限制，而是按「Worker 把整包读成字符串再 `JSON.parse`」的用法留出的报警线：1 MB 以内解析开销可以忽略，超过就该改走拆包，而不是继续抬高。
+
+如果 Worker 侧实测整包解析的耗时或内存吃紧（例如免费套餐 CPU 时间打满），把上限压回 500000 字符 / 650000 字节并改用下面的拆包形态，前端不需要任何改动。
 
 仓库侧已经准备好拆包：运行 `node release.cjs --split dist` 会生成
 

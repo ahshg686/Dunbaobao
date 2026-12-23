@@ -88,6 +88,10 @@ for (const group of Object.values(examples).filter(g => typeof g === 'string')) 
   assert.equal(unitOf('detective'), '人教版八下 · Unit 7 A Good Read');
   assert.equal(unitOf('charity'), '人教版八下 · Unit 8 Making a Difference');
   assert.equal(examples.juniorUnits.filter(unit => unit[2] === '八下').length, 8);
+  assert.equal(unitOf('flashcard'), '人教版九上 · Unit 3 Smart Learning');
+  assert.equal(unitOf('telescope'), '人教版九上 · Unit 6 Beyond Earth');
+  assert.equal(unitOf('rhythm'), '人教版九上 · Unit 7 Feel the Rhythm');
+  assert.equal(examples.juniorUnits.filter(unit => unit[2] === '九上').length, 8);
   assert.equal(unitOf('notaword'), '');
   assert.equal(unitLookup('高中', ['hypothesis'])('hypothesis'), '');
   assert(require('node:fs').readFileSync(__dirname + '/practice.html', 'utf8').includes('共 ' + pairs.length + ' 个单词'), '页面文案的词数应与词表一致');
@@ -123,8 +127,9 @@ console.log('Four pair decks passed');
 
 const {dailyDeck}=require('./practice.js');
 const {mathBank,mathUnits}=require('./catalog.js');
-assert.equal(mathUnits.length,25);
-assert.deepEqual(mathUnits.slice(19),['三角形的证明','不等式与不等式组','图形的平移与旋转','因式分解','分式与分式方程','平行四边形'],'八下六章顺序应与北师大版一致');
+assert.equal(mathUnits.length,31);
+assert.deepEqual(mathUnits.slice(19,25),['三角形的证明','不等式与不等式组','图形的平移与旋转','因式分解','分式与分式方程','平行四边形'],'八下六章顺序应与北师大版一致');
+assert.deepEqual(mathUnits.slice(25),['特殊平行四边形','一元二次方程','图形的相似','投影与视图','二次函数','概率的进一步认识'],'九上六章应按北师大版 2026 新教材顺序排列');
 assert.equal(new Set(mathBank.map(row=>row[2])).size,mathBank.length);
 for(const [unit,point,q,opts,key,why] of mathBank){
   assert(Number.isInteger(unit)&&unit>=0&&unit<mathUnits.length);

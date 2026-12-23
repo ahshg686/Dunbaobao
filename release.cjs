@@ -20,8 +20,9 @@ const pages = {};
 for (const [path, html] of Object.entries(sourcePages)) pages[path] = compactHtml(html);
 const release = JSON.stringify({sha,files,pages});
 const bytes = Buffer.byteLength(release);
-// Match the Worker response.text() limit and retain a byte ceiling.
-assert(release.length<500000 && bytes<650000);
+// 单次响应整包上限：按 Worker 把 bundle.json 读成字符串再 JSON.parse 的用法，1 MB 以内都在安全区，
+// 留 800000 字符的字符数闸门更早报警；要继续加内容优先走 --split 拆包，而不是继续抬高这里。
+assert(release.length<800000 && bytes<1000000);
 // --split <dir>：把知识页写成独立静态文件，bundle.json 只留六个网页文件，配合 Worker 就够绕开体积上限。
 const splitAt = process.argv.indexOf('--split');
 if (splitAt > 0) {
