@@ -147,3 +147,10 @@ assert(ids.get('wordTag').textContent.includes('中考高频'), '中考词应标
 zkBox.checked = false;
 zkBox.onchange();
 console.log('音标与中考筛选冒烟通过：音标、星级、只练中考词都正常');
+
+for (let i = 0; i < 4; i++) ids.get('miss').click();
+const listItems = ids.get('list').children;
+assert(listItems.some(item => item.className === 'unitHead'), '生词本应按单元分组：' + listItems.map(item => item.textContent).join(' | '));
+assert(/个单元/.test(ids.get('notebook').textContent), '生词本标题应给出单元数：' + ids.get('notebook').textContent);
+assert(!listItems.map(item => item.textContent).join(' ').includes('undefined'), '生词本不应出现 undefined');
+console.log('生词本按单元回看冒烟通过：分组标题、单元数与词条都正常');
