@@ -784,6 +784,41 @@ function englishWeek(start,previous){
   link.href=due?study.replace('#study','#wrong'):challenge?study.replace('#study','#challenge'):study;
   link.textContent=due?'今天有 '+due+' 个生词到期，去复习 →':challenge?'去单词闯关 →':'去教材背词 →';
 }
+// 英语打卡按整册、单单元、只练中考词分成多条记录，这里把它们合起来，同一个词只取最好的进度。
+function englishDecks(storage){
+  let store=storage;
+  if(!store){try{store=localStorage;}catch{return [];}}
+  if(!store||typeof store.length!=='number')return [];
+  const decks=[];
+  for(let i=0;i<store.length;i++){
+    const key=typeof store.key==='function'?store.key(i):null;
+    if(typeof key!=='string'||!key.startsWith('dbb.open.v1.初中'))continue;
+    let state;
+    try{state=JSON.parse(store.getItem(key)||'{}');}catch{continue;}
+    if(!state||typeof state!=='object')continue;
+    const suffix=key.slice('dbb.open.v1.初中'.length),picked=/^\.(\d+)$/.exec(suffix);
+    decks.push({unit:picked?Number(picked[1]):-1,zk:suffix==='#zk',history:state.history||{}});
+  }
+  return decks;
+}
+function wordMerge(decks){
+  const all={};
+  for(const deck of decks)for(const [word,row] of Object.entries(deck.history)){
+    const seen=all[word]??={passes:0,hard:false,due:0};
+    seen.passes=Math.max(seen.passes,row.passes||0);
+    seen.hard=seen.hard||!!row.hard;
+    if(row.hard)seen.due=seen.due?Math.min(seen.due,row.due):row.due;
+  }
+  return all;
+}
+function unitProgress(decks,now,units){
+  return decks.filter(deck=>deck.unit>=0&&units[deck.unit]).map(deck=>{
+    const rows=Object.values(deck.history),unit=units[deck.unit];
+    return {label:unit[2]+' '+unit[0].replace(/^Unit /,'U'),total:unit[1],learned:rows.length,
+      mastered:rows.filter(row=>row.passes>=5&&!row.hard).length,
+      due:rows.filter(row=>row.hard&&row.due<=now).length};
+  });
+}
 // 家长周报：只用本机已有记录拼一段能直接发出去的文字，不新增打卡和积分。
 function parentWeek(){
   const now=calendarDay(new Date()),week=weekReport(now,false),before=weekReport(now,true);
@@ -793,9 +828,13 @@ function parentWeek(){
   const answers=week.reduce((n,w)=>n+w.answers,0),shift=answers-before.reduce((n,w)=>n+w.answers,0);
   const total=rows.reduce((n,r)=>n+r.total,0),right=rows.reduce((n,r)=>n+r.right,0);
   const totalOld=older.reduce((n,r)=>n+r.total,0),rightOld=older.reduce((n,r)=>n+r.right,0);
-  const words=Object.entries(localData('dbb.open.v1.初中').history||{});
+  const decks=englishDecks(),merged=wordMerge(decks);
+  const words=Object.entries(merged);
   const mastered=words.filter(([,h])=>h.passes>=5&&!h.hard).length;
   const due=words.filter(([,h])=>h.hard&&h.due<=now).length;
+  const units=typeof juniorUnits!=='undefined'?juniorUnits:[];
+  const perUnit=unitProgress(decks,now,units);
+  const zkDeck=decks.find(deck=>deck.zk);
   const book=localData('dbb.textbook').weekly?.[start]||{};
   const lines=[dateText(start)+' 至 '+dateText(week[6].day)+' 学习周报'];
   lines.push('每日足迹：'+week.map((w,i)=>'周'+'一二三四五六日'[i]+(w.active?'✓':w.day>now?'·':'—')).join(' '));
@@ -806,7 +845,19 @@ function parentWeek(){
     lines.push('三科首次作答 '+right+' / '+total+' 题 · '+rate+'%'+(totalOld>=10?'（上周同期 '+oldRate+'%，'+(rate===oldRate?'持平':(rate>oldRate?'上升 ':'下降 ')+Math.abs(rate-oldRate)+' 个百分点）'):'')+'。');
     lines.push(rows.filter(r=>r.total).map(r=>r.name+' '+subjectLabel(r)).join('；')+'。');
   }
-  lines.push('人教版七上单词：已学 '+words.length+' 个，通过五次复习 '+mastered+' 个'+(due?'，'+due+' 个已到期待复习':'')+'。');
+  lines.push('人教版六册单词：已学 '+words.length+' 个，通过五次复习 '+mastered+' 个'+(due?'，'+due+' 个已到期待复习':'')+'。');
+  if(perUnit.length){
+    const busy=perUnit.slice().sort((a,b)=>b.learned-a.learned||b.due-a.due).slice(0,3);
+    lines.push('单元进度：'+busy.map(r=>r.label+' '+r.learned+'/'+r.total+(r.mastered?' · 掌握 '+r.mastered:'')+(r.due?' · '+r.due+' 词到期':'')).join('；')+'。');
+    const hot=perUnit.slice().sort((a,b)=>b.due-a.due)[0];
+    if(hot&&hot.due)lines.push('到期最多的是 '+hot.label+'（'+hot.due+' 词），先把它过一遍。');
+  }
+  if(zkDeck){
+    const zkRows=Object.values(zkDeck.history);
+    const zkDone=zkRows.filter(h=>h.passes>=5&&!h.hard).length;
+    const zkAll=typeof wordMeta==='object'&&wordMeta?Object.keys(wordMeta).filter(w=>wordMeta[w][2]===1).length:0;
+    if(zkRows.length)lines.push('中考高频词：已练 '+zkRows.length+' 个'+(zkAll?'（全册共 '+zkAll+' 个）':'')+'，掌握 '+zkDone+' 个。');
+  }
   if(book.words)lines.push('教材配套背词 '+book.words+' 个，本周新掌握 '+book.mastered+' 个。');
   const weak=rows.filter(r=>r.total>=5&&r.right<r.total&&r.errors.length).sort((a,b)=>a.right/a.total-b.right/b.total)[0];
   if(weak)lines.push('薄弱项：'+weak.name+'，'+skillNote(weak));

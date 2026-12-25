@@ -188,14 +188,30 @@ if (typeof document === 'undefined') {
     }
     el('know').onclick = () => mark(true);
     el('miss').onclick = () => mark(false);
+    const unitOrder = new Map(examples.juniorUnits.map((unit,index) => ['人教版' + (unit[2] || '') + ' · ' + unit[0], index]));
+    const unitOf = word => unitOrder.get(lookup(word)) ?? examples.juniorUnits.length;
     const hard = Object.keys(state.history).filter(w => state.history[w].hard)
-      .sort((a,b) => state.history[a].due - state.history[b].due);
-    el('notebook').textContent = '生词本 · ' + hard.length + ' 词';
+      .sort((a,b) => unitOf(a) - unitOf(b) || state.history[a].due - state.history[b].due);
+    const perUnit = new Map();
+    for (const word of hard) {
+      const label = lookup(word).replace('人教版','') || '未归类';
+      perUnit.set(label,(perUnit.get(label) || 0) + 1);
+    }
+    el('notebook').textContent = '生词本 · ' + hard.length + ' 词' + (perUnit.size ? ' · ' + perUnit.size + ' 个单元' : '');
     el('list').replaceChildren();
+    let openUnit = '';
     for (const w of hard) {
-      const item = document.createElement('li');
       const h = state.history[w];
       const wait = h.due - today();
+      const unit = lookup(w).replace('人教版','');
+      if (unit && unit !== openUnit) {
+        openUnit = unit;
+        const head = document.createElement('li');
+        head.className = 'unitHead';
+        head.textContent = unit + ' · ' + perUnit.get(unit) + ' 词';
+        el('list').append(head);
+      }
+      const item = document.createElement('li');
       item.textContent = w + ' · ' + bank[w] + ' · ' + h.passes + '/5 · ' + (wait > 0 ? wait + ' 天后' : '已到期');
       el('list').append(item);
     }

@@ -313,8 +313,37 @@ const parentLines=vm.runInNewContext(read('catalog.js')+'\n'+read('app.js')+';pa
 assert(parentLines.length>=5,'家长周报至少五行');
 assert(/学习周报$/.test(parentLines[0]));
 assert(parentLines[1].startsWith('每日足迹：'));
-assert(parentLines.some(line=>line.includes('人教版七上单词')));
+assert(parentLines.some(line=>line.includes('人教版六册单词')));
 assert.equal(parentLines.at(-1).startsWith('下周计划'),true);
+{ // 整册、单元、中考词三条进度要能合成一份周报，同一个词不重复计数
+  const now=new Date(),today=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000);
+  const data={
+    'dbb.open.v1.初中':JSON.stringify({days:3,history:{apple:{passes:5,hard:false},banana:{passes:1,hard:true,due:today-1}}}),
+    'dbb.open.v1.初中.0':JSON.stringify({days:1,history:{apple:{passes:2,hard:true,due:today+1},'moon cake':{passes:5,hard:false}}}),
+    'dbb.open.v1.初中#zk':JSON.stringify({days:2,history:{ability:{passes:5,hard:false},abroad:{passes:2,hard:true,due:today-2}}}),
+    'dbb.week':JSON.stringify({[today]:{reading:2}}),
+  };
+  const store={data,get length(){return Object.keys(this.data).length;},key(i){return Object.keys(this.data)[i];},getItem(k){return this.data[k]??null;},setItem(k,v){this.data[k]=v;}};
+  const lines=vm.runInNewContext(read('catalog.js')+'\n'+read('wordmeta.js')+'\n'+read('app.js')+';parentWeek()',{document:{createElement,querySelector},localStorage:store,Date,Math,JSON,Object,Array,String,Number,Boolean,Set,Map,parseInt,parseFloat,isNaN});
+  const decks=vm.runInNewContext(read('catalog.js')+'\n'+read('app.js')+';englishDecks()',{document:{createElement,querySelector},localStorage:store});
+  assert.equal(decks.length,3,'应识别出三条英语进度');
+  assert.equal(decks.filter(d=>d.zk).length,1);
+  const merged=vm.runInNewContext(read('catalog.js')+'\n'+read('app.js')+';wordMerge(englishDecks())',{document:{createElement,querySelector},localStorage:store});
+  assert.equal(Object.keys(merged).length,5,'同一个词只算一次');
+  assert.equal(merged.apple.passes,5,'同一词取最高通过次数');
+  const wordLine=lines.find(line=>line.includes('人教版六册单词'));
+  assert(wordLine.includes('已学 5 个'),'已学词数应为 5：'+wordLine);
+  assert(wordLine.includes('通过五次复习 2 个'),'掌握词数应为 2：'+wordLine);
+  assert(lines.some(line=>line.includes('单元进度：')&&line.includes('七上')),'应给出单元进度：'+lines.join(' | '));
+  const zkLine=lines.find(line=>line.includes('中考高频词'));
+  assert(zkLine&&zkLine.includes('已练 2 个'),'应给出中考词进度：'+zkLine);
+  assert(zkLine.includes('全册共 560 个'),'应说明中考词总量：'+zkLine);
+  assert(!lines.join('').includes('undefined')&&!lines.join('').includes('NaN'),'周报不应出现 undefined 或 NaN');
+  // 有单元词到期时要点名先复习
+  store.data['dbb.open.v1.初中.0']=JSON.stringify({days:1,history:{apple:{passes:2,hard:true,due:today-1},'moon cake':{passes:5,hard:false}}});
+  const dueLines=vm.runInNewContext(read('catalog.js')+'\n'+read('wordmeta.js')+'\n'+read('app.js')+';parentWeek()',{document:{createElement,querySelector},localStorage:store,Date,Math,JSON,Object,Array,String,Number,Boolean,Set,Map,parseInt,parseFloat,isNaN});
+  assert(dueLines.some(line=>line.includes('到期最多的是 七上')),'单元词到期时要点名：'+dueLines.join(' | '));
+}
 console.log('Parent weekly report text passed');
 { // 学习记录导出与导入：只处理 dbb.* 键，坏文件要拒绝
   const [backupData,restoreData]=vm.runInNewContext(read('catalog.js')+'\n'+read('app.js')+';[backupData,restoreData]',{document:{createElement,querySelector}});

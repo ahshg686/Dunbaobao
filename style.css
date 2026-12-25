@@ -40,6 +40,8 @@ footer{padding:16px 0 40px}
 #answer{display:block;font:inherit;padding:10px;margin:12px auto;border-radius:12px;border:1px solid #86b39f;max-width:100%;text-align:center}
 #steps{margin:16px 0}
 summary{cursor:pointer;font-weight:bold;margin:15px 0}
+.unitHead{list-style:none;margin:12px 0 4px;color:#175946;font-weight:bold;font-size:.92em}
+.unitHead:first-child{margin-top:4px}
 #warning{color:#973800}
 
 .pickers,#grades,#terms,.unitRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
