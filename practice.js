@@ -284,7 +284,17 @@ if (typeof document === 'undefined') {
     problem();
   };
   const daily=setupDaily(el,warning);
+  let endCoach;
   function route() {
+    if(endCoach)endCoach();
+    window.onkeydown=null;
+    const tool=location.hash.slice(1);
+    const coaching=['listen','exam','insights','report'].includes(tool);
+    el('coach').hidden=!coaching;
+    document.querySelectorAll?.('.studyTools a').forEach(a=>{
+      if(a.hash===location.hash)a.setAttribute('aria-current','page');
+      else a.removeAttribute('aria-current');
+    });
     if(location.hash==='#junior')grade.value='初中';
     if(location.hash==='#myUnit')wordUnit.value=String(currentRange().en);
     const active=/^#(daily|review[012]?|drill[012]|unit\d+)$/.test(location.hash);
@@ -294,8 +304,9 @@ if (typeof document === 'undefined') {
     el('pair').hidden = !pair;
     document.querySelector('main').classList.toggle('playing',pair);
     el('fractions').hidden = !math;
-    el('english').hidden = math || pair || active;
+    el('english').hidden = math || pair || active || coaching;
     document.querySelector('footer').hidden=pair || active;
+    if(coaching){endCoach=studyCoach(el('coach'),tool);return;}
     if(active) return daily();
     if (pair) return;
     if (math) problem(); else cards();
@@ -733,4 +744,239 @@ function setupDaily(el,warning){
   let date=today();
   setInterval(()=>{if(date!==today()){date=today();refresh();}},10000);
   return render;
+}
+
+function studyCoach(root,tool){
+  const r=currentRange(),day=today(),words=juniorExamples.split('|').map(w=>w.split(' '));
+  const heading={listen:'英语听写',exam:'单元模拟测验',report:'我的学习报告',insights:'数学薄弱点'};
+  const history=key=>{try{return JSON.parse(localStorage.getItem('dbb.'+key))||{};}catch{return {};}};
+  const sessions=sessionLog(day),summary=learningSummary(day,history('daily'),savedRanges(),sessions);
+  let voice=null,active=true;
+  function silence(){if(voice){voice.onerror=null;window.speechSynthesis?.cancel();voice=null;}}
+  function node(tag,text,parent=root,cls=''){
+    const n=document.createElement(tag);
+    if(text!==undefined)n.textContent=text;
+    if(cls)n.className=cls;
+    parent.append(n);return n;
+  }
+  function button(text,click,parent=root,style=''){
+    const b=node('button',text,parent,style);b.type='button';b.onclick=click;return b;
+  }
+  function link(text,url,parent=root){const a=node('a',text,parent);a.href=url;return a;}
+  function start(title=heading[tool]){
+    silence();root.replaceChildren();
+    node('small',r.label+'  /  自主学习',root,'eyebrow');
+    const h=node('h1',title);h.id='coachTitle';h.tabIndex=-1;h.focus({preventScroll:true});
+  }
+  function select(label,rows,value){
+    const wrapper=node('label',label),s=node('select',undefined,wrapper);
+    for(const [key,title] of rows)s.add(new Option(title,String(key)));
+    s.value=String(value);return s;
+  }
+  function ids(from,to){return Array.from({length:to-from+1},(_,i)=>from+i);}
+  function unitIds(unit){
+    const from=juniorUnits.slice(0,unit).reduce((n,u)=>n+u[1],0);
+    return ids(from,from+juniorUnits[unit][1]-1);
+  }
+  const chapterIds=unit=>mathBank.map((q,i)=>q[0]===unit?i:-1).filter(i=>i>=0);
+  function log(mode,answers,range=r.value){
+    const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+    const data={date:today(),mode,range,answers};
+    sessions[id]=data;
+    try{
+      const latest=sessionLog(today());latest[id]=data;
+      localStorage.setItem('dbb.sessions',JSON.stringify(latest));
+    }catch{node('p','本机存储不可用，请在离开前记下本次结果。');}
+  }
+  function progress(n,total){
+    const bar=node('progress');bar.max=total;bar.value=n;bar.setAttribute('aria-label','已完成 '+n+' 题');
+    node('small','第 '+(n+1)+' / '+total+' 题');
+  }
+  function listen(list,retry=false,unit=r.en){
+    const answers=[];
+    function ask(){
+      const i=answers.length,id=list[i],[word,meaning]=words[id];
+      start(retry?'错词再听':'听声音，写单词');progress(i,list.length);
+      const controls=node('div','',root,'coachRow');
+      const msg=node('p','点击播放，可重复听。');msg.setAttribute('role','status');
+      function play(rate){
+        silence();
+        const fallback=()=>{msg.textContent='设备暂时无法朗读，改看中文拼写。'+meaning;};
+        if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return fallback();
+        try{
+          const u=new SpeechSynthesisUtterance(word);
+          voice=u;u.lang='en-US';u.rate=rate;
+          u.onerror=()=>{if(active&&voice===u)fallback();};
+          u.onend=()=>{if(voice===u)msg.textContent='听清了吗？可以再播放一次。';};
+          msg.textContent='正在播放…';
+          speechSynthesis.speak(u);
+        }catch{fallback();}
+      }
+      button('▶ 播放',()=>play(.88),controls,'primary');
+      button('慢速播放',()=>play(.58),controls);
+      button('看中文提示',()=>{silence();msg.textContent=meaning;},controls);
+      const label=node('label','写出英文单词'),input=node('input',undefined,label);
+      input.type='text';input.autocomplete='off';input.spellcheck=false;input.maxLength=60;
+      input.setAttribute('autocapitalize','none');input.setAttribute('autocorrect','off');
+      input.enterKeyHint='done';
+      const row=node('div','',root,'coachRow');
+      const submit=skip=>{
+        if(input.disabled)return;
+        const text=input.value.trim().toLowerCase();
+        if(!skip&&!text){msg.textContent='请填写单词，或选择「还不会」。';input.focus();return;}
+        silence();input.disabled=true;row.replaceChildren();
+        const ok=!skip&&text===word.toLowerCase();answers.push([id,ok]);
+        const feedback=node('div','',root,'coachFeedback');
+        node('b',ok?'拼写正确':'再记一遍',feedback);
+        node('p',word+' · '+meaning,feedback);
+        const next=button(answers.length===list.length?'查看成绩':'下一个',()=>{
+          if(answers.length<list.length)return ask();
+          start('听写结果');log(retry?'retry':'listen',answers,[r.term,unit,r.ma].join(':'));
+          const missed=answers.filter(a=>!a[1]).map(a=>a[0]);
+          node('h2','拼对 '+(list.length-missed.length)+' / '+list.length+' 词');
+          if(missed.length){
+            for(const index of missed)node('p',words[index].join(' · '));
+            button('只听写这 '+missed.length+' 个错词',()=>listen(missed,true),root,'primary');
+          }else node('p','全部拼对了。明天再听一次，看看还能记住多少。');
+          if(tool==='report')button('返回报告',home);else{link('查看学习报告 →','#report');button('选择其他单元',home);}
+        },root,'primary');
+        next.focus();
+      };
+      button('检查拼写',()=>submit(false),row,'primary');
+      button('还不会',()=>submit(true),row);
+      input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)submit(false);};
+      play(.88);
+    }
+    ask();
+  }
+  function exam(list,label){
+    const questions=list.map(id=>{
+      const [unit,topic,q,opts,key,why]=mathBank[id];
+      const order=shuffled([0,1,2,3]);
+      return {id,topic,q,opts:order.map(i=>opts[i]),key:order.indexOf(key),why,unit};
+    });
+    let index=0;
+    function ask(){
+      const q=questions[index];start(label);progress(index,list.length);
+      node('h2',q.q);
+      const choices=node('div','',root,'examChoices');
+      const buttons=q.opts.map((opt,i)=>button('ABCD'[i]+'. '+opt,()=>{
+        q.answer=i;refresh();
+      },choices));
+      const nav=node('div','',root,'coachRow');
+      const prev=button('上一题',()=>{index--;ask();},nav);prev.disabled=!index;
+      const next=button(index===list.length-1?'交卷并批改':'下一题',()=>{
+        if(index<list.length-1){index++;ask();return;}
+        if(!confirm('交卷后将显示成绩和解析，确认交卷吗？'))return;
+        const answers=questions.map(t=>[t.id,t.answer===t.key]);
+        start('测验结果');log('math',answers,[r.term,r.en,questions[0].unit].join(':'));
+        const right=answers.filter(a=>a[1]).length;
+        node('h2',Math.round(100*right/list.length)+' 分 · 答对 '+right+' / '+list.length+' 题');
+        node('small','每题同分，按百分制四舍五入。');
+        const missed=questions.filter(t=>t.answer!==t.key);
+        if(missed.length)button('错题重练 · 不计入本次成绩',()=>retryMath(missed),root,'primary');
+        link('查看数学薄弱点 →','#insights');
+        for(const [i,t] of questions.entries()){
+          const details=node('details');details.open=t.answer!==t.key;
+          node('summary',(i+1)+'. '+(details.open?'待订正':'答对')+' · '+t.topic,details);
+          node('p',t.q,details);node('p','你选了 '+t.opts[t.answer]+'，正确答案为 '+t.opts[t.key],details);
+          node('p',t.why,details);
+        }
+        button('重新组卷',home);
+      },nav,'primary');
+      function refresh(){buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(q.answer===i)));next.disabled=q.answer==null;}
+      refresh();
+    }
+    ask();
+  }
+  function retryMath(cards){
+    let pos=0;
+    function ask(){
+      start('知识点巩固');progress(pos,cards.length);
+      const card=cards[pos];
+      node('small',card.topic);node('h2',card.q);
+      const row=node('div','',root,'examChoices');
+      for(const [i,option] of card.opts.entries())button(option,()=>{
+        row.replaceChildren();
+        node('b',i===card.key?'答对了！':'正确答案是 '+card.opts[card.key]);
+        node('p',card.why);
+        button(pos+1===cards.length?'完成练习':'下一题',()=>{if(++pos<cards.length)ask();else home();},root,'primary');
+      },row);
+    }
+    ask();
+  }
+  function weak(){
+    node('p','近 30 天按数学错题次数排序。最后一次答错后，在两个不同日期独立答对才移出。');
+    node('small','统计三科练习中的数学题和已交卷的数学测验。即时重练不计入。');
+    if(!summary.weak.length){
+      node('h2','目前没有待巩固的数学题');
+      link('先做一份单元测验 →','#exam');
+    }
+    for(const item of summary.weak){
+      const card=node('section','',root,'coachFeedback');
+      node('small',mathUnits[item.unit]+' · 错 '+item.wrong+' 次 / 共 '+item.total+' 次',card);
+      node('h3',item.name,card);
+      const ids=chapterIds(item.unit).filter(i=>mathBank[i][1]===item.name);
+      const row=mathBank[ids[0]];
+      const follow=mathFollowup(row[2],mathUnits[item.unit]+' · '+item.name,mathBank,mathUnits);
+      const cards=[{topic:item.name,q:row[2],opts:row[3],key:row[4],why:row[5]}];
+      if(follow?.same)cards.push(follow);
+      button('练这个知识点',()=>retryMath(cards),card,'primary');
+      link('整章专练 →','#unit'+item.unit,card);
+    }
+    if(summary.stable.length)node('p','已在不同日期答对的知识点：'+summary.stable.map(s=>s.name).join('、'));
+  }
+  function report(){
+    const {chart,days,testCount}=summary;
+    const values=chart.reduce((a,b)=>[a[0]+b[0],a[1]+b[1]],[0,0]);
+    node('h2','近 7 天练习 '+days+' 天');
+    node('p','共答 '+values[1]+' 题 · 正确 '+values[0]+' 题 · 完成 '+testCount+' 份测验');
+    const grid=node('div','',root,'coachChart');
+    chart.forEach(([right,total],i)=>{
+      const n=node('div','',grid),date=new Date((day+i-6)*86400000);
+      node('b',total?right+'/'+total:'—',n);
+      const bar=node('meter',undefined,n);bar.max=total||1;bar.value=right;
+      bar.setAttribute('aria-label','正确 '+right+' 题，共 '+total+' 题');
+      node('small',(date.getUTCMonth()+1)+'/'+date.getUTCDate(),n);
+    });
+    node('small','每天答对数 / 作答数。包含三科首次作答、听写和数学测验。错词重听与即时加练不重复计分。');
+    const rows=Object.values(sessions).filter(s=>s.date>=day-6&&s.date<=day);
+    const dict=rows.filter(s=>s.mode==='listen').flatMap(s=>s.answers);
+    const mistakes=new Set(dict.filter(a=>!a[1]).map(a=>a[0]));
+    node('h3','听写 · '+dict.filter(a=>a[1]).length+' / '+dict.length+' 词正确');
+    if(mistakes.size){
+      node('p','近期拼错过：'+[...mistakes].slice(-10).map(i=>words[i][0]).join('、'));
+      button('重听最近的错词',()=>listen([...mistakes].reverse().slice(0,15),true),root,'primary');
+    }else link('开始单元听写 →','#listen');
+    node('h3','数学 · '+summary.weak.length+' 个知识点待巩固');
+    node('p',summary.weak.length?'建议先练「'+summary.weak[0].name+'」。':'通过不同日期的练习检查掌握情况。');
+    if(summary.stable.length)node('p','近 30 天已在不同日期答对：'+summary.stable.map(s=>s.name).join('、'));
+    link('查看近 30 天薄弱点 →','#insights');
+    for(const s of rows.filter(s=>s.mode==='math').reverse().slice(0,5)){
+      const t=parseRange(s.range),d=new Date(s.date*86400000);
+      node('p',(d.getUTCMonth()+1)+'/'+d.getUTCDate()+' · '+t.label+' '+mathUnits[t.ma]+' · '+s.answers.filter(a=>a[1]).length+'/'+s.answers.length);
+    }
+  }
+  function home(){
+    start();
+    if(tool==='report')return report();
+    if(tool==='insights')return weak();
+    if(tool==='listen'){
+      node('p','每组最多 10 词，优先听写本单元近期拼错的词。支持慢速重播和中文提示。');
+      const unit=select('人教版英语',ids(r.first,r.en).map(i=>[i,juniorUnits[i][0]]),r.en);
+      button('开始听写',()=>{
+        const missed=new Set(Object.values(sessions).filter(s=>s.mode==='listen'&&s.date>=day-6).flatMap(s=>s.answers).filter(a=>!a[1]).map(a=>a[0]));
+        const list=shuffled(unitIds(+unit.value)).sort((a,b)=>Number(missed.has(b))-Number(missed.has(a)));
+        listen(list.slice(0,10),false,+unit.value);
+      },root,'primary');
+    }else{
+      node('p','每卷 8 题，选项随机排序。可以返回修改，交卷后查看分数和分步解析。');
+      const chapter=select('北师大版数学',ids(r.start,r.ma).map(i=>[i,mathUnits[i]]),r.ma);
+      button('开始测验',()=>exam(shuffled(chapterIds(+chapter.value)).slice(0,8),mathUnits[+chapter.value]),root,'primary');
+    }
+    node('small','只列出本册已学范围。完成后自动保存到本机，途中离开会放弃本轮。');
+    link('返回首页调整进度 →','index.html#today');
+  }
+  home();
+  return ()=>{active=false;silence();};
 }

@@ -2142,6 +2142,7 @@ function readStudyFile(data,day){
   for(const [k,row] of Object.entries(data.daily)){
     if(!validDate(k)||!Array.isArray(row)||row.length>9||!row.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=(i%3===1?3:1)))fail();
   }
+  if(data.sessions!==undefined&&(!dict(data.sessions)||Object.entries(data.sessions).some(([id,s])=>!validSession(id,s,day))))fail();
   if(data.scopes!==undefined){
     if(!dict(data.scopes))fail();
     for(const [d,s] of Object.entries(data.scopes))if(!validDate(d)||!data.daily[d]?.length||!parseRange(s))fail();
@@ -2169,7 +2170,7 @@ function mergeStudyFile(local,incoming){
       if(r&&!review[id])review[id]={passes:r.passes,due:r.due};
     });
   }
-  return {format:'dbb-study-1',daily,review,scopes,stars:{...incoming.stars,...local.stars},labs:[...new Set([...local.labs,...incoming.labs])],conflicts};
+  return {format:'dbb-study-1',sessions:{...incoming.sessions,...local.sessions},daily,review,scopes,stars:{...incoming.stars,...local.stars},labs:[...new Set([...local.labs,...incoming.labs])],conflicts};
 }
 function setupStudyFiles(){
   const info=find('#fileInfo'),input=find('#studyFile'),restore=find('#restoreStudy');
@@ -2177,7 +2178,7 @@ function setupStudyFiles(){
   function snapshot(){
     const get=k=>JSON.parse(localStorage.getItem('dbb.'+k)||'{}');
     const labs=campLabs.map((_,i)=>i).filter(i=>localStorage.getItem('dbb.camp.v1.'+i)==='done');
-    return readStudyFile({format:'dbb-study-1',daily:get('daily'),scopes:get('daily.scopes'),review:get('daily.review'),stars:get('stars'),labs},calendarDay(new Date()));
+    return readStudyFile({format:'dbb-study-1',daily:get('daily'),sessions:get('sessions'),scopes:get('daily.scopes'),review:get('daily.review'),stars:get('stars'),labs},calendarDay(new Date()));
   }
   const full=find('#backupAll');
   full.hidden=location.hostname!=='dunbaobao.com';
@@ -2210,7 +2211,7 @@ function setupStudyFiles(){
       if(input.files[0]!==file)return;
       previous=snapshot();pending=mergeStudyFile(previous,data);
       if(preview){pending.books=data.books;pending.selected=data.selected;}
-      info.textContent='文件含 '+Object.keys(data.daily).length+' 天练习、'+Object.keys(data.review).length+' 条订正、'+Object.keys(data.stars).length+' 颗学习星、'+data.labs.length+' 个实验。'+pending.conflicts+' 天答案冲突。冲突时保留本机答案和订正，合并后刷新。';
+      info.textContent='文件含 '+Object.keys(data.sessions||{}).length+' 次听写与测验、'+Object.keys(data.daily).length+' 天练习、'+Object.keys(data.review).length+' 条订正、'+Object.keys(data.stars).length+' 颗学习星、'+data.labs.length+' 个实验。'+pending.conflicts+' 天答案冲突。冲突时保留本机答案和订正，合并后刷新。';
       if(preview)info.textContent+=' 可恢复 '+preview.added+' 册教材，保留本机进度不同的 '+preview.conflicts+' 册。请先关闭教材页。';
       restore.hidden=false;
     }catch{info.textContent='文件无效或无法读取，请选择本站下载的学习备份。';}
@@ -2220,7 +2221,7 @@ function setupStudyFiles(){
     const undo=[];
     try{
       if(JSON.stringify(previous)!==JSON.stringify(snapshot())){info.textContent='本机记录已变化，请重新选择文件。';return;}
-      const rows=[['dbb.daily.scopes',JSON.stringify(pending.scopes||{})],['dbb.daily',JSON.stringify(pending.daily)],['dbb.daily.review',JSON.stringify(pending.review)],['dbb.stars',JSON.stringify(pending.stars)],...pending.labs.map(i=>['dbb.camp.v1.'+i,'done'])];
+      const rows=[['dbb.sessions',JSON.stringify(pending.sessions||{})],['dbb.daily.scopes',JSON.stringify(pending.scopes||{})],['dbb.daily',JSON.stringify(pending.daily)],['dbb.daily.review',JSON.stringify(pending.review)],['dbb.stars',JSON.stringify(pending.stars)],...pending.labs.map(i=>['dbb.camp.v1.'+i,'done'])];
       for(const [key,value] of rows){
         const old=localStorage.getItem(key);
         if(old===value)continue;
@@ -2269,7 +2270,7 @@ function autoMatches(auth,current){
   return !!auth?.device&&!!auth.revision&&['owner','student'].includes(current.role)&&current.device===auth.device&&current.revision===auth.revision;
 }
 function missingProgress(old,data,day=calendarDay(new Date())){
-  return Object.keys(old.books).some(id=>{
+  return Object.keys(old.sessions||{}).some(id=>!data.sessions?.[id])||Object.keys(old.books).some(id=>{
     const a=old.books[id],b=data.books[id];
     if(!b||a.days>b.days||Object.keys(a.history).some(word=>!Object.hasOwn(b.history,word)))return true;
     if(a.days===b.days&&!a.task?.done&&a.task?.status.some(Boolean)){
@@ -2339,14 +2340,14 @@ function setupCloud(snapshot,apply){
     data.books=(await transferBooks('export')).plans;
     data.selected=find('#taskBook').value;
     const n=Object.keys(data.books).length,days=Object.keys(data.daily).length;
-    if(!n&&!days&&!data.labs.length&&!Object.keys(data.stars).length)return '本机还没有可保存的记录。';
+    if(!n&&!days&&!Object.keys(data.sessions).length&&!data.labs.length&&!Object.keys(data.stars).length)return '本机还没有可保存的记录。';
     if(session.revision){
       const old=(await call('read')).data;
       if(missingProgress(old,data))
         return '云端有本机缺少的学习进度，已停止覆盖。请先恢复或用原设备保存。';
     }
     const enable=choice.checked;
-    if(!confirm((enable?'保存并开启本机自动上传。':'手动保存，关闭本机自动上传。')+'将本机 '+n+' 册英语、'+days+' 天三科练习及相关进度上传到当前学生账号。'+(session.revision?'这会替换上次存档。':'')+'确认保存？'))return '已取消。';
+    if(!confirm((enable?'保存并开启本机自动上传。':'手动保存，关闭本机自动上传。')+'将本机 '+n+' 册英语、'+days+' 天三科练习、'+Object.keys(data.sessions).length+' 次听写与测验上传到当前学生账号。'+(session.revision?'这会替换上次存档。':'')+'确认保存？'))return '已取消。';
     const payload={data,consent:true};
     if(new Blob([JSON.stringify(payload)]).size>730000)return '存档过大，请下载本地备份。';
     const result=await call('save',payload);
@@ -2359,7 +2360,7 @@ function setupCloud(snapshot,apply){
     const data=readStudyFile(row.data,calendarDay(new Date()));
     const merged=mergeStudyFile(before,data);
     const preview=await transferBooks('check',data.books);
-    if(!confirm('将恢复 '+preview.added+' 册英语，保留本机进度不同的 '+preview.conflicts+' 册。合并 '+Object.keys(data.daily).length+' 天三科练习，'+merged.conflicts+' 天答案冲突时保留本机。确认后刷新页面。'))return '已取消。';
+    if(!confirm('将恢复 '+preview.added+' 册英语，保留本机进度不同的 '+preview.conflicts+' 册。合并 '+Object.keys(data.daily).length+' 天三科练习、'+Object.keys(data.sessions||{}).length+' 次听写与测验，'+merged.conflicts+' 天答案冲突时保留本机。确认后刷新页面。'))return '已取消。';
     if(JSON.stringify(before)!==JSON.stringify(snapshot()))return '本机进度已变化，请重新恢复。';
     disableAuto();
     const result=await transferBooks('restore',data.books);
