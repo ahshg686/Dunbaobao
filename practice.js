@@ -9,6 +9,12 @@ const intervals = [1,2,4,7,15];
 function today(date = new Date()) {
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
 }
+function reviewQuota(due,hard,late) {
+  // 只把到期生词和已逾期的熟词计为优先任务，避免次日全部回放。
+  const pressure=hard+late;
+  const target=pressure>=15?15:pressure>=7?10:pressure>=4?6:3;
+  return Math.min(due,target);
+}
 function schedule(state, words, day) {
   if (state.day === day) {
     // Keep completed days closed and preserve the order of unfinished cards.
@@ -25,7 +31,10 @@ function schedule(state, words, day) {
     .sort((a,b) => Number(history[b].hard) - Number(history[a].hard)
       || history[a].due - history[b].due || history[b].misses - history[a].misses);
   const fresh = words.filter(w => !history[w]);
-  const count = Math.min(reviews.length, Math.max(3, dailyLimit - fresh.length));
+  const hard=reviews.filter(w=>history[w].hard).length;
+  const late=reviews.filter(w=>!history[w].hard&&history[w].due<day).length;
+  const count=Math.min(reviews.length,Math.max(reviewQuota(reviews.length,hard,late),dailyLimit-fresh.length));
+  state.reviewCount=count;
   state.queue = reviews.slice(0,count).concat(fresh.slice(0,dailyLimit-count));
   state.total = state.queue.length;
   state.day = day;
@@ -140,7 +149,7 @@ if (typeof document === 'undefined') {
     save(key,state);
     const word = state.queue[0];
     const unit = word ? lookup(word) : '';
-    el('stats').textContent = '累计打卡 ' + state.days + ' 天 · 今日完成 ' + (state.total-state.queue.length) + '/' + state.total + (unit ? ' · ' + unit : '') + (zk ? ' · 只练中考词' : '');
+    el('stats').textContent = '累计打卡 ' + state.days + ' 天 · 今日完成 ' + (state.total-state.queue.length) + '/' + state.total + (Number.isInteger(state.reviewCount)?' · 复习 '+state.reviewCount+' 词，新学 '+(state.total-state.reviewCount)+' 词':'') + (unit ? ' · ' + unit : '') + (zk ? ' · 只练中考词' : '');
     el('word').textContent = word || (state.total ? '今日已完成' : '今天暂无到期词');
     const detail = word ? info(word) : null;
     el('phonetic').textContent = detail && detail[0] ? '/' + detail[0] + '/' : '';
@@ -418,6 +427,56 @@ function setupPair(el) {
 
 if(typeof document==='undefined')module.exports.dailyDeck=require('./catalog.js').dailyDeck;
 
+// 一章一例。题干、四个选项、正确下标和解析与原题库保持同一格式。
+const extraMath=[
+ ['立体图形的面','下列几何体中，只有一个曲面且没有平面的是？',['圆柱','圆锥','球','长方体'],2,'球的表面全是曲面。圆柱与圆锥都有平面底面。'],
+ ['乘方与相反数','计算 −(−4)²。',['16','−16','8','−8'],1,'括号内的 −4 平方得到 16，再取相反数得到 −16。'],
+ ['合并同类项','化简 7a − 2b − 3a + b。',['4a − b','4a + b','10a − b','3a'],0,'将 a 和 b 的系数分别相加，得到 (7−3)a + (−2+1)b。'],
+ ['余角与补角','一个角的余角是 28°，它的补角是多少？',['62°','152°','118°','28°'],2,'原角为 90°−28°=62°，补角为 180°−62°=118°。'],
+ ['去括号解方程','解方程 3(x − 2) = x + 8。',['x=1','x=7','x=5','x=2'],1,'展开得 3x−6=x+8，移项得 2x=14，所以 x=7。'],
+ ['扇形圆心角','扇形统计图中，步行人数占 35%，对应的圆心角是多少？',['35°','105°','135°','126°'],3,'整圆为 360°，用 360°×0.35 得 126°。'],
+ ['幂的乘方','化简 (x³)⁴。',['x⁷','x¹²','4x³','x⁸¹'],1,'幂的乘方，底数不变，指数相乘，3×4=12。'],
+ ['同旁内角','两条平行线被第三条直线所截，一对同旁内角相差 34°，较小角是多少？',['73°','56°','107°','34°'],0,'同旁内角互补，较小角为 (180°−34°)÷2=73°。'],
+ ['关系式求值','水箱水量 y=42−3t（升），t 为分钟。第 8 分钟末剩多少升？',['24','34','18','39'],2,'代入 t=8，先乘后减，42−3×8=18。'],
+ ['三角形内角和','三角形三个内角之比为 2∶3∶4，最大角为多少？',['40°','60°','90°','80°'],3,'180° 平分为 9 份，每份 20°，最大角占 4 份。'],
+ ['等腰三角形的底角','等腰三角形的顶角为 46°，一个底角是多少？',['67°','134°','46°','23°'],0,'两底角相等，每个为 (180°−46°)÷2。'],
+ ['摸球的概率','袋中有 5 个白球、3 个黑球，除颜色外都一样。随机摸一个，黑球的概率是？',['3/5','5/8','3/8','1/3'],2,'8 个等可能结果中有 3 个黑球。'],
+ ['勾股定理求直角边','直角三角形的斜边为 17，一条直角边为 8，另一条直角边多长？',['9','15','19','25'],1,'另一条直角边的平方为 17²−8²=225，正平方根为 15。'],
+ ['算术平方根','0.81 的算术平方根是多少？',['±0.9','−0.9','0.09','0.9'],3,'0.9²=0.81，算术平方根取非负值。'],
+ ['关于 x 轴对称','点 (−6, 4) 关于 x 轴的对称点是？',['(6,4)','(−6,−4)','(6,−4)','(4,−6)'],1,'横坐标不变，纵坐标变为相反数。'],
+ ['与 y 轴的交点','直线 y=−3x+12 与 y 轴的交点是？',['(0,12)','(4,0)','(0,−3)','(12,0)'],0,'在 y 轴上 x=0，因此 y=12。'],
+ ['代入消元','已知 y=2x−1 且 x+y=14，求 x。',['4','9','5','7'],2,'代入得 x+2x−1=14，整理得 3x=15。'],
+ ['中位数','数据 11、4、8、3、9、7 的中位数是多少？',['8','7','9','7.5'],3,'排成 3、4、7、8、9、11，取中间两个数的平均值。'],
+ ['平行线的判定','同一平面内，两直线被第三条直线所截，哪项足以证明两直线平行？',['同旁内角相等','内错角相等','同位角互补','一对对顶角相等'],1,'内错角相等，两直线平行。对顶角相等并不要求两线平行。'],
+ ['等腰三角形的周长','等腰三角形两边长分别是 4 和 9，它的周长是多少？',['17','21','22','13'],2,'4+4<9，所以腰不能是 4。两腰为 9，周长为 9+9+4。'],
+ ['不等式两边除以负数','解不等式 5−3x ≥ 17。',['x≥−4','x≤−4','x≤4','x≥4'],1,'先得 −3x≥12。两边除以 −3 时改变不等号方向。'],
+ ['点的平移','点 (−2,5) 先向右移 6，再向下移 3，得到什么点？',['(4,2)','(−8,2)','(4,8)','(1,−1)'],0,'向右使横坐标加 6，向下使纵坐标减 3。'],
+ ['平方差公式','把 25x²−49 分解因式。',['(5x−7)²','(25x−7)(x+7)','(5x+7)²','(5x−7)(5x+7)'],3,'原式是 (5x)²−7²，用两数的差乘两数的和。'],
+ ['分式有意义的条件','使分式 4/(2x+7) 有意义的条件是？',['x≠0','x≠7/2','x≠−7/2','x>0'],2,'分母不能为 0，因此 2x+7≠0。'],
+ ['平行四边形的邻角','平行四边形的一个内角为 113°，它的邻角是多少？',['67°','113°','77°','57°'],0,'平行四边形的邻角互补，所以用 180° 减 113°。'],
+ ['菱形的面积','菱形两条对角线长为 10 和 14，面积是多少？',['140','70','24','35'],1,'菱形面积等于两条对角线长的乘积的一半。'],
+ ['根的判别式','方程 x²−6x+11=0 有几个实数根？',['2 个不同的','2 个相同的','没有实数根','无数个'],2,'判别式为 (−6)²−4×11=−8，小于 0。'],
+ ['相似三角形的面积比','两相似三角形对应边长比为 3∶7，面积比为多少？',['3∶7','6∶14','9∶7','9∶49'],3,'面积比是相似比的平方，3²∶7²=9∶49。'],
+ ['圆柱的俯视图','一个正圆柱的底面水平放置，从正上方向下看到的轮廓是？',['圆','矩形','椭圆','三角形'],0,'沿轴线方向投影，上下两个圆形底面完全重合。'],
+ ['顶点坐标','抛物线 y=−2(x+4)²+7 的顶点是？',['(4,7)','(−4,7)','(−4,−7)','(2,7)'],1,'当 x=−4 时平方项为 0，函数取得最大值 7。'],
+ ['列表法求概率','同时掷两枚均匀的六面骰子，点数和为 5 的概率是多少？',['1/6','1/12','1/9','5/36'],2,'36 种等可能结果中，符合的是 (1,4)、(2,3)、(3,2)、(4,1)。'],
+ ['特殊角的正弦值','计算 2sin30° + sin90°。',['1','1.5','3','2'],3,'sin30°=1/2，sin90°=1，所以结果为 2。'],
+ ['求 k 的值','反比例函数 y=k/x 的图象经过 (−3,8)，求 k。',['−24','24','−8/3','5'],0,'由 xy=k，得 k=−3×8=−24。'],
+ ['弧长公式','半径为 9 的圆中，80° 圆心角所对的弧长是多少？',['2π','4π','8π','9π'],1,'用圆周长乘以角度所占比例，即 18π×80/360=4π。']
+];
+function mathFollowup(question,point,bank,units){
+  const unit=units.findIndex(name=>point?.startsWith(name+' · '));
+  const row=bank.find(r=>r[0]===unit&&r[2]===question);
+  if(!row)return null;
+  const extra=extraMath[unit];
+  const pair=bank.find(r=>r[0]===unit&&r[1]===row[1]&&r[2]!==question);
+  const other=bank.filter(r=>r[0]===unit&&r[2]!==question);
+  const fallback=other[bank.indexOf(row)%other.length];
+  const [topic,q,opts,key,why]=pair?pair.slice(1):extra[0]===row[1]||!fallback?extra:fallback.slice(1);
+  return {topic,q,opts,key,why,same:topic===row[1],unit};
+}
+if(typeof document==='undefined')module.exports.mathFollowup=mathFollowup;
+
 function setupDaily(el,warning){
   const panel=el('quest');
   let history={},volatile=false,scopes=savedRanges();
@@ -434,6 +493,34 @@ function setupDaily(el,warning){
     return node;
   }
   let records={},memoryOnly=false;
+  function offerFollowup(question,point){
+    const card=mathFollowup(question,point,mathBank,mathUnits);
+    if(!card)return;
+    const button=add('button',card.same?'同一知识点再试一题':'同章加练 · '+card.topic,()=>{
+      const previousKey=window.onkeydown;
+      window.onkeydown=null;
+      button.disabled=true;
+      const box=add('section','');
+      box.className='extraMath';
+      const line=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;box.append(n);return n;};
+      line('small',card.topic+' · 不计入首次成绩');
+      const title=line('h3',card.q);
+      title.tabIndex=-1;
+      title.focus();
+      const feedback=line('p','');
+      feedback.setAttribute('role','status');
+      const choices=card.opts.map((text,j)=>{
+        const choice=line('button',text);
+        choice.onclick=()=>{
+          choices.forEach(b=>b.disabled=true);
+          feedback.textContent=(j===card.key?'答对了！':'正确答案是「'+card.opts[card.key]+'」。')+card.why;
+          const back=line('button','返回原题');
+          back.onclick=()=>{box.remove();window.onkeydown=previousKey;button.disabled=false;button.focus();};
+        };
+        return choice;
+      });
+    });
+  }
   function loadReview(){
     if(!memoryOnly)try{records=JSON.parse(localStorage.getItem('dbb.daily.review'))||{};}
     catch{memoryOnly=true;warning();}
@@ -479,6 +566,7 @@ function setupDaily(el,warning){
       add('b',q);
       add('p','首次选了「'+opts[answer]+'」，正确答案是「'+opts[key]+'」。');
       add('p',why);
+      if(i%3===1)offerFollowup(q,point);
       add('small',correct?['明天再复习一次。','3 天后再复习一次。','已完成三次订正。'][passes]:'这道题会保留，再试一次。');
       add('button',pending.length===1?(correct?'查看复习进度':'再试一次'):'下一题',()=>{load();review(today(),id);}).className='primary';
       el('stars').textContent=correct?'本次答对 · 待复习 '+(pending.length-1)+' 题':'仍需练习 · 待复习 '+pending.length+' 题';
@@ -561,6 +649,7 @@ function setupDaily(el,warning){
         const next=add('button',index===cards.length-1?'查看结果':'下一题',()=>ask(index+1,cards));
         next.className='primary';
         next.focus();
+        if(!correct)offerFollowup(q,point);
         window.onkeydown=event=>{
           if(event.key==='Enter'||event.key===' '){event.preventDefault();next.click();}
         };
@@ -621,6 +710,7 @@ function setupDaily(el,warning){
     add('h2',q);
     if(feedback){
       add('p',(answers[i]===key?'答对了！':'再看一遍。')+'答案是「'+opts[key]+'」。'+why);
+      if(i%3===1&&answers[i]!==key)offerFollowup(q,deck[i][4]);
       add('button',count===9?'查看今日成果':'下一题',()=>render()).className='primary';
     }else opts.forEach((opt,j)=>add('button',opt,()=>{
       load();
