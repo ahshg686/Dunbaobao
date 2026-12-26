@@ -22,12 +22,9 @@ self.addEventListener('fetch',event=>{
   if(request.method!=='GET'||!urls.includes(url.href))return;
   event.respondWith((async()=>{
     const cache=await caches.open(cacheName);
-    try{
-      const res=await fetch(request);
-      if(res.ok||res.status<500)return res;
-      return (await cache.match(url.href))||res;
-    }catch{
-      return (await cache.match(url.href))||Response.error();
-    }
+    // Keep documents, code and question IDs on the same installed release.
+    const saved=await cache.match(url.href);
+    if(saved)return saved;
+    return fetch(request);
   })());
 });

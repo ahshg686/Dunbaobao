@@ -2150,53 +2150,10 @@ function setupTravel(){
 }
 if(typeof window!=='undefined')setupTravel();
 
-function readStudyFile(data,day){
-  const fail=()=>{throw Error('备份格式或日期无效，请选择本站下载的学习备份。');};
-  const dict=x=>x&&typeof x==='object'&&!Array.isArray(x);
-  if(!dict(data)||data.format!=='dbb-study-1'||!dict(data.daily)||!dict(data.review)||!dict(data.stars)||!Array.isArray(data.labs))fail();
-  const validDate=k=>/^[1-9]\d{4}$/.test(k)&&+k<=day+1;
-  for(const [k,row] of Object.entries(data.daily)){
-    if(!validDate(k)||!Array.isArray(row)||row.length>9||!row.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=(i%3===1?3:1)))fail();
-  }
-  if(data.sprints!==undefined&&(!dict(data.sprints)||Object.entries(data.sprints).some(([term,p])=>!studyTerms.includes(term)||!validSprint(p,day))))fail();
-  if(data.sessions!==undefined&&(!dict(data.sessions)||Object.entries(data.sessions).some(([id,s])=>!validSession(id,s,day))))fail();
-  if(data.scopes!==undefined){
-    if(!dict(data.scopes))fail();
-    for(const [d,s] of Object.entries(data.scopes))if(!validDate(d)||!data.daily[d]?.length||!parseRange(s))fail();
-  }
-  for(const [id,r] of Object.entries(data.review)){
-    const [d,i]=id.split('-');
-    if(!/^\d{5}-[0-8]$/.test(id)||data.daily[d]?.[i]===undefined||!dict(r)||
-      ![0,1,2,3].includes(r.passes)||!Number.isInteger(r.due)||r.due<+d||r.due>day+4)fail();
-  }
-  for(const [k,v] of Object.entries(data.stars))if(!validDate(k)||v!==true)fail();
-  if(data.labs.some(n=>!Number.isInteger(n)||n<0||n>=campLabs.length))fail();
-  return data;
-}
-function mergeStudyFile(local,incoming){
-  const daily={...local.daily},review={...local.review},scopes={...local.scopes};
-  let conflicts=0;
-  for(const [day,row] of Object.entries(incoming.daily)){
-    const current=daily[day]||[];
-    if(current.length&&local.scopes?.[day]!==incoming.scopes?.[day]){conflicts++;continue;}
-    if(incoming.scopes?.[day])scopes[day]=incoming.scopes[day];
-    if(current.some((v,i)=>i<row.length&&v!==row[i])){conflicts++;continue;}
-    if(row.length>current.length)daily[day]=row;
-    row.forEach((_,i)=>{
-      const id=day+'-'+i,r=incoming.review[id];
-      if(r&&!review[id])review[id]={passes:r.passes,due:r.due};
-    });
-  }
-  return {format:'dbb-study-1',sprints:{...incoming.sprints,...local.sprints},sessions:{...incoming.sessions,...local.sessions},daily,review,scopes,stars:{...incoming.stars,...local.stars},labs:[...new Set([...local.labs,...incoming.labs])],conflicts};
-}
 function setupStudyFiles(){
   const info=find('#fileInfo'),input=find('#studyFile'),restore=find('#restoreStudy');
   let pending,previous;
-  function snapshot(){
-    const get=k=>JSON.parse(localStorage.getItem('dbb.'+k)||'{}');
-    const labs=campLabs.map((_,i)=>i).filter(i=>localStorage.getItem('dbb.camp.v1.'+i)==='done');
-    return readStudyFile({format:'dbb-study-1',sprints:get('sprints'),daily:get('daily'),sessions:get('sessions'),scopes:get('daily.scopes'),review:get('daily.review'),stars:get('stars'),labs},calendarDay(new Date()));
-  }
+  const snapshot=()=>studySnapshot(calendarDay(new Date()));
   const full=find('#backupAll');
   full.hidden=location.hostname!=='dunbaobao.com';
   find('#backupStudy').onclick=()=>download(false);

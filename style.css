@@ -788,3 +788,21 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 
 .practice.studyHub .appBoard a{min-height:48px}
 .practice.studyHub .appBoard{gap:7px}
+
+.practice.studyHub>.extraStudy{display:none}
+.practice{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+#studyDock{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,680px);box-sizing:border-box;z-index:12;background:#fff;border:1px solid #d8e6de;border-radius:20px 20px 0 0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));grid-template-columns:repeat(5,1fr);box-shadow:0 -6px 26px #103a2610}
+#studyDock:not([hidden]){display:grid}
+#studyDock a{display:grid;justify-items:center;gap:3px;font-size:13px;color:#3e6558;text-decoration:none;padding:6px 0;border-radius:14px}
+#studyDock svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#studyDock a[aria-current]{background:#def4e7;color:#11583f;font-weight:700}
+#coach .todayCard,#coach .skillCore{background:#155d49;color:white;padding:20px;border-radius:20px;display:grid;gap:10px}
+#coach .todayCard :is(small,h2),#coach .skillCore :is(small,h2){color:white}
+#coach .todayCard a,#coach .skillCore button{background:#ebfae4;color:#124836;padding:12px;border-radius:12px;text-decoration:none;font-weight:650}
+#coach .todayCard progress{width:100%;height:10px;accent-color:#b8f3a7}
+#coach .skillTree{display:grid;gap:14px;background:linear-gradient(#90bea7,#90bea7) center/2px 100% no-repeat;text-align:center}
+#coach .skillTree>button{background:#e4f2ea;color:#16543f}
+#coach input:is([type=search],[type=file]){min-width:0;width:100%;box-sizing:border-box;padding:11px;background:#fff;border:1px solid #aacdbc;border-radius:10px}
+#coach button[hidden]{display:none}
+html:has(#studyDock:not([hidden])){scroll-padding-bottom:100px}
+@media print{#studyDock:not([hidden]){display:none}.practice{padding-bottom:0}}
