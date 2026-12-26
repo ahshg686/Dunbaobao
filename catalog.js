@@ -1262,8 +1262,15 @@ function subjectDrill(day,subject){
 // 已交卷记录。仅保存题号与正误，听写输入和联系方式均不写入。
 function validSession(id,s,day){
   if(!/^[a-f0-9]{32}$/.test(id)||!s||!Number.isInteger(s.date)||s.date<10000||s.date>day+1||
-    !['listen','math','retry'].includes(s.mode)||!parseRange(s.range)||!Array.isArray(s.answers)||
+    !['listen','math','retry','verse','grammar','calc','lab'].includes(s.mode)||!parseRange(s.range)||!Array.isArray(s.answers)||
     !s.answers.length||s.answers.length>15)return false;
+  const sizes={verse:verseBank.length,grammar:grammarSets.length,calc:calcLabels.length,lab:courseLabs.length};
+  if(Object.hasOwn(sizes,s.mode)){
+    const id=s.answers[0]?.[0],topic=Math.floor(id/16);
+    if(!Number.isInteger(id)||topic<0||topic>=sizes[s.mode])return false;
+    const count={verse:verseBank[topic]?.[3].split(/[，。？！]/).filter(Boolean).length,grammar:3,calc:5,lab:1}[s.mode];
+    return s.answers.length===count&&s.answers.every((a,i)=>Array.isArray(a)&&a.length===2&&a[0]===topic*16+i&&typeof a[1]==='boolean');
+  }
   const limit=s.mode==='math'?mathBank.length:juniorUnits.reduce((n,u)=>n+u[1],0);
   return s.answers.every(a=>Array.isArray(a)&&a.length===2&&Number.isInteger(a[0])&&a[0]>=0&&a[0]<limit&&typeof a[1]==='boolean')&&
     new Set(s.answers.map(a=>a[0])).size===s.answers.length;
@@ -1313,3 +1320,114 @@ function learningSummary(day,history,scopes,sessions){
   return {chart,days:dates.size,testCount,weak,stable};
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{validSession,learningSummary});
+
+// 诗文采用下列公开古籍页面的一种简体写法，题号顺序保持稳定。
+const verseBank=[
+ ['夜雨寄北','李商隐','夜雨寄北','君问归期未有期，巴山夜雨涨秋池。何当共剪西窗烛，却话巴山夜雨时。','从眼前的夜雨，想到未来一起回忆夜雨。'],
+ ['江南逢李龟年','杜甫','江南逢李龜年','岐王宅里寻常见，崔九堂前几度闻。正是江南好风景，落花时节又逢君。','前两句追忆旧时，后两句写江南重逢。'],
+ ['登幽州台歌','陈子昂','登幽州臺歌','前不见古人，后不见来者。念天地之悠悠，独怆然而涕下。','先记时间的前后，再记天地与个人的对照。'],
+ ['春夜洛城闻笛','李白','春夜洛城聞笛','谁家玉笛暗飞声，散入春风满洛城。此夜曲中闻折柳，何人不起故园情？','从听见笛声，到辨出曲名，再到思乡。'],
+ ['泊秦淮','杜牧','泊秦淮','烟笼寒水月笼沙，夜泊秦淮近酒家。商女不知亡国恨，隔江犹唱后庭花。','先写水边夜色，再从酒家引出歌声。'],
+ ['渡荆门送别','李白','渡荊門送別','渡远荆门外，来从楚国游。山随平野尽，江入大荒流。月下飞天镜，云生结海楼。仍怜故乡水，万里送行舟。','沿着行舟的视线，依次想象山、江、月、云。'],
+ ['黄鹤楼','崔颢','黃鶴樓_(崔顥)','昔人已乘黄鹤去，此地空余黄鹤楼。黄鹤一去不复返，白云千载空悠悠。晴川历历汉阳树，芳草萋萋鹦鹉洲。日暮乡关何处是？烟波江上使人愁。','前三句反复出现黄鹤，后半篇从白昼写到日暮。'],
+ ['月夜忆舍弟','杜甫','月夜憶舍弟','戍鼓断人行，边秋一雁声。露从今夜白，月是故乡明。有弟皆分散，无家问死生。寄书长不达，况乃未休兵。','先听鼓声、雁声，再由露和月想到家人。'],
+ ['酬乐天扬州初逢席上见赠','刘禹锡','酬樂天揚州初逢席上見贈','巴山楚水凄凉地，二十三年弃置身。怀旧空吟闻笛赋，到乡翻似烂柯人。沉舟侧畔千帆过，病树前头万木春。今日听君歌一曲，暂凭杯酒长精神。','记住沉舟与千帆、病树与万木两组对照。']
+];
+const grammarSets=[
+ ['一般现在时','第三人称单数作主语时，肯定句中的实义动词要变形。助动词后用原形。',
+ ['Lin ___ to school every day.','walks','walk','walking'],['Does Tom ___ chess?','play','plays','playing'],['My parents ___ tea every morning.','drink','drinks','drinking']],
+ ['现在进行时','用 am、is 或 are 加动词的 -ing 形式，注意主语的单复数。',
+ ['Look! The baby ___ sleeping.','is','are','am'],['We are ___ a model now.','building','build','built'],['I ___ doing my homework right now.','am','is','are']],
+ ['一般过去时','明确的过去时间通常用过去式，did 后用动词原形。',
+ ['We ___ the museum yesterday.','visited','visit','visiting'],['Did you ___ the bus this morning?','catch','caught','catches'],['She ___ home late last night.','came','comes','coming']],
+ ['名词与数量','many 和 how many 修饰可数名词复数，much 修饰不可数名词。',
+ ['How ___ rice do we need?','much','many','a'],['There are three ___ in the garden.','children','child','childs'],['How many ___ can you see?','boxes','box','boxs']],
+ ['比较级与最高级','两者用比较级，三者或更多中最突出的一项用最高级。',
+ ['This bag is ___ than mine.','heavier','heavy','heaviest'],['Of the three, Li runs the ___.','fastest','faster','fast'],['Today is ___ than yesterday.','better','best','good']],
+ ['一般将来时','will 后接动词原形，be going to 后也接原形。',
+ ['We will ___ at noon tomorrow.','arrive','arrived','arrives'],['She is going to ___ a kite.','make','makes','made'],['Will they ___ us next week?','join','joined','joining']],
+ ['情态动词','情态动词后用动词原形。must not 表示禁止，need not 表示不必。',
+ ['You must ___ quiet here.','be','are','being'],['The sign says “No swimming”. You ___ swim here.','must not','need not','can'],['She can ___ very well.','dance','dances','danced']],
+ ['现在完成时','用 have 或 has 加过去分词。since 接起点，for 接一段时间。',
+ ['She ___ lived here since 2020.','has','have','is'],['We have ___ this film twice.','seen','saw','see'],['I have known him ___ six years.','for','since','at']],
+ ['被动语态','主语是动作的承受者时，用相应时态的 be 加过去分词。',
+ ['The bridge ___ built in 2010.','was','is','has'],['English is ___ in many countries.','spoken','spoke','speaking'],['These rooms ___ cleaned every day.','are','is','was']],
+ ['宾语从句','疑问句作宾语从句时用陈述语序，主语放在谓语前。',
+ ['Do you know where ___?','she lives','does she live','lives she'],['Please tell me what time ___.','it is','is it','does it'],['I wonder why ___ early yesterday.','he left','did he leave','he leave']],
+ ['定语从句','先行词是人可用 who，指物可用 which，表示所属关系用 whose。',
+ ['I like stories ___ make me laugh.','which','who','whose'],['The girl ___ won is my sister.','who','which','whose'],['The boy ___ bike is red is Ben.','whose','who','which']],
+ ['条件与时间状语从句','主句用将来时，if 或 when 引导的条件、时间从句常用一般现在时。',
+ ['If it ___ tomorrow, we will stay home.','rains','will rain','rained'],['I will call you when I ___ there.','get','will get','got'],['If she ___ hard, she will pass.','studies','will study','studied']]
+];
+const calcLabels=['有理数加减','混合运算','一元一次方程','同底数幂相乘','勾股定理求斜边','一次函数求值','因式分解求值','一元二次方程','反比例函数求值'];
+const calcStart=[0,0,0,1,2,2,3,4,5];
+function calcCard(type,seed){
+  const n=seed%17+2,a=seed%8+2,b=Math.floor(seed/8)%9+2;
+  const triples=[[3,4,5],[5,12,13],[8,15,17],[7,24,25]];
+  const [x,y,z]=triples[seed%4],k=1+Math.floor(seed/4)%4;
+  return [
+    ['−'+n+' + '+a+' − '+b,a-b-n,'先合并负数，再加 '+a+'。'],
+    [n+' − '+a+' × ('+b+' − 6)',n-a*(b-6),'括号内为 '+(b-6)+'，先乘得 '+a*(b-6)+'，最后做减法。'],
+    ['求 x：'+a+'x − '+b+' = '+(a*n-b),n,'两边加 '+b+' 得 '+a+'x = '+a*n+'，再除以 '+a+'。'],
+    ['x^'+a+' × x^'+b+' = x^m，求指数 m',a+b,'同底数幂相乘，指数相加。'],
+    ['直角边长为 '+x*k+' 和 '+y*k+'，求斜边长',z*k,'斜边平方为 '+((x*x+y*y)*k*k)+'，取正平方根。'],
+    ['y = −'+a+'x + '+n+'，当 x = '+b+' 时求 y',n-a*b,'代入 x 后先算乘法，得到 −'+a*b+' + '+n+'。'],
+    [(n+a)+'² − '+n+'²',(2*n+a)*a,'用平方差公式，两数之和乘两数之差，即 '+(2*n+a)+' × '+a+'。'],
+    ['方程 x² − '+(n+a)+'x + '+n*a+' = 0 的较大根',Math.max(n,a),'分解为 (x−'+n+')(x−'+a+')=0，再比较两个根。'],
+    ['y = '+n*a+'/x，若 x = '+a+'，求 y',n,'将 '+n*a+' 除以 '+a+'。']
+  ][type];
+}
+
+const courseLabs=[
+ [0,'实际深度增加时，看起来的深度会怎样？','增加','减小',0,'实际深度为 16 厘米时，近似视深是多少？',['12 厘米','16 厘米','20 厘米'],0,'近轴模型中视深约为实际深度的 3/4。'],
+ [1,'电压由 2 伏升到 4 伏，功率会怎样？','变为 2 倍','变为 4 倍',1,'电压为 6 伏时，这个模型的功率是多少？',['1 瓦','6 瓦','36 瓦'],1,'功率等于电压平方除以电阻，36 ÷ 6 = 6。'],
+ [2,'液体密度增加时，完全浸没的鸡蛋所受浮力会怎样？','增加','减小',0,'液体密度为 1080 千克/立方米时，完全浸没的鸡蛋释放后会怎样？',['下沉','悬浮','上浮'],2,'液体密度超过鸡蛋平均密度，完全浸没时浮力大于重力。'],
+ [14,'加入清水后，糖的质量分数会怎样？','增加','减小',1,'再向最初的糖水中加入 100 克水，糖的质量分数是多少？',['6%','12%','24%'],0,'糖还是 12 克，溶液共 200 克，因此为 6%。'],
+ [15,'加入 40 克盐并充分搅拌后，会有盐剩下吗？','会','不会',0,'在模型条件下加入 50 克盐，未溶的盐有多少？',['0 克','14 克','36 克'],1,'50 克减去最多溶解的 36 克，还剩 14 克。'],
+ [16,'水分子个数翻倍时，原子总数会怎样？','不变','翻倍',1,'5 个水分子中共有几个氢原子？',['5 个','15 个','10 个'],2,'每个水分子含两个氢原子，5 × 2 = 10。']
+];
+const twentyNames={verse:'古诗默写',grammar:'英语语法',calc:'计算训练',lab:'理化实验'};
+function twentyPlan(day,range,sessions,summary){
+  const term=studyTerms.indexOf(range.term);
+  const sets={verse:verseBank.map((v,i)=>v[0]),grammar:grammarSets.slice(0,[2,4,6,8,10,12][term]).map(g=>g[0]),calc:calcLabels.slice(0,calcStart.filter(v=>v<=term).length),lab:courseLabs.map(l=>campLabs[l[0]][0])};
+  const rows=Object.values(sessions).filter(s=>s.date>=day-14&&s.date<=day);
+  const cards=Object.entries(sets).map(([mode,names],i)=>{
+    const scores=names.map(()=>0);
+    const completed=rows.find(s=>s.date===day&&s.mode===mode);
+    for(const s of rows){
+      if(s.mode!==mode||s.date===day)continue;
+      for(const [id,ok] of s.answers){
+        const topic=Math.floor(id/16);
+        if(topic<names.length)scores[topic]+=ok?-1:s.date>=day-3?5:3;
+      }
+    }
+    if(mode==='calc'){
+      const related=[1,1,4,6,12,15,22,26,32];
+      for(const skill of summary.weak){
+        const k=related.findIndex((unit,j)=>unit===skill.unit&&j<names.length);
+        if(k>=0)scores[k]+=4;
+      }
+    }
+    const weight=Math.max(0,...scores);
+    const index=weight?scores.indexOf(weight):(day+term+i)%names.length;
+    const topic=completed?Math.floor(completed.answers[0][0]/16):index;
+    return {mode,title:twentyNames[mode],name:names[topic]||'已完成',topic,weight,done:!!completed,minutes:[4,4,5,7][i]};
+  });
+  return cards.sort((a,b)=>Number(a.done)-Number(b.done)||b.weight-a.weight);
+}
+function verseDiff(expected,input){
+  const a=Array.from(expected),b=Array.from(input.replace(/[\s，。！？、；：,.!?;:“”‘’《》]/gu,'')).slice(0,64);
+  const m=Array.from({length:a.length+1},(_,i)=>Array.from({length:b.length+1},(_,j)=>i+j));
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)
+    m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+Number(a[i-1]!==b[j-1]));
+  let i=a.length,j=b.length;
+  const changes=[];
+  while(i||j){
+    if(i&&j&&a[i-1]===b[j-1]){i--;j--;}
+    else if(i&&j&&m[i][j]===m[i-1][j-1]+1){changes.unshift('第 '+i+' 字「'+b[j-1]+'」应为「'+a[i-1]+'」');i--;j--;}
+    else if(i&&m[i][j]===m[i-1][j]+1){changes.unshift('第 '+i+' 字漏写「'+a[i-1]+'」');i--;}
+    else{changes.unshift('多写了「'+b[j-1]+'」');j--;}
+  }
+  return changes;
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{twentyPlan,verseDiff,calcCard,grammarSets,verseBank,courseLabs,calcLabels});

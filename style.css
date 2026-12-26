@@ -637,3 +637,34 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 .coachChart meter{width:100%;height:14px}
 #coach a{color:#155d49;text-underline-offset:4px}
 @media(max-width:480px){.studyTools a,#today .studyTools a{font-size:13px}.coachChart div,.coachChart small{font-size:11px}#coach button{font-size:15px}}
+
+#today #twentyLink{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;background:#e7f4dc;color:#174f3e;border:1px solid #c7dfbd;border-radius:14px;padding:13px 15px;margin:12px 0;text-decoration:none}
+#twentyHint{font-size:14px}
+.studyTools.moreStudy{margin-top:-12px}
+.planJump{display:block;text-align:center;margin:10px 0;color:#155d49;font-weight:600}
+#coach .planStep,#coach .lessonIntro{display:grid;gap:10px;padding:16px;border:1px solid #d4e4d6;border-radius:16px;background:#fff;min-width:0}
+#coach .planStep h2{font-size:18px}
+#coach .poemText{text-align:center;font-family:KaiTi,STKaiti,serif;background:#fcf9ee;padding:18px 5px;border-radius:14px}
+#coach .poemText p{line-height:2.1;font-size:clamp(16px,4.1vw,21px);margin-top:8px}
+#coach .correction{color:#9c381c}
+#coach .rightLine{color:#155d49}
+#coach .labReadings{display:grid;gap:12px;background:#eaf5ed;padding:14px;border-radius:12px}
+#coach .labReadings meter{width:100%;height:24px}
+#coach input[type=range]{padding:0;accent-color:#175e48}
+#coach .planStep a{min-height:36px;display:flex;align-items:center;font-weight:bold}
+
+#coach progress{width:100%;accent-color:#155d49}
+#coachTitle:focus{outline:none;color:#155d49}
+.planJump[hidden]{display:none}
+.planBoard{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr))}
+#coach .planStep{padding:14px;gap:6px;align-content:start;border-left:4px solid #52967c}
+#coach .planStep:nth-child(2){border-left-color:#c79132}
+#coach .planStep:nth-child(3){border-left-color:#577ab8}
+#coach .planStep:nth-child(4){border-left-color:#946db4}
+#coach .planStep a{font-weight:bold}
+@media(max-width:540px){
+ #coach .planStep{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+ #coach .planStep a{grid-column:2;grid-row:1/4;display:flex;align-items:center;min-height:44px}
+ #coach .planStep h2{font-size:16px}
+ #coach .planStep p{font-size:14px}
+}
