@@ -256,3 +256,34 @@ console.log('Independent retries, next day, three-day follow-up and reset passed
  }
  console.log('All six terms: grade boundaries, saved questions and reports passed');
 }
+
+{
+ const words=Array.from({length:40},(_,i)=>'w'+i);
+ for(const [hard,late,count] of [[1,0,3],[4,0,6],[3,4,10],[0,15,15]]){
+  const history=Object.fromEntries(words.slice(0,15).map((w,i)=>[w,{hard:i<hard,due:i>=hard&&i<hard+late?4:5,misses:0}]));
+  const state={history};schedule(state,words,5);
+  assert.equal(state.reviewCount,count);
+  assert.equal(state.queue.filter(w=>history[w]).length,count);
+  assert.equal(new Set(state.queue).size,15);
+  const order=state.queue.slice(1);record(state,false);schedule(state,words,5);
+  assert.deepEqual(state.queue,order);
+ }
+ console.log('Adaptive daily review and same-day resume passed');
+}
+
+{
+ const {mathFollowup}=require('./practice.js');
+ const {mathBank:bank,mathUnits:units}=require('./catalog.js');
+ let same=0;
+ for(const [chapter,point,question] of bank){
+  const card=mathFollowup(question,units[chapter]+' · '+point,bank,units);
+  assert.equal(card.unit,chapter);
+  assert.notEqual(card.q,question);
+  assert.equal(card.same,card.topic===point);
+  assert.equal(new Set(card.opts).size,4);
+  assert(card.opts[card.key]&&card.why);
+  if(card.same)same++;
+ }
+ assert(same>=34);
+ console.log('Math follow-up coverage',bank.length,'same skill',same);
+}
