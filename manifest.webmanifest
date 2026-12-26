@@ -1,0 +1,25 @@
+{
+  "name": "墩宝宝学习屋",
+  "short_name": "墩宝宝",
+  "lang": "zh-CN",
+  "id": "./practice.html",
+  "start_url": "./practice.html#hub",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#155d49",
+  "background_color": "#fafbf6",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

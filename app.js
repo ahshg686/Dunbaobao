@@ -855,7 +855,7 @@ function parentWeek(){
   if(zkDeck){
     const zkRows=Object.values(zkDeck.history);
     const zkDone=zkRows.filter(h=>h.passes>=5&&!h.hard).length;
-    const zkAll=typeof wordMeta==='object'&&wordMeta?Object.keys(wordMeta).filter(w=>wordMeta[w][2]===1).length:0;
+    const zkAll=typeof wordMeta==='object'&&wordMeta?Object.keys(wordMeta).filter(w=>wordMeta[w][2]===1).length:560;
     if(zkRows.length)lines.push('中考高频词：已练 '+zkRows.length+' 个'+(zkAll?'（全册共 '+zkAll+' 个）':'')+'，掌握 '+zkDone+' 个。');
   }
   if(book.words)lines.push('教材配套背词 '+book.words+' 个，本周新掌握 '+book.mastered+' 个。');

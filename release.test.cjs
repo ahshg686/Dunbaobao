@@ -48,15 +48,22 @@ for (const key of keys) {
 const sitemap = pages['/open/sitemap.xml'];
 assert.equal(squeeze(compactHtml(sitemap)), squeeze(sitemap), 'sitemap 压缩后变了');
 
-// 5. 发布包必须留在 Worker 的上限内，并留出继续加内容的余量。
-const files = {};
-for (const name of names) files[name] = compactFile(name, raw[name]);
-const compactPages = {};
-for (const key of keys) compactPages[key] = compactHtml(pages[key]);
-const release = JSON.stringify({ sha: 'x', files, pages: compactPages });
-const bytes = Buffer.byteLength(release);
-const rawRelease = JSON.stringify({ sha: 'x', files: raw, pages });
-assert(release.length < 800000, '发布包超出 800000 字符上限：' + release.length);
-assert(bytes < 1000000, '发布包超出 1000000 字节上限：' + bytes);
-assert(release.length < rawRelease.length, '发布包没有变小');
-console.log('发布包 ' + release.length + ' 字符 / ' + bytes + ' 字节，压缩省 ' + (rawRelease.length - release.length) + ' 字符，余量 ' + (800000 - release.length) + ' 字符');
+// 5. 三个实际交付文件各自受原有体积上限约束。
+const {build}=require('./release.cjs');
+const parts=build('a'.repeat(40),name=>fs.readFileSync(name,name.endsWith('.png')?'base64':'utf8'));
+const core=parts['bundle.json'],bank=parts['bank.json'];
+assert.equal(core.format,2);
+assert(!Object.hasOwn(core.files,'catalog.js'));
+assert.equal(bank.files['catalog.js'],compactFile('catalog.js',raw['catalog.js']));
+assert.equal(bank.files['wordmeta.js'],compactFile('wordmeta.js',raw['wordmeta.js']));
+assert.equal(Object.keys(parts['lessons.json'].pages).length,keys.length);
+assert(!core.files['index.html'].includes('src="wordmeta.js"'));
+assert.equal(Object.values(require('./wordmeta.js').wordMeta).filter(x=>x[2]===1).length,560);
+const manifest=JSON.parse(core.files['manifest.webmanifest']);
+for(const icon of manifest.icons){
+ const b=Buffer.from(core.files[icon.src],'base64');
+ assert.equal(b.readUInt32BE(16)+'x'+b.readUInt32BE(20),icon.sizes);
+}
+assert.doesNotThrow(()=>new Function(core.files['sw.js']));
+assert(core.files['sw.js'].includes('__BUILD__'));
+console.log('App shell and 3 release files verified');

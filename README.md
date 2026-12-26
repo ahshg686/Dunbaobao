@@ -122,7 +122,7 @@ pages.cjs 根据 catalog.js 生成独立页面和 [站点地图](https://dunbaob
 
 从 [分册学习](https://dunbaobao.com/open/practice.html#course) 选择七上至九下。切换练习册不更改首页教学进度。每册提供古诗、文言文选段、现代文、听读共用短文、双空完形、语法、数学章节、动态几何和生地史专题。理化按八九年级安排模拟实验，七年级可预习。听力调用设备英语语音，缺少语音时可以展开原文。
 
-[自主组卷](https://dunbaobao.com/open/practice.html#paper) 共用 2147 道题，包含原有数学等题目。默认练习建议用时 15 分钟，可按学科和薄弱项调整。期中取数学前半册及页面所列选题，期末取本册，中考综合跨册抽样。每卷至多 15 题。错题按曾经答错筛选，答对后仍会在对应时间窗口内保留。
+[自主组卷](https://dunbaobao.com/open/practice.html#paper) 共用 2171 道题，包含原有数学等题目。默认练习建议用时 15 分钟，可按学科和薄弱项调整。期中取数学前半册及页面所列选题，期末取本册，中考综合跨册抽样。每卷至多 15 题。错题按曾经答错筛选，答对后仍会在对应时间窗口内保留。
 
 [掌握地图](https://dunbaobao.com/open/practice.html#map) 使用近 30 天可对应的记录，周对比按全部册次统计。完成整组才写入原有学习存档。新记录含题号、正误和提示与自选错因编码，不保存录音。提示后答对计入正确数，不计独立答对。跨两天独立答对且最近失误后有两个成功日期、累计独立答对至少 5 次并涉及至少 3 题才显示较稳定。题量小的专题保持练习中。错因由学生自选，建议按规则生成。旧版程序无法理解新题号，恢复新备份时请使用新版。
 
@@ -161,3 +161,19 @@ pages.cjs 根据 catalog.js 生成独立页面和 [站点地图](https://dunbaob
 新增 72 道原创练习，包括 6 道语文证据推断、24 道数学题和 42 道英语题。测评复用题库，不另计题数。今日推荐在安排到期题后优先选择没有做过的题，题量不足时可能重复。教学方向参考[教育部课程方案及标准](https://www.moe.gov.cn/srcsite/A26/s8001/202204/t20220420_619921.html)。
 
 英语目录核对范围为人教社公开配套资源中的[七上第三单元](https://www.pep.com.cn/zslth/yyptzy/czyy/7s/)、[七下第六单元](https://www.pep.com.cn/zslth/yyptzy/czyy/7x/)、[八上第六单元](https://www.pep.com.cn/zslth/yyptzy/czyy/8s/)、[八下第二单元](https://www.pep.com.cn/zslth/yyptzy/czyy/8x/)和[九上第三单元](https://www.pep.com.cn/zslth/yyptzy/czyy/9s/)。九下再利用主题使用站内索引，公开目录待核对。以上链接用于核对单元名称，本站自行编写情境和问题，未使用教材录音。
+
+## 第八阶段 · 章节、离线学习与打印
+
+[打开墩宝宝学习 App](https://dunbaobao.com/open/practice.html#hub)。这是可安装的网页 App（PWA）。首次联网打开，等待页面提示“离线练习已就绪”。在 iPhone 上用 Safari 分享到主屏幕，开启“作为网页 App 打开”后添加。在支持安装的 Android Chrome 上使用浏览器菜单。微信内请先切换到系统浏览器。未发布商店安装包。
+
+App 使用当前浏览器的本机存储，安装后的独立窗口有可能使用不同的存储空间。切换前请备份。练习页面、脚本、题库、音标和图标可离线使用，首页、账号、外部实验和官网英语打卡需要联网。设备或浏览器清理缓存后需要重新联网。更新时请关闭所有练习标签再重新打开。
+
+- [按章节选练](https://dunbaobao.com/open/practice.html#chapters) 覆盖站内 34 个数学章节和 47 个英语单元，链接分册语文与生地史专题。目录按站内索引，学校版次可能不同。
+- [数学例题](https://dunbaobao.com/open/practice.html#lesson) 每册 1 例，包含购物应用、三角形与平行四边形证明、一次函数、二次函数及反比例函数。拖动滑块读坐标，按步骤展开思路，完成随堂题。
+- [分级阅读](https://dunbaobao.com/open/practice.html#reading) 每册同一主题从细节、原因到综合推断，共 18 篇原创短文。配合 6 道数学随堂题，本版增加 24 题。
+- [理化实验单](https://dunbaobao.com/open/practice.html#sheets) 选择模型、预测、记录两组不同数值，写出结论再对照原理，完成检测。练习成绩保存在本机，结论只在当前页面，离开前请下载。
+- [错题本](https://dunbaobao.com/open/practice.html#printbook) 按册和学科筛选近 7 天或 30 天已交卷的分册题库错题，按题号去重。可打印 A4、另存 PDF 或下载独立 HTML。答案可以另页或隐藏。听力转为阅读，错题内容不会上传打印服务。
+
+### 发布结构
+
+运行 `node release.cjs --split dist`，从当前 Git 提交生成 bundle.json（页面与 App）、bank.json（题库和音标）、lessons.json（知识页及站点地图）。每份文件分别保留 800000 字符和 1000000 字节上限。GitHub Actions 将三份产物发布于同一个 site-release 提交。分发服务按提交号校验，再切换主包。离线缓存仅用于 /open/ 下列入白名单的静态学习文件。直接双击本地网页仍可学习，安装和离线缓存需要 HTTPS 或本机测试服务器。

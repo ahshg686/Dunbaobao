@@ -1717,6 +1717,55 @@ const evidenceTasks=[
  ['有人说，参加社团必然影响学习。小乔参加了合唱团，仍能按时完成作业，成绩也没有下降。','这个例子能直接质疑哪个词？','必然','参加','合唱团','反例能质疑绝对化的判断，但不能证明人人都会进步。'],
  ['旧书交换日发出去的书增加了一倍。有人据此认为同学们的阅读时间也增加了一倍。','还需补充什么证据？','活动前后同学们实际阅读的时长','书桌的颜色','海报的尺寸','发书数量和阅读时间是不同指标，不能直接相互替代。']
 ];
+
+// 同一主题由查找信息逐步过渡到推断与证据评价。题号按册、难度、题序保存。
+const levelTexts=[
+['The school garden',
+ ['Our class has a garden. We grow beans near the gate. Every Friday, Mia waters them before lunch. I draw the leaves in a notebook.','What does Mia do?','Waters the beans','Draws the leaves','Opens the gate','找主语 Mia，注意与 I 的分工。'],
+ ['Last Friday Mia found the soil still wet after a rainy night. She put the watering can away and made a small sign instead. It read, “Touch the soil first.” By lunch, two more classes had copied her sign.','Why did Mia put the can away?','The soil was already wet','The beans were gone','She lost the sign','雨后土壤仍湿，因此不必按原计划浇水。'],
+ ['A month after the signs appeared, the garden used less water. Some students thanked Mia, but she pointed out that it had also rained more often. She suggested keeping a record of wet days as well as water use before judging the signs.','Which fact makes the result hard to explain?','Rain became more frequent','Mia made a sign','Other classes had gardens','降雨增加也可能减少用水，不能只归因于提示牌。']],
+['A rainy match',
+ ['It is raining. Our team cannot play outside. We meet in the gym at two and practise passing a ball. Our coach brings dry towels.','Where does the team meet?','In the gym','On the field','At the pool','地点在 meet 后面。'],
+ ['The rain stopped at noon, but the field was still too soft to play on. Our coach moved practice to the gym. She asked us to bring clean shoes so that nobody would carry mud onto the floor.','Why bring clean shoes?','To keep mud outside','To practise faster','To walk home in the rain','so that 引出目的。'],
+ ['Two teams asked for the gym at the same time. One suggested a coin toss. Instead, the captains drew a line down the middle, replaced long passes with short ones and agreed to switch sides halfway through. Neither team had to cancel.','What did the captains change to solve the problem?','The way they practised','The length of the school day','The number of players','改用短传使两队能够共用场地。']],
+['A busy week',
+ ['I have a test on Thursday. I read my notes on Monday and practise with Lee on Wednesday. On Friday we go to the park.','When do the friends practise?','Wednesday','Thursday','Friday','找 practise with Lee 对应的时间。'],
+ ['I once planned every minute after school. When the bus was late, I missed my first task and felt behind all evening. Now I leave the first twenty minutes empty. Most days I finish just as much.','What is the empty time for?','Unexpected delays','A longer bus ride','An extra test','公交车晚点说明需要给意外情况留时间。'],
+ ['Lee and I both finished our plans. His list had twelve tiny steps, while mine had three large projects. Counting ticks made him look busier, even though we spent the same amount of time working. We decided to compare finished work instead.','Why were the tick counts misleading?','The tasks differed in size','Lee forgot to count','The clocks were broken','任务大小不一致，完成数量不能直接表示投入。']],
+['Walking together',
+ ['June walks with her aunt after dinner. They cross a bridge and stop at a small shop. The walk takes twenty minutes.','Who walks with June?','Her aunt','A shop owner','A classmate','第一句交代同行者。'],
+ ['June wanted to walk farther, but her aunt preferred their old route. They agreed to keep the bridge as their meeting point. June now leaves home earlier and walks around the lake before her aunt arrives.','How does June get a longer walk?','She adds a loop before they meet','She moves the bridge','She walks faster after dinner','before 表明新增的一段在见面之前。'],
+ ['When the walking club asked for suggestions, only regular members answered. They wanted longer routes. June wondered whether those who had stopped coming might prefer shorter ones. She offered to speak to former members before the vote.','Which voices were missing?','People who had left the club','All regular members','The club leaders only','只询问常来的成员会遗漏已经离开的人。']],
+['A new notebook',
+ ['I keep questions on the left page and answers on the right. Before a test I cover the right page and try to answer each question.','Which page is covered?','The answer page','The question page','The cover of the book','右页存放答案。'],
+ ['Sam used to copy each answer until it looked familiar. Then a friend asked him the same questions in a different order. He could remember where an answer was on the page, but not what it meant. He began explaining the ideas aloud.','What did the new order reveal?','He remembered positions better than meanings','He could not read aloud','He had lost his notes','位置记忆与理解内容存在差别。'],
+ ['One class tried the new notebook for a week and then took a quiz. Their scores rose. However, the quiz repeated every practice question word for word. To test whether students could use the ideas elsewhere, the teacher planned another quiz based on unfamiliar situations.','What will the second quiz test more directly?','Applying ideas in new contexts','Copying exact sentences','Remembering page numbers','unfamiliar situations 对应把所学迁移到新情境。']],
+['The second life of a jar',
+ ['We wash old jars and fill them with soil. Each jar holds one small plant. We put the plants by the classroom window.','What goes into the jars before the plants?','Soil','Paint','Paper','先找到 fill them with 后的内容。'],
+ ['Our class collected more jars than we needed. Instead of buying gift bags for the school fair, we filled the extra jars with paper stars. Visitors could take the stars home and return the empty jars at the gate.','Why were there jars at the gate?','Visitors could return them there','The plants needed sunlight','The class sold empty bags','末句区分带走的物品与归还的容器。'],
+ ['The fair used fewer paper bags this year, yet the jar project required water for washing and several car trips to collect containers. Before calling the project a success, the class decided to track how many times each jar was reused and whether future collections could be made on foot.','What is the main reason for collecting more data?','The project also uses resources','The students dislike jars','Paper bags were free','yet 提醒读者减少纸袋之外还有用水和交通成本。']]
+];
+const mathCases=[
+ ['购物中的等量关系',4,'三本同价笔记本和一支 4 元的笔共花 25 元。一本笔记本多少元？','先扣除只买一次的笔，再把余下的钱平均分。','设一本 x 元，3x + 4 = 25。两边减 4 得 3x = 21。','两边除以 3，x = 7。代回得 3 × 7 + 4 = 25。','若改买 5 本和同样的笔，应付多少元？',['39 元','45 元','35 元'],'5 × 7 + 4 = 39 元。'],
+ ['证明三角形内角和',9,'为什么三角形 ABC 的三个内角和是 180°？','过 A 作直线 DE 平行于 BC，D、E 分别在 A 左右。','由两直线平行，内错角相等，∠DAB = ∠ABC，∠CAE = ∠ACB。','∠DAB、∠BAC 和 ∠CAE 恰好拼成平角，代换后得到三个内角之和为 180°。','若 ∠B = 48°，∠C = 62°，则 ∠A 为何值？',['70°','110°','80°'],'180° 减去两个已知角。'],
+ ['从两点确定直线',15,'一条直线经过 (0, 1) 和 (2, 5)，求它的函数表达式。','写作 y = kx + b，代入 x = 0 得 b = 1。','横坐标增加 2，纵坐标增加 4，斜率 k = 4 ÷ 2 = 2。','y = 2x + 1。代入第二点得 5 = 2 × 2 + 1。','向右移动 3 个单位，纵坐标增加多少？',['6','7','3'],'增量只取决于斜率，2 × 3 = 6。'],
+ ['证明平行四边形对边相等',24,'已知 ABCD 是平行四边形，如何证明 AB = CD？','连接 AC，构造 △ABC 和 △CDA。','AB ∥ CD，故 ∠BAC = ∠DCA。同理 BC ∥ AD，故 ∠BCA = ∠DAC。','AC 是公共边，由角边角得 △ABC ≌ △CDA，因此对应边 AB = CD。','同一对全等三角形还给出哪条对应边关系？',['BC = DA','AB = BC','AC = BD'],'依照全等式的顶点顺序，BC 对应 DA。'],
+ ['读懂抛物线顶点',29,'怎样从 y = (x − 1)² − 2 看出顶点？','平方项不小于 0，因此 y 不小于 −2。','当 x = 1 时平方项等于 0，顶点为 (1, −2)。','x = 0 和 x = 2 时 y 都为 −1，图像关于直线 x = 1 对称。','把整条图像向上平移 3 个单位，新顶点在哪里？',['(1, 1)','(4, −2)','(1, −5)'],'横坐标不变，纵坐标加 3。'],
+ ['固定路程与反比例',32,'一段路长 6 千米，速度 x 千米/时与用时 y 小时有什么关系？','路程 = 速度 × 时间，本题中 xy = 6。','由实际情境 x > 0，所以 y = 6 ÷ x，图像只画第一象限。','速度翻倍，用时减半。图像向右下降，但不会与坐标轴相交。','速度由 2 增到 3 千米/时，用时减少多少？',['1 小时','2 小时','3 小时'],'6 ÷ 2 − 6 ÷ 3 = 1 小时。']
+];
+function lessonY(t,x){return t===2?2*x+1:t===4?(x-1)**2-2:6/x;}
+function addLessonCards(add){
+  levelTexts.forEach(([title,...texts],t)=>texts.forEach(([material,q,a,b,c,why],i)=>
+    add('read'+t+'.'+i,t,'英语',['基础','提高','挑战'][i]+'阅读 · '+title,material,q,[a,b,c],why,0,{level:i})));
+  mathCases.forEach(([name,unit,,,,,q,opts,why],t)=>add('case'+t,t,'数学',name,'',q,opts,why,0,{unit,example:true}));
+}
+function wrongCards(s,day,t,subject,span){
+  return [...s.missed].filter(([id,d])=>{
+    const c=mentorById.get(id);
+    return d>=day-span+1&&c.t===t&&(!subject||c.subject===subject);
+  }).sort((a,b)=>b[1]-a[1]).map(([id])=>mentorById.get(id));
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{levelTexts,mathCases,lessonY,wrongCards});
 function makeMentorBank(){
   const rows=[];
   function add(id,t,subject,skill,material,q,opts,why,key=0,extra={}){
@@ -1738,6 +1787,7 @@ function makeMentorBank(){
   mathBank.forEach(([u,name,q,opts,key,why],i)=>add('m'+i,mathStarts.findIndex(n=>n>u)-1,'数学',mathUnits[u],'',q,opts,why,key,{unit:u,topic:name}));
   courseLabs.forEach(([i,,,,,q,opts,key,why],j)=>add('l'+j,labTerms[j],i<14?'物理':'化学',campLabs[i][0],labGiven[j],q,opts,why,key));
   addStudio(add);
+  addLessonCards(add);
   addPathCards(add);
   practiceVariants(add);
   return rows;
