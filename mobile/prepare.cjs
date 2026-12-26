@@ -12,3 +12,23 @@ fs.writeFileSync('www/index.html',html);
 fs.writeFileSync('www/start.js',"window.bundledStudy=true;if(!location.hash)history.replaceState(null,'','#hub');");
 fs.writeFileSync('www/practice.js',fs.readFileSync('../practice.js','utf8')
   .replaceAll('index.html#today','#hub').replaceAll('index.html#growth','#journal'));
+
+// Apply only to the generated Android project after cap add.
+const main='android/app/src/main';
+if(fs.existsSync(main)){
+  const edit=(file,fn)=>fs.writeFileSync(file,fn(fs.readFileSync(file,'utf8')));
+  const pkg=main+'/java/com/dunbaobao/study/';
+  fs.copyFileSync('StudyVoice.java',pkg+'StudyVoice.java');
+  edit(pkg+'MainActivity.java',s=>s.includes('registerPlugin(StudyVoice.class)')?s:
+    s.replace('super.onCreate(savedInstanceState);','registerPlugin(StudyVoice.class);\n        super.onCreate(savedInstanceState);'));
+  fs.mkdirSync(main+'/res/drawable-nodpi',{recursive:true});
+  fs.copyFileSync('www/icon-192.png',main+'/res/drawable-nodpi/study_icon.png');
+  edit(main+'/AndroidManifest.xml',s=>{
+    s=s.replace('android:allowBackup="true"','android:allowBackup="false"')
+      .replace(/@mipmap\/ic_launcher(_round)?/g,'@drawable/study_icon');
+    return s.includes('android.intent.action.TTS_SERVICE')?s:
+      s.replace('<application','<queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>\n    <application');
+  });
+  edit(main+'/res/values/styles.xml',s=>s.replace('@drawable/splash','@drawable/study_icon'));
+}
+fs.appendFileSync('www/start.js',fs.readFileSync('voice.js','utf8'));

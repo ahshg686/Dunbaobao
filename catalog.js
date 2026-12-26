@@ -1790,9 +1790,10 @@ function makeMentorBank(){
   addLessonCards(add);
   addPathCards(add);
   practiceVariants(add);
+  extraListening(add);
   return rows;
 }
-const mentorBank=makeMentorBank(),mentorById=new Map(mentorBank.map(x=>[x.id,x]));
+const mentorBank=makeMentorBank(),dictations=makeDictations(),mentorById=new Map(mentorBank.concat(dictations).map(x=>[x.id,x]));
 function validMentor(s){
   if(['digest','midterm','final'].includes(s.task)){
     const t=studyTerms.indexOf(parseRange(s.range)?.term);
@@ -1809,7 +1810,7 @@ function validMentor(s){
 function mentorStats(day,sessions,daily={},scopes={}){
   const events=[],skills=new Map(),missed=new Map(),causes=causeNames.map(()=>0),weeks=[[0,0],[0,0]];
   const group=c=>c.t+'|'+c.subject+'|'+c.skill;
-  for(const c of mentorBank){
+  for(const c of mentorById.values()){
     const k=group(c);
     if(!skills.has(k))skills.set(k,{...c,cards:[],total:0,right:0,dates:new Set(),lastMiss:-1,distinct:new Set()});
     skills.get(k).cards.push(c);
@@ -1817,7 +1818,7 @@ function mentorStats(day,sessions,daily={},scopes={}){
   function record(id,d,ok,f=0){
     const c=mentorById.get(id);
     if(!c||d>day)return;
-    events.push({c,d,solo:ok&&f<6});
+    events.push({c,d,solo:ok&&f<6,wrong:!ok,cause:f%6});
     if(d<day-29)return;
     const s=skills.get(group(c)),solo=ok&&f<6;
     s.total++;
@@ -2104,7 +2105,7 @@ function mergeStudyFile(local,incoming){
   }
 
 function digestDeck(t,day){
-  const pool=mentorBank.filter(x=>x.t===t&&!x.entry);
+  const pool=mentorBank.filter(x=>x.t===t&&!x.entry&&!x.extra);
   const pick=a=>a[(day+t)%a.length];
   const listen=pick(pool.filter(x=>x.audio));
   const reading=pool.filter(x=>x.subject==='英语'&&/阅读|精读/.test(x.skill)&&!x.audio);
@@ -2160,3 +2161,53 @@ function skillLinks(s){
   return links;
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{digestDeck,mockDeck,validPaper,skillLinks});
+// Keep the original daily rotation stable so past digest records remain valid.
+function extraListening(add){
+  const texts=[
+    ['Lost bag','I left my bag in the music room. Ben took it to the school office. I will get it there after lunch.','Where is the bag now?',['In the office','In the music room','At home'],'took it to 指出书包现在的位置。','When will the speaker get it?',['After lunch','Before lunch','Next week'],'注意 after 的时间关系。'],
+    ['A rainy walk','We wanted to ride our bikes to the park. It began to rain, so we took a bus to the museum instead.','How did they travel?',['By bus','By bike','On foot'],'so 后面是实际出行方式。','Why did the plan change?',['It rained','The museum closed','A bike broke'],'天气是改变计划的原因。'],
+    ['Book swap','Our class collected forty books. We kept ten for our classroom and sent the rest to a village library.','How many books went to the library?',['Thirty','Ten','Forty'],'the rest 指剩下的三十本。','Where did they keep ten books?',['In class','In a shop','At a bus stop'],'kept ten for our classroom 是依据。'],
+    ['Garden log','I measured the plants every Friday until May. Since June, my sister has measured them twice a week because I have been away.','Who measures the plants now?',['The sister','The speaker','A teacher'],'Since June 引出目前的分工。','What changed in June?',['The plants were measured more often','The plants died','The garden closed'],'每周一次变为每周两次。'],
+    ['The repair table','At first only adults repaired lamps at our fair. This year teenagers joined them after training. They fixed more lamps without buying new parts.','Who joined after training?',['Teenagers','Visitors from another town','Only adults'],'joined them 的主语为 teenagers。','Which result suggests less waste?',['Reusing parts','Buying new lamps','Closing the fair'],'没有购买新零件仍修好了更多灯。'],
+    ['A quiet trial','The library extended its opening hours for a month. Evening visits doubled, but few readers came before school. The staff decided to keep only the later closing time.','When did visits double?',['In the evening','Before school','At noon'],'听清 evening 与 before school 的对比。','What guided the final decision?',['Patterns of visits','A new building','The cost of books'],'根据不同时段的到访人数调整开放时间。']
+  ];
+  texts.forEach(([name,text,q,a,why,r,b,reason],t)=>{
+    add('extra'+t+'a',t,'英语','听力 · '+name,text,q,a,why,0,{audio:true,extra:true});
+    add('extra'+t+'r',t,'英语','阅读 · '+name,text,r,b,reason,0,{extra:true});
+  });
+}
+function makeDictations(){
+  const words=juniorExamples.split('|');
+  let index=0;
+  return juniorUnits.flatMap(([title,count,label],u)=>Array.from({length:count},()=>{
+    const [word,...meaning]=words[index++].split(' ');
+    return {id:'dict'+u+'-'+word,t:studyLabels.indexOf(label),subject:'英语',skill:'听写 · '+title,
+      material:word,q:'听音写出单词',opts:[word],key:0,why:word+' · '+meaning.join(' '),audio:true,entry:'spell',dictation:true,sourceUnit:u};
+  }));
+}
+function coachPlan(s,t,day,subject=''){
+  const matches=c=>c.t===t&&(!subject||subject===c.subject);
+  const recent=s.events.filter(e=>matches(e.c)&&e.d>=day-29&&e.d<=day);
+  const byId=new Map();
+  for(const {c,d,solo,wrong,cause} of recent){
+    if(solo)continue;
+    const row=byId.get(c.id)||{dates:new Set(),count:0,last:0,cause:0};
+    if(wrong){row.dates.add(d);row.count++;if(d>=row.last){row.last=d;row.cause=cause;}}
+    byId.set(c.id,row);
+  }
+  const list=s.review.filter(x=>matches(x.c)).map(x=>({...x,...(byId.get(x.c.id)||{dates:new Set(),count:0,cause:0})}));
+  list.sort((a,b)=>Number(b.due<=day)-Number(a.due<=day)||b.dates.size-a.dates.size||a.due-b.due);
+  const due=list.filter(x=>x.due<=day);
+  const weak=[...s.skills.values()].filter(x=>matches(x)&&x.state==='需巩固').sort((a,b)=>(b.total-b.right)-(a.total-a.right));
+  const deck=due.slice(0,4).map(x=>x.c);
+  const pending=new Set(list.map(x=>x.c.id));
+  const fresh=c=>!pending.has(c.id)&&!deck.includes(c)&&s.seen.get(c.id)!==day;
+  for(const topic of weak){
+    if(deck.length>=6)break;
+    const card=topic.cards.find(fresh);
+    if(card)deck.push(card);
+  }
+  if(deck.length<6)deck.push(...focusDeck(mentorBank.filter(c=>matches(c)&&fresh(c)),s,day,6-deck.length));
+  return {list,due,deck,weak,recent};
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{coachPlan,dictations});

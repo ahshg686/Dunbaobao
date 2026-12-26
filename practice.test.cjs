@@ -539,3 +539,38 @@ console.log('Independent retries, next day, three-day follow-up and reset passed
   }
   console.log('Skill links and 35 days of daily and exam sessions in all six books passed');
 }
+
+{
+  const {coachPlan,dictations,mentorStats,validSession,mentorBank,studyTerms,termRange,skillLinks}=require('./catalog');
+  assert.equal(dictations.length,1176);
+  assert.equal(new Set(dictations.map(x=>x.id)).size,1176);
+  const day=21500;
+  for(const [t,term] of studyTerms.entries()){
+    const {first,last,start}=termRange(term);
+    const range=[term,first,start].join(':');
+    for(let i=first;i<=last;i++){
+      const deck=dictations.filter(c=>c.sourceUnit===i);
+      assert.ok(deck.length&&deck.every(x=>x.t===t&&x.opts[0]===x.material&&x.audio));
+    }
+    const word=dictations.find(c=>c.t===t);
+    const session={date:day-1,range,answers:[[word.id,false]],flags:[5],mode:'mentor'};
+    assert.ok(validSession('a'.repeat(32),session,day));
+    const history={a:session,b:{...session,date:day-3},c:{...session,date:day-1}};
+    const s=mentorStats(day,history);
+    const plan=coachPlan(s,t,day,'英语');
+    assert.equal(plan.due[0].count,3);
+    assert.equal(plan.due[0].dates.size,2);
+    assert.equal(plan.due[0].cause,5);
+    assert.equal(plan.deck[0],word);
+    assert.equal(new Set(plan.deck).size,plan.deck.length);
+    assert.ok(plan.deck.every(c=>c.t===t&&c.subject==='英语'));
+    assert.equal(coachPlan(s,t,day,'数学').list.length,0);
+    history.d={...session,date:day,answers:[[word.id,true]],flags:[0]};
+    const next=coachPlan(mentorStats(day,history),t,day);
+    assert.equal(next.list[0].due,day+2);
+    assert.ok(!next.deck.includes(word));
+    const [listen,read]=mentorBank.filter(x=>x.t===t&&x.extra);
+    assert.ok(listen.audio&&read.material===listen.material&&!read.audio);
+  }
+  console.log('All 47 units, 1176 dictations, repeated errors, next interval and personalized plans passed');
+}

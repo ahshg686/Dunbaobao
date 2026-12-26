@@ -806,3 +806,5 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #coach button[hidden]{display:none}
 html:has(#studyDock:not([hidden])){scroll-padding-bottom:100px}
 @media print{#studyDock:not([hidden]){display:none}.practice{padding-bottom:0}}
+
+#coach textarea[readonly]{width:100%;box-sizing:border-box;line-height:1.65;color:#214e42;border:1px solid #c9ded3;border-radius:12px;padding:12px;font:inherit;resize:vertical}
