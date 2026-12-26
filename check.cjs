@@ -444,3 +444,10 @@ assert.equal(priority(stats(exam,21000,21000)),undefined);
 assert.equal(priority(stats(exam,21000,21001)).name,'数学');
 for(let i=0;i<3;i++)assert.equal(drill(21000,i).length,3);
 console.log('First-attempt summaries, minimum samples and subject drills passed');
+
+const scopedStudy={...baseStudy,daily:{21000:[0,3]},scopes:{21000:'7-1:0:0'}};
+assert.equal(parseFile(scopedStudy,21001).daily[21000][1],3);
+assert.throws(()=>parseFile({...scopedStudy,scopes:{21000:'7-1:40:33'}},21001));
+assert.equal(mergeFile(baseStudy,scopedStudy).conflicts,1);
+assert.equal(mergeFile({...baseStudy,daily:{}},scopedStudy).scopes[21000],'7-1:0:0');
+console.log('Scoped archive, four-choice math and legacy conflicts passed');

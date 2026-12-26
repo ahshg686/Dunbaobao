@@ -1139,30 +1139,64 @@ const mathBank=[
  [33,'圆内接四边形','圆内接四边形的对角',['互补','相等','互余','成比例'],0,'圆内接四边形对角互补，即和为 180°，常用于求角。'],
 ];
 // 每天三道数学题分属不同章节，按日期在章内轮换题目；选项按日期循环平移，答案随之平移。
-function mathCard(day,slot) {
-  const unit=(day+slot*2)%mathUnits.length;
+// 题目范围与作答日期一起保存，避免换册后重新解释旧答案。
+const studyTerms=['7-1','7-2','8-1','8-2','9-1','9-2'];
+const studyLabels=['七上','七下','八上','八下','九上','九下'];
+const mathStarts=[0,6,12,19,25,31,34];
+function termRange(term){
+  const i=studyTerms.indexOf(term);
+  if(i<0)return null;
+  const label=studyLabels[i],first=juniorUnits.findIndex(u=>u[2]===label);
+  return {term,label,first,last:juniorUnits.map(u=>u[2]).lastIndexOf(label),start:mathStarts[i],end:mathStarts[i+1]-1};
+}
+function parseRange(value){
+  if(typeof value!=='string'||!/^([789]-[12]):(0|[1-9]\d?):(0|[1-9]\d?)$/.test(value))return null;
+  const [term,en,ma]=value.split(':'),r=termRange(term);
+  if(+en<r.first||+en>r.last||+ma<r.start||+ma>r.end)return null;
+  return {...r,en:+en,ma:+ma,value};
+}
+function rangeFor(term){
+  const r=termRange(term)||termRange('7-1');
+  let saved;
+  try{saved=parseRange(localStorage.getItem('dbb.plan.'+r.term));}catch{}
+  return saved?.term===r.term?saved:parseRange([r.term,r.first,r.start].join(':'));
+}
+function currentRange(){
+  let term;
+  try{term=localStorage.getItem('dbb.plan.book')||localStorage.getItem('dbb.guide.book');}catch{}
+  return rangeFor(term);
+}
+function savedRanges(){
+  try{return JSON.parse(localStorage.getItem('dbb.daily.scopes'))||{};}catch{return {};}
+}
+function mathCard(day,slot,range) {
+  const unit=range?range.start+(day+slot)%(range.ma-range.start+1):(day+slot*2)%mathUnits.length;
   const pool=mathBank.filter(row=>row[0]===unit);
-  const [u,point,q,options,key,why]=pool[(Math.floor(day/mathUnits.length)*3+slot)%pool.length];
+  const [u,point,q,options,key,why]=pool[((range?day:Math.floor(day/mathUnits.length))*3+slot)%pool.length];
   const shift=(day*5+slot*3)%options.length;
   return [q,options.map((_,i)=>options[(i+shift)%options.length]),
     (key-shift+options.length)%options.length,why,mathUnits[u]+' · '+point];
 }
 
-function dailyDeck(day,science) {
-  const words=juniorExamples.split('|').map(w=>w.split(' '));
+function dailyDeck(day,science,range=null) {
+  let words=juniorExamples.split('|').map(w=>w.split(' '));
+  if(range){
+    const before=i=>juniorUnits.slice(0,i).reduce((sum,u)=>sum+u[1],0);
+    words=words.slice(before(range.first),before(range.en+1));
+  }
   const deck=[];
   for(let i=0;i<3;i++){
     const n=day*3+i;
     const [word,meaning]=words[n%words.length];
     // 干扰项要换一个释义不同的词，避免两个选项文字一样。
-    let step=1+day%23;
+    let step=1+day%(range?Math.min(23,words.length-1):23);
     let [other,wrong]=words[(n+step)%words.length];
     while(wrong===meaning&&step<words.length){
       step++;
       [other,wrong]=words[(n+step)%words.length];
     }
     deck.push([word,[meaning,wrong],0,other+' 的意思是“'+wrong+'”。','英语 · 词义辨析']);
-    deck.push(mathCard(day,i));
+    deck.push(mathCard(day,i,range));
     const q=science[n%science.length];
     deck.push([q[0],q[1],q[2],q[6],'科学 · 现象推理']);
   }
@@ -1175,13 +1209,13 @@ function dailyDeck(day,science) {
 
 // 数学题库替换了原有的单一运算模板，此日之前的数学作答与当前题目不再对应，复习和统计时跳过。
 const mathBankFrom=Math.floor(Date.UTC(2026,11,22)/86400000);
-function dailyReview(history,records,day){
+function dailyReview(history,records,day,scopes=savedRanges()){
   const pending=[];
   let later=0,done=0,soon=Infinity;
   for(let d=day-59;d<=day;d++){
     const answers=history[d];
     if(!Array.isArray(answers)||!answers.length)continue;
-    const deck=dailyDeck(d,dailyScience);
+    const deck=dailyDeck(d,dailyScience,parseRange(scopes[d]));
     answers.slice(0,9).forEach((answer,i)=>{
       const [q,opts,key,why]=deck[i];
       if(i%3===1&&d<mathBankFrom)return;
@@ -1199,13 +1233,13 @@ function reviewResult(day,passes,correct){
   if(!correct)return {passes:0,due:day};
   return {passes:passes+1,due:day+([1,3,0][passes])};
 }
-if(typeof module!=='undefined')module.exports={juniorExamples,juniorUnits,dailyDeck,dailyReview,reviewResult,mathBank,mathUnits};
+if(typeof module!=='undefined')module.exports={termRange,parseRange,studyTerms,subjectReport,juniorExamples,juniorUnits,dailyDeck,dailyReview,reviewResult,mathBank,mathUnits};
 // Only first attempts in the daily nine-question exercise count toward these rates.
-function subjectReport(history,start,end){
+function subjectReport(history,start,end,scopes=savedRanges()){
   const rows=['英语','数学','科学'].map((name,id)=>({name,id,total:0,right:0,errors:[]}));
   for(let d=start;d<=end;d++){
     if(!Array.isArray(history[d]))continue;
-    const deck=dailyDeck(d,dailyScience);
+    const deck=dailyDeck(d,dailyScience,parseRange(scopes[d]));
     history[d].slice(0,9).forEach((choice,i)=>{
       if(i%3===1&&d<mathBankFrom)return;
       if(!Number.isInteger(choice)||choice<0||choice>=deck[i][1].length)return;
@@ -1222,5 +1256,5 @@ function studyPriority(rows){
     .sort((a,b)=>a.right*b.total-b.right*a.total||b.total-a.total)[0];
 }
 function subjectDrill(day,subject){
-  return dailyDeck(day-7,dailyScience).filter((_,i)=>i%3===subject);
+  return dailyDeck(day-7,dailyScience,currentRange()).filter((_,i)=>i%3===subject);
 }

@@ -65,7 +65,7 @@ release.cjs 断言发布包小于 800000 字符且小于 1000000 字节，并在
 - 生词本按单元回看：练习页生词本先按 `juniorUnits` 的单元顺序排，再按到期日排，同一单元前插入一条 `.unitHead` 分组标题（样式在 style.css），标题行同时显示生词数与涉及单元数。practice.ui.test.cjs 连点四次「不认识」后校验分组标题、单元数与词条。
 - 注意：`englishDecks()` 不假定 `localStorage` 存在（Node 里没有），调用方也可显式传 storage，便于测试。
 - 音标与词频标注：`wordmeta.js` 由 `node tools/wordmeta.cjs <path-to-ecdict.csv>` 生成，数据来自 ECDICT（MIT），只保留 catalog.js 词表用到的词，格式 `{"word":["音标",柯林斯星级0-5,中考标记0/1]}`，当前 1176 词里 1164 词有音标、560 词标为中考词、唯一未收录的是 ginkgo。打卡页显示音标与「中考高频 / 柯林斯 N★」，勾选「只练中考高频词」后只排中考词，进度另存到 `… #zk`。发布清单已从六个文件扩到七个（release.cjs、release.test.cjs、split.test.cjs 同步），practice.test.cjs 校验词条覆盖、音标字符、星级范围与中考词数量。改词表后必须重跑生成脚本，否则 practice.test.cjs 会报覆盖不全。
-- 上线核查看 `docs/deploy-checklist.md`：先分「Actions 有没有更新 site-release」与「Worker 有没有换包」两半查。2026-12 观察到线上一直停在 631081 字节的旧包，之后 667275 字节起的四个包都没生效，分界在 631081–667275 字节（字符 497529–503200）之间，怀疑 Worker 侧有比仓库闸门更小的限制，需在 Cloudflare 控制台核对。
+- 发布限制与排查步骤见 docs/deploy-checklist.md。分发端已支持七个文件。
 - 抽题覆盖修正：mathCard 的章内取题从「base+slot*4」改成「base*3+slot」，34 章、每章 8〜18 题时一年 365 天里每一题都会出现；原来 34 章下有一题整年抽不到，practice.test.cjs 的全年覆盖断言抓到后改了公式。
 - 章节专练：练习页「三科练习」里可选北师大版三十四章中的任意一章，抽 8 题成一组，题目与选项都取自 mathBank，按 seed 重排选项，不计入三科首次正确率。practice.js 的 unitDeck(unit,seed,bank,units) 是纯函数，practice.test.cjs 逐章断言「只出本章题、选项重排后答案跟着走、同 seed 结果固定、不同 seed 换题」。答完一组会列出错题与解析，可只重做错题；作答支持 1–4 / A–D 与回车进入下一题。practice.ui.test.cjs 用最小 DOM 桩把「渲染 → 选项带标号 → 键盘作答 → 下一步 → 结算 → 错题重做」整条链路跑一遍，CI verify 已加入。
 - 学习记录导出与导入：我的成长里可把本机 dbb.* 记录导出成 JSON 文件、换设备再导入，只处理本站键、坏文件直接拒绝，不走服务器。backupData(storage) 与 restoreData(text, storage) 是纯函数，check.cjs 覆盖导出范围、写回、坏 JSON、版本不符与非法键。
@@ -77,3 +77,7 @@ release.cjs 断言发布包小于 800000 字符且小于 1000000 字节，并在
 2. 发布包已加排版空白压缩，当前 493382 字符 / 652849 字节，余量约 30 万字符。要再大幅扩内容时，优先继续加题目与词表，接近上限再把 pages.cjs 生成的知识页拆成独立静态资源，这需要官网 Worker 一起改。
 3. 七上、七下、八上、八下、九上五册数学已补齐，九年级上册词表随后补；发布包上限抬到 800000 字符 / 1000000 字节后不再卡内容。拆包的仓库侧已做完：node release.cjs --split dist 会把 120 个知识页写成独立文件（合计约 231000 字节），bundle.json 降到约 315000 字符；等 Worker 按 docs/worker-contract.md 第 6 节读取 pages.json，就能继续加大体量内容。
 4. 家长周报接云端存档后，可加家长端查看入口；不要做排名、积分和抽卡。
+
+## 今日学习范围
+
+首页按六册保存英语单元和数学章节上限。人教版英语与北师大版数学分别从本册开头练至所选位置。科学通用。dbb.plan.book 是当前册，dbb.plan.册号 存该册选择。首次作答时记录 dbb.daily.scopes，导出及云端存档中对应 scopes。没有范围的旧记录继续使用原抽题算法。不同范围的同日答案不自动合并。更新词表或章节排序前须考虑旧题重建与范围迁移。
