@@ -95,7 +95,7 @@ if (typeof document === 'undefined') {
   }
   const grade = el('grade');
   const wordUnit = el('wordUnit');
-  grade.value = read('preference',{grade:'初中'}).grade;
+  grade.value = '初中';
   function fillUnits() {
     const pairs = grade.value === '初中'
       ? examples.juniorUnits.map((unit,index) => [index, unit[2] + ' · ' + unit[0]])
@@ -277,6 +277,7 @@ if (typeof document === 'undefined') {
   const daily=setupDaily(el,warning);
   function route() {
     if(location.hash==='#junior')grade.value='初中';
+    if(location.hash==='#myUnit')wordUnit.value=String(currentRange().en);
     const active=/^#(daily|review[012]?|drill[012]|unit\d+)$/.test(location.hash);
     el('daily').hidden=!active;
     const math = location.hash === '#fractions';
@@ -310,7 +311,7 @@ function pairDeck(topic,science,labs) {
   if (topic===2) {
     const words=shuffled(examples.初中.split('|')).map(s=>s.split(' '));
     return words.slice(0,5).map(([word,meaning],i)=>{
-      const [other,translation]=words[i+5];
+      const [other,translation]=words.slice(i+5).find(([,text])=>text!==meaning);
       return [word,[meaning,translation],0,word+' 是“'+meaning+'”，'+other+' 是“'+translation+'”。'];
     });
   }
@@ -419,10 +420,10 @@ if(typeof document==='undefined')module.exports.dailyDeck=require('./catalog.js'
 
 function setupDaily(el,warning){
   const panel=el('quest');
-  let history={},volatile=false;
+  let history={},volatile=false,scopes=savedRanges();
   function load(){
     if(volatile)return;
-    try{history=JSON.parse(localStorage.getItem('dbb.daily'))||history;}
+    try{scopes=savedRanges();history=JSON.parse(localStorage.getItem('dbb.daily'))||history;}
     catch{volatile=true;warning();}
   }
   function add(tag,text,action){
@@ -439,7 +440,7 @@ function setupDaily(el,warning){
   }
   function review(day,last){
     loadReview();
-    const report=dailyReview(history,records,day);
+    const report=dailyReview(history,records,day,scopes);
     const subject=Number(location.hash.slice(7));
     const filtered=/^#review[012]$/.test(location.hash);
     const pending=filtered?report.pending.filter(row=>row.i%3===subject):report.pending;
@@ -467,7 +468,7 @@ function setupDaily(el,warning){
     const order=opts.map((_,j)=>(j+passes)%opts.length);
     order.forEach(j=>add('button',opts[j],()=>{
       loadReview();
-      if(today()!==day||!dailyReview(history,records,day).pending.some(row=>row.id===id&&row.passes===passes))return render();
+      if(today()!==day||!dailyReview(history,records,day,scopes).pending.some(row=>row.id===id&&row.passes===passes))return render();
       const correct=j===key;
       records[id]=reviewResult(day,passes,correct);
       for(const k of Object.keys(records))if(Number(k.split('-')[0])<day-59)delete records[k];
@@ -577,6 +578,7 @@ function setupDaily(el,warning){
   }
   const picker=el('unitPick');
   if(picker&&!picker.options.length)mathUnits.forEach((name,index)=>picker.add(new Option((index<6?'七上 · ':index<12?'七下 · ':index<19?'八上 · ':index<25?'八下 · ':index<31?'九上 · ':'九下 · ')+name,index)));
+  if(picker)picker.value=String(currentRange().ma);
   if(el('unitGo'))el('unitGo').onclick=()=>{location.hash='#unit'+picker.value;};
   function render(feedback=false){
     load();
@@ -589,7 +591,9 @@ function setupDaily(el,warning){
     el('practiceTitle').textContent=reviewing?'错题复习':'三科练习';
     el('practiceIntro').textContent=reviewing?'回顾近 30 天的三科错题。答对后隔天、再隔 3 天复习。答错从头复习，首次成绩保持不变。':'英语、数学、科学各 3 题。数学按北师大版七上、七下、八上、八下、九上、九下三十四章出题，每题都能看分步解析。';
     if(reviewing)return review(today());
-    const day=today(),deck=dailyDeck(day,dailyScience);
+    const day=today(),range=history[day]?.length?parseRange(scopes[day]):currentRange();
+    const deck=dailyDeck(day,dailyScience,range);
+    el('practiceIntro').textContent=(range?range.label+' · 英语学至 '+juniorUnits[range.en][0]+'，数学学至「'+mathUnits[range.ma]+'」。':'保留本次原题。')+'英语、数学、科学各 3 题。';
     const answers=history[day]??[];
     const count=answers.length;
     if(!count)feedback=false;
@@ -622,7 +626,11 @@ function setupDaily(el,warning){
       load();
       if(day!==today()||(history[day]?.length||0)!==count)return render();
       history[day]=answers.concat(j);
-      try{localStorage.setItem('dbb.daily',JSON.stringify(history));}
+      if(!count&&range)scopes[day]=range.value;
+      try{
+        if(!count)localStorage.setItem('dbb.daily.scopes',JSON.stringify(scopes));
+        localStorage.setItem('dbb.daily',JSON.stringify(history));
+      }
       catch{volatile=true;warning();}
       render(true);
     }));

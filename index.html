@@ -17,6 +17,17 @@
 <div id="studyColumn">
 <article id="today" aria-labelledby="dailyTitle">
 <div class="mhead"><h1 id="dailyTitle">今日学习计划</h1><small id="taskCount" role="status"></small></div>
+<div class="planHead">
+<label>我的教材 <select id="taskBook" aria-label="年级与学期"></select></label>
+<button id="setRange" aria-controls="planEdit" aria-expanded="false">调整进度</button>
+</div>
+<div id="planEdit" hidden>
+<label>人教版英语 · 学到哪一单元<select id="planEnglish"></select></label>
+<label>北师大版数学 · 学到哪一章<select id="planMath"></select></label>
+<small>每日英语和数学从本册开头选到这里。科学题不限年级。设置保存在本机。</small>
+<button id="planSave" class="primary">保存进度</button>
+</div>
+<small id="planNote" role="status"></small>
 <progress id="taskBar" max="3" value="0" aria-label="今日任务完成数"></progress>
 <a id="resumeStudy" hidden></a>
 <div id="taskLinks">
@@ -25,7 +36,8 @@
 <a href="practice.html#review" id="redo"><svg viewBox="0 0 32 32" aria-hidden="true" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 12a11 11 0 1 1 0 9M5 5v8h8M12 17l3 3 6-7"/></svg><b>错题复习</b><span></span></a>
 <a href="#camp" id="experiment"><svg viewBox="-3 -3 38 38" aria-hidden="true" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M10 3H22M13 3V13L4 25Q2 29 7 29H25Q30 29 28 25L19 13V3M10 18Q15 22 23 18M15 25H16M20 23H21"/></svg><b>科学实验</b><span></span></a>
 </div>
-<div class="bookLine"><label>背词任务 <select id="taskBook" aria-label="背词任务"></select></label>
+<div class="planLinks"><a id="focusEnglish" href="practice.html#myUnit"></a><a id="focusMath" href="practice.html#daily"></a></div>
+<div class="bookLine">
 <small id="studyStatus" role="status"></small></div>
 <a id="wordQuest" href="https://learn.dunbaobao.com/#challenge">单词练习 · 听音、词义、拼写 →</a>
 <a id="wordReview" hidden></a>
@@ -145,7 +157,7 @@
 
 <div id="library">
 <div class="row"><h2>学科工具 <small id="count"></small></h2><input type="search" placeholder="搜索单词、光学、诗词…" aria-label="搜索工具">
-<label>适用学段 <select id="stage"><option selected>初中</option><option>全部学段</option><option>高中</option></select></label></div>
+<select hidden id="stage" aria-label="适用学段"><option selected>初中</option></select></div>
 <nav aria-label="按学科筛选"></nav>
 <div id="grid"></div>
 <button id="moreTools" aria-controls="grid" hidden>展开全部工具</button>

@@ -227,3 +227,32 @@ for(const q of due(21004).pending)retries[q.id]=reviewResult(21004,2,q.i!==0);
 assert.equal(due(21004).done,2);
 assert.equal(due(21004).pending[0].passes,0);
 console.log('Independent retries, next day, three-day follow-up and reset passed');
+
+{
+ const c=require('./catalog.js');
+ for(const term of c.studyTerms){
+  const r=c.termRange(term);
+  for(let ma=r.start;ma<=r.end;ma++){
+   for(let en=r.first;en<=r.last;en++){
+    const range=c.parseRange([term,en,ma].join(':'));
+    const offset=n=>c.juniorUnits.slice(0,n).reduce((s,u)=>s+u[1],0);
+    const pool=new Set(c.juniorExamples.split('|').slice(offset(r.first),offset(en+1)).map(x=>x.split(' ')[0]));
+    for(let day=21000;day<21014;day++){
+     const deck=c.dailyDeck(day,science,range);
+     assert.equal(new Set(deck.map(q=>q[0])).size,9);
+     for(let i=0;i<9;i+=3){
+      assert(pool.has(deck[i][0]));
+      assert.notEqual(...deck[i][1]);
+      assert(c.mathUnits.slice(r.start,ma+1).includes(deck[i+1][4].split(' · ')[0]));
+     }
+     const history={[day]:deck.map(q=>q[2])},scopes={[day]:range.value};
+     assert.equal(c.dailyReview(history,{},day,scopes).pending.length,0);
+     assert(c.subjectReport(history,day,day,scopes).every(x=>x.right===3));
+     history[day][1]=(deck[1][2]+1)%4;
+     assert.equal(c.dailyReview(history,{},day+1,scopes).pending[0].q,deck[1][0]);
+    }
+   }
+  }
+ }
+ console.log('All six terms: grade boundaries, saved questions and reports passed');
+}

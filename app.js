@@ -103,7 +103,7 @@ const learn = 'https://learn.dunbaobao.com/';
 const units = find('#unit');
 let book = '7-1';
 try {
-  const saved = localStorage.getItem('dbb.guide.book');
+  const saved = localStorage.getItem('dbb.plan.book')||localStorage.getItem('dbb.guide.book');
   if (Object.hasOwn(guides,saved)) book = saved;
 } catch { /* Private browsing can disable storage. */ }
 
@@ -1709,7 +1709,30 @@ function studySince(){
 function bookLink(value){
   return learn+'?book='+value+(location.hostname==='www.dunbaobao.com'?'&from=www':'')+'#study';
 }
+function showRange(term){
+  const r=rangeFor(term);
+  function fill(id,from,to,label,value){
+    const input=find(id);
+    input.replaceChildren();
+    for(let i=from;i<=to;i++){const opt=element('option',label(i));opt.value=String(i);input.append(opt);}
+    input.value=String(value);
+  }
+  fill('#planEnglish',r.first,r.last,i=>juniorUnits[i][0],r.en);
+  fill('#planMath',r.start,r.end,i=>mathUnits[i],r.ma);
+  const en=find('#focusEnglish'),ma=find('#focusMath');
+  en.textContent='单元背词 · '+juniorUnits[r.en][0]+' →';
+  ma.textContent='章节专练 · '+mathUnits[r.ma]+' →';
+  ma.href=(find('#quiz').href||'practice.html').split('#')[0]+'#unit'+r.ma;
+  const day=calendarDay(new Date());
+  const fixed=localData('dbb.daily')[day]?.length&&savedRanges()[day]!==r.value;
+  find('#planNote').textContent=fixed?'今天已经开始答题，新范围明天生效。':'英语、数学按当前进度出题 · 可随时调整';
+}
 function selectTaskBook(value){
+  if(Object.hasOwn(guides,value)){
+    if(book!==value){book=value;showBook();challenge();}
+    try{localStorage.setItem('dbb.plan.book',value);localStorage.setItem('dbb.guide.book',value);}catch{}
+    showRange(value);
+  }
   find('#taskBook').value=value;
   try{localStorage.setItem('dbb.taskBook',JSON.stringify({value,time:Date.now()}));}catch{}
   renderTasks();
@@ -1717,7 +1740,7 @@ function selectTaskBook(value){
 function updateBookTask(tasks,day){
   const option=find('#taskBook').value||book;
   const data=localData('dbb.textbook');
-  const demo=option==='demo';
+  const demo=option==='demo'||!['dunbaobao.com','www.dunbaobao.com'].includes(location.hostname);
   const link=find('#vocab');
   find('#petBook').href=bookLink(demo?book:option);
   const review=find('#wordReview'),summary=data.day===day&&data.reviews?.[option];
@@ -1728,9 +1751,15 @@ function updateBookTask(tasks,day){
   }
   find('#wordQuest').hidden=demo;
   find('#wordQuest').href=bookLink(option).replace('#study','#challenge');
-  link.href=demo?(location.protocol==='file:'?'practice.html#junior':'/open/practice.html#junior'):bookLink(option);
-  link.querySelector('b').textContent=demo?'初中示例词':'英语 · '+['七','八','九'][Number(option[0])-7]+['上','下'][Number(option[2])-1];
-  if(demo)return;
+  link.href=demo?'practice.html#myUnit':bookLink(option);
+  link.querySelector('b').textContent=demo?'本单元背词':'英语 · '+['七','八','九'][Number(option[0])-7]+['上','下'][Number(option[2])-1];
+  if(demo){
+    const unit=rangeFor(option).en;
+    const progress=localData('dbb.open.v1.初中.'+unit+(localData('dbb.open.v1.preference').zk?'#zk':''));
+    const has=progress.day===day&&Array.isArray(progress.queue);
+    tasks[1]=['vocab',!!has&&!progress.queue.length,has?(progress.total-progress.queue.length)+' / '+progress.total+' 词':'单元练习'];
+    return;
+  }
   const row=data.day===day&&data.tasks?.[option];
   tasks[1]=['vocab',!!row?.done,row?row.n+' / '+row.total+' 词':'教材打卡 · 15 词'];
 }
@@ -1778,16 +1807,35 @@ function requestStudy(){
 }
 function setupStudy(){
   const input=find('#taskBook'),status=find('#studyStatus');
-  for(const value of [...Object.keys(guides),'demo']){
-    const opt=element('option',value==='demo'?'初中示例词':grades[value[0]]+terms[value[2]]+' · 参考词表');
+  for(const value of Object.keys(guides)){
+    const opt=element('option',grades[value[0]]+' '+terms[value[2]]);
     opt.value=value;
     input.append(opt);
   }
   const pref=localData('dbb.taskBook').value;
-  input.value=Object.hasOwn(guides,pref)||pref==='demo'?pref:book;
+  input.value=Object.hasOwn(guides,pref)?pref:book;
+  const toggle=find('#setRange'),panel=find('#planEdit');
+  function edit(open){
+    panel.hidden=!open;
+    toggle.setAttribute('aria-expanded',String(open));
+    toggle.textContent=open?'收起':'调整进度';
+    if(open)showRange(input.value);
+  }
+  toggle.onclick=()=>edit(panel.hidden);
+  find('#planSave').onclick=()=>{
+    const value=[input.value,find('#planEnglish').value,find('#planMath').value].join(':');
+    if(!parseRange(value))return;
+    try{localStorage.setItem('dbb.plan.'+input.value,value);}
+    catch{find('#planNote').textContent='保存失败，请允许浏览器使用本机存储。';return;}
+    selectTaskBook(input.value);
+    edit(false);
+    toggle.focus();
+  };
+  showRange(input.value);
+  if(input.value!==book){book=input.value;showBook();}
+  try{localStorage.setItem('dbb.plan.book',book);}catch{}
   input.onchange=()=>selectTaskBook(input.value);
   if(!['dunbaobao.com','www.dunbaobao.com'].includes(location.hostname)){
-    input.value='demo';
     status.textContent='教材同步仅在官网可用';
     return;
   }
@@ -2092,7 +2140,11 @@ function readStudyFile(data,day){
   if(!dict(data)||data.format!=='dbb-study-1'||!dict(data.daily)||!dict(data.review)||!dict(data.stars)||!Array.isArray(data.labs))fail();
   const validDate=k=>/^[1-9]\d{4}$/.test(k)&&+k<=day+1;
   for(const [k,row] of Object.entries(data.daily)){
-    if(!validDate(k)||!Array.isArray(row)||row.length>9||!row.every(n=>n===0||n===1))fail();
+    if(!validDate(k)||!Array.isArray(row)||row.length>9||!row.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=(i%3===1?3:1)))fail();
+  }
+  if(data.scopes!==undefined){
+    if(!dict(data.scopes))fail();
+    for(const [d,s] of Object.entries(data.scopes))if(!validDate(d)||!data.daily[d]?.length||!parseRange(s))fail();
   }
   for(const [id,r] of Object.entries(data.review)){
     const [d,i]=id.split('-');
@@ -2104,10 +2156,12 @@ function readStudyFile(data,day){
   return data;
 }
 function mergeStudyFile(local,incoming){
-  const daily={...local.daily},review={...local.review};
+  const daily={...local.daily},review={...local.review},scopes={...local.scopes};
   let conflicts=0;
   for(const [day,row] of Object.entries(incoming.daily)){
     const current=daily[day]||[];
+    if(current.length&&local.scopes?.[day]!==incoming.scopes?.[day]){conflicts++;continue;}
+    if(incoming.scopes?.[day])scopes[day]=incoming.scopes[day];
     if(current.some((v,i)=>i<row.length&&v!==row[i])){conflicts++;continue;}
     if(row.length>current.length)daily[day]=row;
     row.forEach((_,i)=>{
@@ -2115,7 +2169,7 @@ function mergeStudyFile(local,incoming){
       if(r&&!review[id])review[id]={passes:r.passes,due:r.due};
     });
   }
-  return {format:'dbb-study-1',daily,review,stars:{...incoming.stars,...local.stars},labs:[...new Set([...local.labs,...incoming.labs])],conflicts};
+  return {format:'dbb-study-1',daily,review,scopes,stars:{...incoming.stars,...local.stars},labs:[...new Set([...local.labs,...incoming.labs])],conflicts};
 }
 function setupStudyFiles(){
   const info=find('#fileInfo'),input=find('#studyFile'),restore=find('#restoreStudy');
@@ -2123,7 +2177,7 @@ function setupStudyFiles(){
   function snapshot(){
     const get=k=>JSON.parse(localStorage.getItem('dbb.'+k)||'{}');
     const labs=campLabs.map((_,i)=>i).filter(i=>localStorage.getItem('dbb.camp.v1.'+i)==='done');
-    return readStudyFile({format:'dbb-study-1',daily:get('daily'),review:get('daily.review'),stars:get('stars'),labs},calendarDay(new Date()));
+    return readStudyFile({format:'dbb-study-1',daily:get('daily'),scopes:get('daily.scopes'),review:get('daily.review'),stars:get('stars'),labs},calendarDay(new Date()));
   }
   const full=find('#backupAll');
   full.hidden=location.hostname!=='dunbaobao.com';
@@ -2166,7 +2220,7 @@ function setupStudyFiles(){
     const undo=[];
     try{
       if(JSON.stringify(previous)!==JSON.stringify(snapshot())){info.textContent='本机记录已变化，请重新选择文件。';return;}
-      const rows=[['dbb.daily',JSON.stringify(pending.daily)],['dbb.daily.review',JSON.stringify(pending.review)],['dbb.stars',JSON.stringify(pending.stars)],...pending.labs.map(i=>['dbb.camp.v1.'+i,'done'])];
+      const rows=[['dbb.daily.scopes',JSON.stringify(pending.scopes||{})],['dbb.daily',JSON.stringify(pending.daily)],['dbb.daily.review',JSON.stringify(pending.review)],['dbb.stars',JSON.stringify(pending.stars)],...pending.labs.map(i=>['dbb.camp.v1.'+i,'done'])];
       for(const [key,value] of rows){
         const old=localStorage.getItem(key);
         if(old===value)continue;
@@ -2222,7 +2276,7 @@ function missingProgress(old,data,day=calendarDay(new Date())){
       return a.task.names.some((name,j)=>a.task.status[j]&&(!b.task?.status[j]||b.task.names[j]!==name));
     }
     return false;
-  })||Object.entries(old.daily).some(([d,row])=>row.some((answer,i)=>data.daily[d]?.[i]!==answer))||
+  })||Object.entries(old.daily).some(([d,row])=>old.scopes?.[d]!==data.scopes?.[d]||row.some((answer,i)=>data.daily[d]?.[i]!==answer))||
     Object.entries(old.review).some(([id,r])=>!data.review[id]?Number(id.split('-')[0])>=day-59:data.review[id].due<r.due)||
     old.labs.some(i=>!data.labs.includes(i))||Object.keys(old.stars).some(d=>!data.stars[d]);
 }

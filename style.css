@@ -591,3 +591,18 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #library{margin-top:26px}
 @media(max-width:850px){#studyReport{margin-top:14px}#afterClass{display:block}#afterClass #pet{max-width:520px;margin:14px auto}}
 @media(max-width:370px){#desk #dailyTitle{font-size:19px}#reportTitle{font-size:19px}}
+
+/* 今日学习范围 */
+#today .planHead,#today .planLinks{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#today .planHead{margin:14px 0 6px}
+.planHead label{font-size:14px;color:#426553}
+#today .planHead select,#setRange{background:#f1f7f2;border:1px solid #cde2d6;color:#155d49;padding:9px 10px;border-radius:12px;min-height:44px;font-size:15px;margin:0}
+#planEdit:not([hidden]){display:grid;gap:12px;padding:16px;border-radius:14px;background:#f4f8f4;margin:12px 0}
+#planEdit label{display:grid;gap:5px;font-weight:600;color:#245742;font-size:14px;min-width:0}
+#planEdit select{width:100%;min-width:0;font-size:16px;min-height:44px}
+#planNote{display:block;margin:6px 0 10px}
+#today .planLinks{margin-bottom:12px;align-items:stretch}
+.planLinks a{flex:1 1 190px;border-left:3px solid #91c2a6;color:#155d49;padding:6px 10px;font-size:14px;line-height:1.45;text-decoration:none}
+.planLinks a:hover{text-decoration:underline}
+#today #resumeStudy:not([hidden]){color:white;background:#155d49;padding:15px 17px;line-height:1.45}
+@media(max-width:480px){#today .planHead{gap:5px}.planHead label{font-size:0}#today .planHead select{font-size:16px}.planLinks a{flex-basis:100%}}
