@@ -228,7 +228,7 @@ console.log('100 permanent links across 31 calendar days OK');
 
 const pages=require('./pages.cjs')(read('catalog.js'));
 const sitemap=pages['/open/sitemap.xml'];
-assert.equal((sitemap.match(/<loc>/g)||[]).length,120);
+assert.equal((sitemap.match(/<loc>/g)||[]).length,141);
 for(const [key,html] of Object.entries(pages)){
   if(!key.startsWith('/open/learn/'))continue;
   assert(html.includes('rel="canonical" href="https://dunbaobao.com'+key+'"'));
@@ -239,7 +239,7 @@ for(const [key,html] of Object.entries(pages)){
 nodes['#lookupText'].value='杠杆';
 nodes['#lookupText'].oninput();
 assert(nodes['#matches'].children.some(el=>el.href?.endsWith('/seesaw')));
-console.log('118 lesson pages, directory, search and sitemap OK');
+console.log('139 lesson pages, directory, search and sitemap OK');
 
 const labs=vm.runInNewContext(read('catalog.js')+';campLabs');
 assert.equal(new Set(labs.map(row=>row[0])).size,21);
@@ -462,3 +462,18 @@ console.log('Scoped archive, four-choice math and legacy conflicts passed');
  assert(missingProgressCheck({...withBooks,sessions:old.sessions},withBooks));
  console.log('Study sessions restore, deduplication and cloud overwrite protection passed');
 }
+
+for(const [type,n] of [['poem',9],['grammar',12]]){
+ for(let i=0;i<n;i++){
+   const url='/open/learn/'+type+'-'+i;
+   assert(pages['/open/learn/'].includes(url+'"'));
+   assert(pages[url].includes('/open/practice.html#'+(type==='poem'?'verse':'grammar')+'-'+i+'"'));
+ }
+}
+for(const [mode,n] of [['verse',4],['grammar',3],['calc',5],['lab',1]]){
+ const k='a'.repeat(32),s={date:21000,mode,range:'7-1:0:0',answers:Array.from({length:n},(_,i)=>[i,true])};
+ const incoming={...baseStudy,sessions:{[k]:s}};
+ assert.equal(mergeFile(baseStudy,parseFile(incoming,21001)).sessions[k].mode,mode);
+ assert.throws(()=>parseFile({...baseStudy,sessions:{[k]:{...s,answers:[[9900,true]]}}},21001));
+}
+console.log('21 topic links and four-mode archive compatibility passed');

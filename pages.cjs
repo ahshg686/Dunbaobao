@@ -17,11 +17,34 @@ function page(path,title,description,content){
 <main class="reading">${content}</main></body></html>`;
 }
 module.exports=function build(catalog){
-  const {lessons,tools}=require('node:vm').runInNewContext(catalog+'\n;({lessons,tools})',{}, {timeout:3000});
+  const {lessons,tools,verseBank,grammarSets}=require('node:vm').runInNewContext(catalog+'\n;({lessons,tools,verseBank,grammarSets})',{}, {timeout:3000});
   const pages={};
+  const classics=verseBank.map(([title,author,path,poem,hint],i)=>{
+    const line=poem.split(/[，。？！]/),target=line[1];
+    const verse=poem.match(/[^。？]+[。？]/g).map(s=>'<p>'+esc(s)+'</p>').join('');
+    const id='poem-'+i;
+    pages[root+id]=page(root+id,title+' · '+author,hint,
+      '<small>古诗背诵 · '+esc(author)+'</small><h1>'+esc(title)+'</h1><article>'+verse+
+      '<h2>背诵线索</h2><p>'+esc(hint)+'</p><h2>接下一句</h2><p>'+esc(line[0])+'，________。</p>'+
+      '<details><summary>查看答案和原因</summary><p>'+esc(target)+'。把前后两句连起来读，注意第一个字「'+esc(target[0])+'」和末字「'+esc(target.at(-1))+'」。</p></details>'+
+      '<a class="go" href="/open/practice.html#verse-'+i+'">开始全诗默写 →</a><a href="https://zh.wikisource.org/wiki/'+encodeURIComponent(path)+'">核对古籍原文 ↗</a></article>');
+    return {id,title:title+' · '+author};
+  });
+  const grammar=grammarSets.map(([title,rule,...items],i)=>{
+    const id='grammar-'+i;
+    const questions=items.map(([q,right,a,b],j)=>{
+      const options=[a,right,b];options.push(...options.splice(0,j));
+      return '<h2>练习 '+(j+1)+'</h2><p lang="en">'+esc(q)+'</p><ol type="A">'+options.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'+
+        '<details><summary>查看答案和原因</summary><p lang="en">'+esc(q.replace('___',right))+'</p><p>'+esc(rule)+'</p></details>';
+    }).join('');
+    pages[root+id]=page(root+id,title+' · 英语语法',rule,'<small>初中英语 · 语法专项</small><h1>'+esc(title)+'</h1><article><p>'+esc(rule)+'</p>'+questions+
+      '<a class="go" href="/open/practice.html#grammar-'+i+'">进入语法练习 →</a></article>');
+    return {id,title};
+  });
+  const newSections='<h2>古诗默写</h2>'+classics.map(link).join('')+'<h2>英语语法</h2>'+grammar.map(link).join('');
   const subjects=[...new Set(lessons.map(q=>q.subject))];
   const list=subjects.map(subject=>'<h2>'+esc(subject)+'</h2>'+lessons.filter(q=>q.subject===subject).map(link).join('')).join('');
-  pages[root]=page(root,'初中知识点与科学趣题目录','按学科查找初中练习、互动实验和生活科学问题。',`<h1>初中知识点与科学趣题</h1><p>共 ${lessons.length} 个主题。先试着回答，再展开解析，或直接动手做实验。</p><article class="directory">${list}</article>`);
+  pages[root]=page(root,'初中知识点与科学趣题目录','按学科查找初中练习、互动实验和生活科学问题。',`<h1>初中知识点与科学趣题</h1><p>共 ${lessons.length+classics.length+grammar.length} 个主题。先试着回答，再展开解析，或直接动手做实验。</p><article class="directory">${newSections}${list}</article>`);
   for(const item of lessons){
     const {id,subject,title,question,choices,right,answer,hint,path,exercise,extra,solution}=item;
     assert(/^[a-z0-9-]+$/.test(id)&&!pages[root+id]&&choices[right]&&answer);

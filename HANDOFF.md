@@ -89,3 +89,7 @@ practice.js 的 reviewQuota 与独立教材站 plan.js 使用相同阈值。计�
 ## 自主学习与同步
 
 practice.js 中 studyCoach 处理 #listen、#exam、#report、#insights。catalog.js 中 learningSummary 聚合三科练习和新增答题记录，validSession 校验记录。dbb.sessions 是按随机标识合并的记录字典，答案只包含题号与正误，不存原始听写输入。请保持 mathBank 和 juniorExamples 既有索引稳定。备份中 sessions 可缺省，合并时同一标识优先保留本机。手机号与邮箱仍需站主开通服务后才能真实投递。
+
+## 每日专项
+
+catalog.js 中的 verseBank、grammarSets、calcLabels、courseLabs 顺序用于存档，请保持既有编号。题号是专题序号乘 16 加题内序号。validSession 按模式核对答案数量与编号。practice.js 中 routePlan 处理练习，twentyPlan 同时供首页和练习页调用。pages.cjs 生成诗词与语法分享页并链接到 #verse-N、#grammar-N。发布前运行六组检查，核对站点地图与 Worker 的 /open/learn/ 路由。

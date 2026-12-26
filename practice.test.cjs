@@ -302,3 +302,40 @@ console.log('Independent retries, next day, three-day follow-up and reset passed
  assert.equal(c.learningSummary(day,{},{},{a:session,b:exam,c:exam}).weak.length,1);
  console.log('Session checks, weekly activity, weak skills and two-day recovery passed');
 }
+
+{
+ const {verseDiff,verseBank,grammarSets,calcLabels,calcCard,courseLabs,twentyPlan,parseRange,validSession}=require('./catalog.js');
+ const d=21100,r=parseRange('7-1:0:0'),id='a'.repeat(32);
+ assert.deepEqual(verseDiff('巴山夜雨涨秋池',' 巴山夜雨，涨秋池。'),[]);
+ for(const [line,why] of [['巴山雨涨秋池','漏写'],['巴山夜雨长秋池','应为'],['巴山夜雨雨涨秋池','多写']]){
+   const edits=verseDiff('巴山夜雨涨秋池',line);
+   assert.equal(edits.length,1);assert(edits[0].includes(why));
+ }
+ for(const [i,v] of verseBank.entries()){
+   const answers=v[3].split(/[，。？！]/).filter(Boolean).map((_,j)=>[i*16+j,true]);
+   assert(validSession(id,{date:d,mode:'verse',answers,range:r.value},d));
+ }
+ for(const [,,...entries] of grammarSets){
+   assert.equal(entries.length,3);
+   for(const [question,...opts] of entries){assert(question.includes('___'));assert.equal(new Set(opts).size,3);}
+ }
+ for(let i=0;i<calcLabels.length;i++){
+   const variants=new Set();
+   for(let n=0;n<272;n++){
+     const [q,value,explanation]=calcCard(i,n);
+     variants.add(q);assert(Number.isInteger(value)&&explanation);
+   }
+   assert(variants.size>=5);
+ }
+ for(const [lab,,,,guess,,opts,key] of courseLabs){
+   const row=labs[lab];let reached=false;
+   for(let x=row[4];x<=row[5];x+=row[6])if(Math.abs(row[9](x)-row[10])<1e-5)reached=true;
+   assert(reached&&opts[key]&&[0,1].includes(guess));
+ }
+ const recent={date:d-1,mode:'grammar',answers:[[16,false],[17,false],[18,true]],range:r.value};
+ const tasks=twentyPlan(d,r,{id:recent},{weak:[]});
+ assert.equal(tasks.reduce((n,s)=>n+s.minutes,0),20);
+ assert.equal(tasks[0].mode,'grammar');assert.equal(tasks[0].topic,1);
+ assert(twentyPlan(d,r,{id:{...recent,date:d}},{weak:[]}).find(t=>t.mode==='grammar').done);
+ console.log('Verse alignment, grammar, calculation variants, reachable experiments and plans passed');
+}

@@ -288,11 +288,12 @@ if (typeof document === 'undefined') {
   function route() {
     if(endCoach)endCoach();
     window.onkeydown=null;
-    const tool=location.hash.slice(1);
-    const coaching=['listen','exam','insights','report'].includes(tool);
+    const tool=location.hash.slice(1).replace(/^(verse|grammar)-\d+$/,'$1');
+    const coaching=['listen','exam','insights','report','plan','verse','grammar','calc','lab'].includes(tool);
     el('coach').hidden=!coaching;
+    const jump=document.querySelector('.planJump');if(jump)jump.hidden=tool==='plan';
     document.querySelectorAll?.('.studyTools a').forEach(a=>{
-      if(a.hash===location.hash)a.setAttribute('aria-current','page');
+      if(a.hash==='#'+tool)a.setAttribute('aria-current','page');
       else a.removeAttribute('aria-current');
     });
     if(location.hash==='#junior')grade.value='初中';
@@ -748,7 +749,7 @@ function setupDaily(el,warning){
 
 function studyCoach(root,tool){
   const r=currentRange(),day=today(),words=juniorExamples.split('|').map(w=>w.split(' '));
-  const heading={listen:'英语听写',exam:'单元模拟测验',report:'我的学习报告',insights:'数学薄弱点'};
+  const heading={...twentyNames,plan:'20 分钟学习计划',listen:'英语听写',exam:'单元模拟测验',report:'我的学习报告',insights:'数学薄弱点'};
   const history=key=>{try{return JSON.parse(localStorage.getItem('dbb.'+key))||{};}catch{return {};}};
   const sessions=sessionLog(day),summary=learningSummary(day,history('daily'),savedRanges(),sessions);
   let voice=null,active=true;
@@ -939,8 +940,12 @@ function studyCoach(root,tool){
       bar.setAttribute('aria-label','正确 '+right+' 题，共 '+total+' 题');
       node('small',(date.getUTCMonth()+1)+'/'+date.getUTCDate(),n);
     });
-    node('small','每天答对数 / 作答数。包含三科首次作答、听写和数学测验。错词重听与即时加练不重复计分。');
+    node('small','每天答对数 / 作答数。包含每日专项、三科首次作答、听写和数学测验。错词重听与即时加练不重复计分。');
     const rows=Object.values(sessions).filter(s=>s.date>=day-6&&s.date<=day);
+    for(const [mode,title] of Object.entries(twentyNames)){
+      const answers=rows.filter(s=>s.mode===mode).flatMap(s=>s.answers);
+      if(answers.length)node('p',title+' · '+answers.filter(a=>a[1]).length+' / '+answers.length+' 正确');
+    }
     const dict=rows.filter(s=>s.mode==='listen').flatMap(s=>s.answers);
     const mistakes=new Set(dict.filter(a=>!a[1]).map(a=>a[0]));
     node('h3','听写 · '+dict.filter(a=>a[1]).length+' / '+dict.length+' 词正确');
@@ -957,8 +962,188 @@ function studyCoach(root,tool){
       node('p',(d.getUTCMonth()+1)+'/'+d.getUTCDate()+' · '+t.label+' '+mathUnits[t.ma]+' · '+s.answers.filter(a=>a[1]).length+'/'+s.answers.length);
     }
   }
+  function routePlan(){
+    const plan=twentyPlan(today(),r,sessions,summary);
+    if(tool==='plan'){
+      const n=plan.filter(x=>x.done).length;
+      node('p','已完成 '+n+' / 4 项 · 预计还需 '+plan.reduce((m,x)=>m+(x.done?0:x.minutes),0)+' 分钟');
+      const bar=node('progress');bar.max=4;bar.value=n;bar.setAttribute('aria-label','今日专项进度');
+      const board=node('div','',root,'planBoard');
+      for(const card of plan){
+        const block=node('section','',board,'planStep');
+        node('small',card.done?'✓ 今天已练':card.weight?'近期易错 · 优先巩固':'今日轮换',block);
+        node('h2',card.title+' · '+card.minutes+' 分钟',block);
+        node('p',card.name,block);
+        link(card.done?'再练一次 →':'去练习 →','#'+card.mode,block);
+      }
+      node('small','建议时长，可分开完成。参考近 14 天专项表现和近 30 天数学薄弱点，完成一组即可点亮该项。');
+      link('查看个人报告 →','#report');return;
+    }
+    const suggestion=plan.find(s=>s.mode===tool);
+    const choices={verse:verseBank.map(v=>v[0]+' · '+v[1]),grammar:grammarSets.map(g=>g[0]),calc:calcLabels,
+      lab:courseLabs.map(([i])=>(i<14?'物理':'化学')+' · '+campLabs[i][0])};
+    const options=choices[tool];
+    const direct=Number(location.hash.match(/^#(?:verse|grammar)-(\d+)$/)?.[1]);
+    const picker=select('选择内容',options.map((v,i)=>[i,v]),options[direct]?direct:suggestion.topic);
+    node('small',(suggestion.done?'今日已练 · ':'今日推荐 · ')+suggestion.name+'。完成本组后保存成绩。');
+    const intro=node('section','',root,'lessonIntro');
+    function show(){
+      intro.replaceChildren();
+      const topic=Number(picker.value);
+      if((tool==='verse'||tool==='grammar')&&location.hostname==='dunbaobao.com'){
+        link('打开可分享的知识页 →','/open/learn/'+(tool==='verse'?'poem':'grammar')+'-'+topic,intro);
+      }
+      if(tool==='verse'){
+        const [title,author,path,poem,hint]=verseBank[topic];
+        const text=node('div','',intro,'poemText');
+        node('h2',title,text);node('small',author,text);
+        for(const line of poem.match(/[^。？]+[。？]/g))node('p',line,text);
+        const toggle=button('遮住原文，试着背一遍',()=>{
+          text.hidden=!text.hidden;toggle.textContent=text.hidden?'显示原文':'遮住原文，试着背一遍';
+        },intro);
+        node('p',hint,intro);
+        node('small','按页面简体版本批改，忽略标点和空格。异文可对照课本核实。',intro);
+        link('核对原文 · 维基文库 ↗','https://zh.wikisource.org/wiki/'+encodeURIComponent(path),intro);
+        button('开始默写',()=>writePoem(topic),intro,'primary');
+      }else if(tool==='grammar'){
+        node('p',grammarSets[topic][1],intro);
+        button('开始语法练习',()=>grammar(topic),intro,'primary');
+      }else if(tool==='calc'){
+        node('p','每组 5 题，用整数作答。答完一题就能看计算步骤。',intro);
+        button('生成新题',()=>calculation(topic),intro,'primary');
+      }else{
+        node('p',campLabs[courseLabs[topic][0]][1],intro);
+        button('进入虚拟实验',()=>experiment(topic),intro,'primary');
+      }
+    }
+    picker.onchange=show;show();
+  }
+  function finish(topic,marks){
+    log(tool,marks.map((ok,i)=>[topic*16+i,ok]));
+    const box=node('section','',root,'coachFeedback');
+    const right=marks.filter(Boolean).length;
+    node('b','本组完成 · 正确 '+right+' / '+marks.length,box);
+    const remaining=twentyPlan(today(),r,sessions,summary).filter(c=>!c.done);
+    if(remaining.length)link('接着练 · '+remaining[0].title+' →','#'+remaining[0].mode,box);
+    else link('今天四项已完成，查看报告 →','#report',box);
+    link('返回 20 分钟计划 →','#plan',box);
+    button('换一组',home,box);
+  }
+  function writePoem(topic){
+    const [title,author,,poem]=verseBank[topic];
+    start('默写 · '+title);
+    node('p',author+' · 每空填写一句。想不起来可留空。');
+    const lines=poem.split(/[，。？！]/).filter(Boolean);
+    const inputs=lines.map((line,i)=>{
+      const label=node('label','第 '+(i+1)+' 句 · '+line.length+' 字');
+      const input=node('input',undefined,label);input.maxLength=32;input.autocomplete='off';
+      input.spellcheck=false;
+      return input;
+    });
+    const check=button('批改默写',()=>{
+      check.disabled=true;
+      const marks=inputs.map((field,i)=>{
+        field.disabled=true;
+        const errors=verseDiff(lines[i],field.value);
+        const out=node('span',errors.length?'原句：'+lines[i]+'。'+(field.value.trim()?errors.join('；'):'本句未填。'):'✓ 正确',field.parentElement,errors.length?'correction':'rightLine');
+        out.setAttribute('role','status');
+        return !errors.length;
+      });
+      finish(topic,marks);
+      inputs[0].scrollIntoView({block:'center'});
+    },root,'primary');
+    inputs[0].focus();
+  }
+  function grammar(topic){
+    const [name,rule,...items]=grammarSets[topic],marks=[];
+    function ask(){
+      start(name);progress(marks.length,items.length);
+      const [q,answer,...rest]=items[marks.length];
+      const sentence=node('h2',q);sentence.lang='en';
+      const grid=node('div','',root,'examChoices');
+      for(const opt of shuffled([answer,...rest])){
+        button(opt,()=>{
+          const ok=opt===answer;marks.push(ok);
+          grid.replaceChildren();node('b',ok?'✓ 正确':'你选了 '+opt+'，应选 '+answer,grid);
+          node('p',q.replace('___',answer),grid);
+          node('p',rule,grid);
+          if(marks.length<items.length)button('下一题',ask,root,'primary');
+          else finish(topic,marks);
+        },grid);
+      }
+    }
+    ask();
+  }
+  function calculation(topic){
+    const marks=[],pool=shuffled(ids(0,271)),seen=new Set(),deck=[];
+    for(const seed of pool){
+      const card=calcCard(topic,seed);
+      if(!seen.has(card[0])){deck.push(card);seen.add(card[0]);}
+      if(deck.length===5)break;
+    }
+    function ask(){
+      start(calcLabels[topic]);progress(marks.length,deck.length);
+      const [q,ans,why]=deck[marks.length];node('h2',q);
+      const input=node('input',undefined,node('label','计算结果'));
+      input.type='text';input.autocomplete='off';input.maxLength=12;
+      const note=node('p','');note.setAttribute('role','status');
+      const check=button('检查答案',()=>{
+        const text=input.value.trim().normalize('NFKC').replace('−','-');
+        if(!/^[+-]?\d+$/.test(text)){note.textContent='请输入整数，负数前加减号。';input.focus();return;}
+        input.disabled=true;check.disabled=true;
+        const ok=Number(text)===ans;marks.push(ok);
+        note.textContent=(ok?'✓ 正确。':'答案是 '+ans+'。')+why;
+        if(marks.length===deck.length)finish(topic,marks);
+        else button('下一题',ask,root,'primary').focus();
+      },root,'primary');
+      input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)check.click();};
+      input.focus();
+    }
+    ask();
+  }
+  function experiment(topic){
+    const [id,pred,a,b,answer,q,options,key,why]=courseLabs[topic];
+    const [name,desc,variable,unit,min,max,step,result,out,model,goal,,,principle]=campLabs[id];
+    start(name);
+    node('p',desc);node('h2','1 · 预测');node('p',pred);
+    const grid=node('div','',root,'examChoices');
+    [a,b].forEach((option,index)=>button(option,()=>{
+      grid.replaceChildren();node('small','你的预测：'+option+'。先用数据验证。',grid);
+      node('h2','2 · 调节与观察');
+      node('p','改变'+variable+'，让'+result+'达到 '+goal+' '+out+'。');
+      const label=node('label',variable+'（'+unit+'）'),slider=node('input',undefined,label);
+      slider.type='range';slider.min=min;slider.max=max;slider.step=step;slider.value=min;
+      const readings=node('div','',root,'labReadings');
+      const number=node('strong','',readings);
+      const meter=node('meter',undefined,readings);
+      meter.min=0;meter.max=Math.max(model(max),model(min));meter.setAttribute('aria-label',result);
+      const change=node('div','',root,'coachRow');
+      for(const sign of [-1,1])button((sign<0?'减 ':'加 ')+step,()=>{
+        slider.value=Number(slider.value)+sign*step;update();
+      },change);
+      const hint=node('small','');hint.setAttribute('role','status');
+      const record=button('记录观察，进入检测',()=>{
+        slider.disabled=true;change.replaceChildren();record.disabled=true;
+        node('p',(index===answer?'预测正确。':'对照数据修正预测。')+principle);
+        node('h2','3 · 课后检测');node('p',q);
+        const test=node('div','',root,'examChoices');
+        options.forEach((opt,i)=>button(opt,()=>{
+          test.replaceChildren();node('b',i===key?'✓ 正确':'正确答案是 '+options[key],test);
+          node('p',why,test);finish(topic,[i===key]);
+        },test));
+      },root,'primary');
+      function update(){
+        const x=Number(slider.value),y=model(x);
+        meter.value=y;number.textContent=variable+' '+x+' '+unit+' → '+result+' '+Number(y.toFixed(2))+' '+out;
+        record.disabled=Math.abs(y-goal)>0.00001;
+        hint.textContent=record.disabled?'当前结果比目标'+(y>goal?'大':'小')+'，试着调整。':'达到目标！记下这组数据。';
+      }
+      slider.oninput=update;update();slider.focus();
+    },grid));
+  }
   function home(){
     start();
+    if(tool==='plan'||Object.hasOwn(twentyNames,tool))return routePlan();
     if(tool==='report')return report();
     if(tool==='insights')return weak();
     if(tool==='listen'){
