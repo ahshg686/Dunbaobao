@@ -288,11 +288,11 @@ if (typeof document === 'undefined') {
   function route() {
     if(endCoach)endCoach();
     window.onkeydown=null;
-    const tool=location.hash.slice(1).replace(/^(verse|grammar|lab|course|geometry|focus|spaced|sprint|family|studio|journal|mathguide|paper|map)-\d+$/,'$1');
-    const coaching=['focus','spaced','sprint','family','studio','journal','mathguide','course','geometry','paper','map','listen','exam','insights','report','plan','verse','grammar','calc','lab'].includes(tool);
+    const tool=location.hash.slice(1).replace(/^(verse|grammar|lab|course|geometry|focus|spaced|sprint|family|studio|journal|mathguide|placement|bridge|causes|scene|paper|map)-\d+$/,'$1');
+    const coaching=['focus','spaced','sprint','family','studio','journal','mathguide','placement','bridge','causes','scene','course','geometry','paper','map','listen','exam','insights','report','plan','verse','grammar','calc','lab'].includes(tool);
     el('coach').hidden=!coaching;
     const jump=document.querySelector('.planJump');if(jump)jump.hidden=tool==='plan';
-    document.querySelectorAll?.('.studyTools a').forEach(a=>{
+    document.querySelectorAll?.('.studyTools a, .pathMenu a').forEach(a=>{
       if(a.hash==='#'+tool)a.setAttribute('aria-current','page');
       else a.removeAttribute('aria-current');
     });
@@ -985,7 +985,7 @@ function studyCoach(root,tool){
     const choices={verse:verseBank.map(v=>v[0]+' · '+v[1]),grammar:grammarSets.map(g=>g[0]),calc:calcLabels,
       lab:courseLabs.map(([i])=>(i<14?'物理':'化学')+' · '+campLabs[i][0])};
     const options=choices[tool];
-    const direct=Number(location.hash.match(/^#(?:verse|grammar|lab|course|geometry|focus|spaced|sprint|family|studio|journal|mathguide|paper|map)-(\d+)$/)?.[1]);
+    const direct=Number(location.hash.match(/^#(?:verse|grammar|lab|course|geometry|focus|spaced|sprint|family|studio|journal|mathguide|placement|bridge|causes|scene|paper|map)-(\d+)$/)?.[1]);
     const picker=select('选择内容',options.map((v,i)=>[i,v]),options[direct]?direct:suggestion.topic);
     node('small',(suggestion.done?'今日已练 · ':'今日推荐 · ')+suggestion.name+'。完成本组后保存成绩。');
     const intro=node('section','',root,'lessonIntro');
@@ -1159,7 +1159,7 @@ function studyCoach(root,tool){
   function mentor(){
     const stats=()=>mentorStats(day,sessions,history('daily'),savedRanges());
     let t=studyTerms.indexOf(r.term),subject='',mode='15 分钟练习';
-    const direct=Number(location.hash.match(/^#(?:course|geometry|focus|spaced|sprint|family|studio|journal|mathguide|map|paper)-(\d)$/)?.[1]);
+    const direct=Number(location.hash.match(/^#(?:course|geometry|focus|spaced|sprint|family|studio|journal|mathguide|placement|bridge|causes|scene|map|paper)-(\d)$/)?.[1]);
     if(studyTerms[direct])t=direct;
     const row=()=>node('div','',root,'coachRow');
     const group=(title)=>{const n=node('section','',root,'mentorBlock');node('h2',title,n);return n;};
@@ -1169,7 +1169,7 @@ function studyCoach(root,tool){
       const book=select('练习册',studyLabels.map((s,i)=>[i,s]),t);
       book.onchange=()=>{
         t=+book.value;subject='';
-        if(['course','geometry','studio','journal','mathguide','focus','sprint','spaced','map','paper'].includes(tool))window.history.replaceState(null,'','#'+tool+'-'+t);
+        if(['course','geometry','studio','journal','mathguide','placement','bridge','causes','scene','focus','sprint','spaced','map','paper'].includes(tool))window.history.replaceState(null,'','#'+tool+'-'+t);
         render();
       };
       if(filter){
@@ -1190,6 +1190,7 @@ function studyCoach(root,tool){
     }
     function focus(){
       header('今天学什么',focus);
+      link(lastTask('placement')?'查看测评建议 →':'第一次来？先做入门测评 →','#placement-'+t);
       const s=stats(),range=rangeFor(termKey()),plan=sprintPlans(day)[termKey()];
       const pool=mentorBank.filter(c=>c.t===t&&(c.unit==null||c.unit<=range.ma||s.seen.has(c.id)));
       const due=s.review.filter(x=>x.c.t===t&&x.due<=day);
@@ -1293,6 +1294,99 @@ function studyCoach(root,tool){
       link('查看学习报告 →','#report');
       link('账号同步与恢复 →',location.hostname==='dunbaobao.com'?'/#sync':'index.html#sync');
     }
+    const pathCard=(letter,no)=>mentorById.get(letter+t+'.'+no);
+    function lastTask(name){
+      return Object.values(sessions).reverse().filter(s=>s.task===name&&s.date<=day&&parseRange(s.range)?.term===termKey()).sort((a,b)=>b.date-a.date)[0];
+    }
+    function placement(){
+      header('入门测评',placement);
+      const deck=placementDeck(t),previous=lastTask('placement');
+      node('p','每册 8 题，选取本册代表性知识点。独立完成后再看建议，使用提示会单独记录。只用于选择练习，不代表整册成绩。');
+      const intro=group(studyLabels[t]+' · 约 10 分钟');
+      preview(deck,intro);
+      button(previous?'重新测评':'开始入门测评',()=>run('入门测评',deck,placement,'placement'),intro,'primary');
+      if(previous){
+        node('small',(previous.date===day?'今天':(day-previous.date)+' 天前')+'的记录 · 再测使用同一组题。');
+        recommend(previous);
+      }
+      link('查看前置知识 →','#bridge-'+t);
+      link('按错因复习 →','#causes-'+t);
+    }
+    function recommend(result){
+      const rows=placementAdvice(result),g=group('按独立作答推荐');
+      for(const r of rows)node('p',r.subject+'　独立答对 '+r.solo+' / '+r.total+(r.targets.length?'　先看 '+r.targets[0].skill:''),g);
+      const targets=rows.flatMap(x=>x.targets);
+      if(!targets.length){
+        node('p','这组题全部独立完成了。接下来试试不同情境下的应用。',g);
+        button('挑战迁移题',()=>run('迁移练习',[pathCard('h',3),pathCard('e',6)],placement),g);
+        return;
+      }
+      node('small','优先安排独立答对比例较低的学科。答错和用过提示的题都值得再练。',g);
+      for(const x of targets){
+        if(x.subject==='数学'){
+          button('检查基础 · '+x.skill,()=>{location.hash='#bridge-'+t;},g,'primary');
+        }else{
+          const s=stats(),siblings=s.skills.get(s.group(x)).cards.filter(c=>c.id!==x.id);
+          const list=siblings.length?focusDeck(siblings,s,day,2):[x];
+          button((siblings.length?'专项练习 · ':'重做 · ')+x.skill,()=>run(x.skill,list,placement),g);
+        }
+      }
+    }
+    function bridge(){
+      header('前置知识检查',bridge);
+      const [unit,skill,first,second]=bridgeLessons[t],record=lastTask('bridge');
+      node('p','数学 · '+mathUnits[unit]+'。按本站章节索引安排，实际顺序以老师为准。');
+      const g=group(first[0]+' → '+second[0]+' → '+skill);
+      node('p','用两道短题分别检查解题步骤。答错一道题不能直接判定原因。',g);
+      button('检查两个基础步骤',()=>run('基础检查',[pathCard('h',0),pathCard('h',1)],bridge,'bridge'),g,'primary');
+      if(record)bridgeFeedback(record);
+      const last=lastTask('transfer');
+      if(last)node('p','上次迁移练习 · '+(last.answers[0][1]&&last.flags[0]<6?'独立答对':'建议再回看基础步骤'));
+      button('直接试一道应用题',()=>run(skill,[pathCard('h',2)],bridge));
+      link('继续数学分步解题 →','#mathguide-'+t);
+    }
+    function bridgeFeedback(result){
+      const g=group('下一步怎么练');
+      const weak=result.answers.filter((a,i)=>!a[1]||result.flags[i]>=6).map(a=>mentorById.get(a[0]));
+      if(!weak.length)node('p','两步都能独立完成。试着把它们用到一个新情境里。',g);
+      for(const c of weak){
+        node('p','回看'+c.skill+'。'+c.why,g);
+        button('再练 · '+c.skill,()=>run(c.skill,[c],bridge),g);
+      }
+      button('换个情境复测',()=>run('迁移练习',[pathCard('h',3)],bridge,'transfer'),g,'primary');
+    }
+    function causes(){
+      header('错因分析',causes,true);
+      const rows=errorProfile(sessions,day,t,subject);
+      node('p','统计最近 14 天和此前 14 天在分册题库里的错误次数，包括重做。分类来自你答题后选的原因，同一天多次出错只算一个出错日。');
+      if(!rows.length){node('p','这段时间还没有对应错题。完成测评后可以回来查看。');link('开始测评 →','#placement-'+t);}
+      for(const r of rows){
+        const g=group(r.name+' · 近 14 天 '+r.recent+' 次');
+        node('small','此前 14 天 '+r.previous+' 次。练习量不同，次数仅供参考。',g);
+        if(!r.recent)continue;
+        node('p',r.advice,g);
+        for(const item of [...r.skills.values()].sort((a,b)=>b.dates.size-a.dates.size||b.count-a.count)){
+          const deck=[...item.cards.values()].slice(0,5);
+          button(item.k+' · '+item.count+' 次 / '+item.dates.size+' 天　重练',()=>run(r.name,deck,causes),g);
+          if(item.c.subject==='数学'&&item.c.unit===bridgeLessons[t][0])button('检查本章基础步骤',()=>{location.hash='#bridge-'+t;},g);
+        }
+      }
+      link('按到期日复习 →','#spaced-'+t);
+    }
+    function scene(){
+      header('英语情景练习',scene);
+      const [index,title]=englishScenes[t],source=sceneReference(t);
+      node('p',juniorUnits[index][0]+' · '+title);
+      const g=group('在对话里用英语');
+      const part=(name,list)=>button(name,()=>run(name,list.map(n=>pathCard('e',n)),scene),g);
+      part('情景对话 · 两轮回应',[0,1]);part('听力理解',[2]);
+      part('单词拼写 · 3 词',[3,4,5]);part('句子翻译 · 排列词块',[6]);
+      button('连续练习 7 题',()=>run(title,ids(0,6).map(n=>pathCard('e',n)),scene),g,'primary');
+      node('small','本站原创情境，拼写忽略大小写与首尾空格。翻译按所给词块练习语序。使用设备英语朗读，无法播放时可以展开原文。');
+      if(source)link('核对人教社公开单元目录 ↗',source);
+      else node('small','九下为站内主题，教材单元待核对。');
+      link('继续读写训练 →','#studio-'+t);
+    }
     function journal(){
       header('个人学习档案',journal,true);
       const {weeks,topics}=journalData(stats().events,day,t,subject);
@@ -1322,7 +1416,7 @@ function studyCoach(root,tool){
       link('查看近 30 天掌握地图 →','#map-'+t);
     }
     function studio(){
-      header('语文与英语读写',studio);
+      header('语文与英语读写',studio);link('练习情景对话、拼写和翻译 →','#scene-'+t);
       const [cn,,,en,,,grammar]=readingStudio[t];
       const deck=mentorBank.filter(x=>x.t===t&&x.studio!==undefined);
       const zh=group('语文 · '+cn[0]);
@@ -1379,7 +1473,7 @@ function studyCoach(root,tool){
       update();button('返回读写训练',studio);
     }
     function mathGuide(){
-      header('数学分步解题',mathGuide);
+      header('数学分步解题',mathGuide);link('检查本册前置知识 →','#bridge-'+t);
       const pool=mentorBank.filter(x=>x.t===t&&x.subject==='数学'&&x.variant);
       node('p','先自己想，再按需展开提示。完成后对照代入步骤和易错点，换一组数字再试。');
       for(const skill of new Set(pool.map(x=>x.skill))){
@@ -1421,7 +1515,7 @@ function studyCoach(root,tool){
       link('按本册组卷 →','#paper-'+t);
     }
     function map(){
-      header('我的掌握地图',map,true);link('查看 12 周学习档案 →','#journal-'+t);
+      header('我的掌握地图',map,true);link('按错因分析 →','#causes-'+t);link('查看 12 周学习档案 →','#journal-'+t);
       const s=stats(),list=[...s.skills.values()].filter(x=>x.t===t&&(!subject||x.subject===subject));
       const [[a,b],[c,d]]=s.weeks;
       const feedback=group('各册合计 · 近 7 天');
@@ -1458,7 +1552,7 @@ function studyCoach(root,tool){
           const visited=new Set(),score=new Map();
           for(const x of q){
             const k=s.group(x);
-            score.set(x.id,(s.missed.has(x.id)?0:2)+(visited.has(k)?1:0));
+            score.set(x.id,(s.missed.has(x.id)?0:8)+(visited.has(k)?4:0)+(s.seen.get(x.id)===day?2:s.seen.has(x.id)?1:0));
             visited.add(k);
           }
           q.sort((a,b)=>score.get(a.id)-score.get(b.id));
@@ -1475,7 +1569,12 @@ function studyCoach(root,tool){
         const wrong=deck.filter((x,i)=>!answers[i][1]);
         node('h2','答对 '+(deck.length-wrong.length)+' / '+deck.length+' 题');
         node('p','独立答对 '+answers.filter((a,i)=>a[1]&&flags[i]<6).length+' 题 · 借助提示或原文 '+flags.filter(f=>f>=6).length+' 题。');
+        if(task==='placement')recommend({answers,flags});
+        if(task==='bridge')bridgeFeedback({answers,flags});
+        if(task==='transfer')node('p',answers[0][1]&&flags[0]<6?'已经能独立应用这条思路。':'先回看两个基础步骤，明天再独立试一次。');
         if(wrong.length){
+          if(tool!=='causes')link('看看哪些错因反复出现 →','#causes-'+t);
+          if(!task&&tool!=='bridge'&&wrong.some(x=>x.subject==='数学'&&x.unit===bridgeLessons[t][0]))link('检查本章前置知识 →','#bridge-'+t);
           const g=group('下次先练 · '+wrong[0].skill);
           for(const x of wrong)node('p',x.q+'　'+x.opts[x.key]+'。'+x.why,g);
           button('再练本组错题',()=>run('错题再练',wrong,back),g,'primary');
@@ -1509,20 +1608,40 @@ function studyCoach(root,tool){
         node('h2',x.q);
         const hints=node('div','',root,'mentorSteps');
         const worked=workedExample(x);
-        const steps=[x.topic||x.skill,worked?.rule||stepPrompt(x),'先独立选一次，作答后对照解析，看看依据是否一致。'];
+        const steps=[x.entry==='spell'?'共 '+x.opts[0].length+' 个字母':x.topic||x.skill,x.entry?x.why:worked?.rule||stepPrompt(x),'先独立选一次，作答后对照解析，看看依据是否一致。'];
         const hint=button('给我一点提示',()=>{
           helped=true;node('p',steps.shift(),hints);hint.textContent=steps.length===2?'第一步怎么做':'如何检查';
           if(!steps.length)hint.remove();
         });
         const opts=node('div','',root,'examChoices');
-        for(const k of shuffled(ids(0,x.opts.length-1)))button(x.opts[k],()=>{
+        if(x.entry==='spell'){
+          const label=node('label','输入英文单词',opts),input=node('input',undefined,label);
+          input.type='text';input.autocomplete='off';input.autocapitalize='none';input.spellcheck=false;input.maxLength=60;
+          input.setAttribute('autocorrect','off');input.enterKeyHint='done';
+          const check=()=>{if(input.value.trim()){input.disabled=true;answer(sameSpelling(input.value,x.opts[0])?0:-1,input.value.trim());}else input.focus();};
+          input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();check();}};
+          button('检查拼写',check,opts,'primary');
+          button('还不会',()=>{input.disabled=true;answer(-1,'还不会');},opts);
+        }else if(x.entry==='order'){
+          const parts=x.opts[0].split(' '),selected=[],out=node('p','点击下方词块开始组句。',opts,'sentenceOut');
+          out.setAttribute('aria-live','polite');
+          const tray=node('div','',opts,'coachRow'),buttons=[];
+          const update=()=>{out.textContent=selected.map(i=>parts[i]).join(' ')||'点击下方词块开始组句。';check.disabled=selected.length!==parts.length;undo.disabled=!selected.length;};
+          const order=shuffled(ids(0,parts.length-1));
+          if(order.every((x,i)=>x===i))order.reverse();
+          for(const k of order)buttons[k]=button(parts[k],()=>{selected.push(k);buttons[k].disabled=true;update();},tray);
+          const undo=button('撤回一词',()=>{buttons[selected.pop()].disabled=false;update();},opts);
+          const check=button('检查译句',()=>{buttons.forEach(b=>b.disabled=true);answer(out.textContent===x.opts[0]?0:-1,out.textContent);},opts,'primary');
+          update();
+        }else for(const k of shuffled(ids(0,x.opts.length-1)))button(x.opts[k],()=>answer(k,x.opts[k]),opts);
+        function answer(k,chosen){
           if(answered)return;
           answered=true;silence();hint.remove();
           for(const b of opts.children)b.disabled=true;
           const ok=k===x.key;
           answers.push([x.id,ok]);flags.push(helped||!!root.querySelector('details[open]')?6:0);
-          const g=group(ok?'答对了':'再想想 · 你选了 '+x.opts[k]);
-          node('p','正确选项 · '+x.opts[x.key],g);
+          const g=group(ok?'答对了':'再想想 · '+chosen);
+          node('p',(x.entry?'参考答案 · ':'正确选项 · ')+x.opts[x.key],g);
           if(worked){
             node('p','① '+worked.rule,g);
             node('p','② '+worked.work,g);
@@ -1537,7 +1656,7 @@ function studyCoach(root,tool){
           }
           const next=button(i+1===deck.length?'完成并保存':'下一题',i+1===deck.length?finish:ask,g,'primary');
           next.focus({preventScroll:true});g.scrollIntoView({block:'nearest'});
-        },opts);
+        }
       }
       ask();
     }
@@ -1576,10 +1695,10 @@ function studyCoach(root,tool){
       button('练一练 · '+mathUnits[unit],()=>run(mathUnits[unit],shuffled(mentorBank.filter(x=>x.unit===unit)).slice(0,3),geometry),root,'primary');
       link('返回分册 →','#course-'+t);
     }
-    ({course,map,paper,geometry,focus,spaced,sprint,family,studio,journal,mathguide:mathGuide})[tool]();
+    ({course,map,paper,geometry,focus,spaced,sprint,family,studio,journal,placement,bridge,causes,scene,mathguide:mathGuide})[tool]();
   }
   function home(){
-    if(['course','geometry','paper','map','focus','spaced','sprint','family','studio','journal','mathguide'].includes(tool))return mentor();
+    if(['course','geometry','paper','map','focus','spaced','sprint','family','studio','journal','mathguide','placement','bridge','causes','scene'].includes(tool))return mentor();
     start();
     if(tool==='plan'||Object.hasOwn(twentyNames,tool))return routePlan();
     if(tool==='report')return report();
