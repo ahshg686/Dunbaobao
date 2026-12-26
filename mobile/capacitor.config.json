@@ -1,0 +1,14 @@
+{
+  "appId": "com.dunbaobao.study",
+  "appName": "墩宝宝学习屋",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "automatic"
+  }
+}

@@ -1794,7 +1794,14 @@ function makeMentorBank(){
 }
 const mentorBank=makeMentorBank(),mentorById=new Map(mentorBank.map(x=>[x.id,x]));
 function validMentor(s){
-  if(s.task!==undefined&&!['focus','sprint','spaced','placement','bridge','transfer'].includes(s.task))return false;
+  if(['digest','midterm','final'].includes(s.task)){
+    const t=studyTerms.indexOf(parseRange(s.range)?.term);
+    if(t<0||!Array.isArray(s.answers))return false;
+    const list=s.answers.map(a=>a?.[0]);
+    if(s.task==='digest'){
+      if(list.length!==3||digestDeck(t,s.date).some((x,i)=>x.id!==list[i]))return false;
+    }else if(!validPaper(t,s.task,list))return false;
+  }else if(s.task!==undefined&&!['focus','sprint','spaced','placement','bridge','transfer'].includes(s.task))return false;
   if(['placement','bridge','transfer'].includes(s.task)){const t=studyTerms.indexOf(parseRange(s.range)?.term);if(t<0)return false;const list=s.task==='placement'?placementDeck(t):(s.task==='bridge'?[0,1]:[3]).map(j=>mentorById.get('h'+t+'.'+j));if(s.answers.length!==list.length||s.answers.some((a,i)=>a?.[0]!==list[i]?.id))return false;}
   const flags=s.flags;
   return Array.isArray(flags)&&flags.length===s.answers.length&&s.answers.every((a,i)=>Array.isArray(a)&&a.length===2&&mentorById.has(a[0])&&typeof a[1]==='boolean'&&Number.isInteger(flags[i])&&flags[i]>=0&&flags[i]<12)&&new Set(s.answers.map(a=>a[0])).size===s.answers.length;
@@ -2050,3 +2057,106 @@ function sceneReference(t){
   return t===5?null:'https://www.pep.com.cn/zslth/yyptzy/czyy/'+['7s','7x','8s','8x','9s'][t]+'/';
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{bridgeLessons,englishScenes,placementDeck,placementAdvice,errorProfile,sameSpelling,sceneReference});
+
+function readStudyFile(data,day){
+  const fail=()=>{throw Error('备份格式或日期无效，请选择本站下载的学习备份。');};
+  const dict=x=>x&&typeof x==='object'&&!Array.isArray(x);
+  if(!dict(data)||data.format!=='dbb-study-1'||!dict(data.daily)||!dict(data.review)||!dict(data.stars)||!Array.isArray(data.labs))fail();
+  const validDate=k=>/^[1-9]\d{4}$/.test(k)&&+k<=day+1;
+  for(const [k,row] of Object.entries(data.daily)){
+    if(!validDate(k)||!Array.isArray(row)||row.length>9||!row.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=(i%3===1?3:1)))fail();
+  }
+  if(data.sprints!==undefined&&(!dict(data.sprints)||Object.entries(data.sprints).some(([term,p])=>!studyTerms.includes(term)||!validSprint(p,day))))fail();
+  if(data.sessions!==undefined&&(!dict(data.sessions)||Object.entries(data.sessions).some(([id,s])=>!validSession(id,s,day))))fail();
+  if(data.scopes!==undefined){
+    if(!dict(data.scopes))fail();
+    for(const [d,s] of Object.entries(data.scopes))if(!validDate(d)||!data.daily[d]?.length||!parseRange(s))fail();
+  }
+  for(const [id,r] of Object.entries(data.review)){
+    const [d,i]=id.split('-');
+    if(!/^\d{5}-[0-8]$/.test(id)||data.daily[d]?.[i]===undefined||!dict(r)||
+      ![0,1,2,3].includes(r.passes)||!Number.isInteger(r.due)||r.due<+d||r.due>day+4)fail();
+  }
+  for(const [k,v] of Object.entries(data.stars))if(!validDate(k)||v!==true)fail();
+  if(data.labs.some(n=>!Number.isInteger(n)||n<0||n>=campLabs.length))fail();
+  return data;
+}
+function mergeStudyFile(local,incoming){
+  const daily={...local.daily},review={...local.review},scopes={...local.scopes};
+  let conflicts=0;
+  for(const [day,row] of Object.entries(incoming.daily)){
+    const current=daily[day]||[];
+    if(current.length&&local.scopes?.[day]!==incoming.scopes?.[day]){conflicts++;continue;}
+    if(incoming.scopes?.[day])scopes[day]=incoming.scopes[day];
+    if(current.some((v,i)=>i<row.length&&v!==row[i])){conflicts++;continue;}
+    if(row.length>current.length)daily[day]=row;
+    row.forEach((_,i)=>{
+      const id=day+'-'+i,r=incoming.review[id];
+      if(r&&!review[id])review[id]={passes:r.passes,due:r.due};
+    });
+  }
+  return {format:'dbb-study-1',sprints:{...incoming.sprints,...local.sprints},sessions:{...incoming.sessions,...local.sessions},daily,review,scopes,stars:{...incoming.stars,...local.stars},labs:[...new Set([...local.labs,...incoming.labs])],conflicts};
+}
+  function studySnapshot(day){
+    const get=k=>JSON.parse(localStorage.getItem('dbb.'+k)||'{}');
+    const labs=campLabs.map((_,i)=>i).filter(i=>localStorage.getItem('dbb.camp.v1.'+i)==='done');
+    return readStudyFile({format:'dbb-study-1',sprints:get('sprints'),daily:get('daily'),sessions:get('sessions'),scopes:get('daily.scopes'),review:get('daily.review'),stars:get('stars'),labs},day);
+  }
+
+function digestDeck(t,day){
+  const pool=mentorBank.filter(x=>x.t===t&&!x.entry);
+  const pick=a=>a[(day+t)%a.length];
+  const listen=pick(pool.filter(x=>x.audio));
+  const reading=pool.filter(x=>x.subject==='英语'&&/阅读|精读/.test(x.skill)&&!x.audio);
+  const read=pick(reading);
+  const audio=listen.material===read.material?pool.find(x=>x.audio&&x.material!==read.material):listen;
+  return [read,audio,pick(pool.filter(x=>x.subject==='语文'))];
+}
+function mockPool(t,kind){
+  return mentorPool(t,'',kind==='midterm'?'期中复习':'期末复习').filter(x=>!x.entry&&!x.audio&&x.opts.length>1);
+}
+function mockDeck(t,kind,shuffle){
+  const pool=shuffle(mockPool(t,kind)),deck=[];
+  // Give small subjects a turn before repeating a chapter.
+  for(const prop of ['subject','skill','id']){
+    for(const x of pool){
+      if(deck.some(c=>c[prop]===x[prop]||c.q===x.q&&c.material===x.material))continue;
+      deck.push(x);
+      if(deck.length===12)return deck;
+    }
+  }
+  return deck;
+}
+function validPaper(t,kind,list){
+  if(!['midterm','final'].includes(kind)||!Array.isArray(list)||list.length!==12||new Set(list).size!==12)return false;
+  const allowed=new Set(mockPool(t,kind).map(c=>c.id));
+  return list.every(id=>allowed.has(id));
+}
+function skillLinks(s){
+  const links=new Map([...s.skills.keys()].map(k=>[k,new Map()]));
+  const edges=[[0,3],[1,2],[2,4],[2,6],[3,7],[7,9],[9,10],[9,12],[1,13],[8,15],[14,15],[4,16],[5,17],[7,18],[18,19],[9,19],[4,20],[14,21],[6,22],[22,23],[19,24],[24,25],[22,26],[9,27],[0,28],[15,29],[26,29],[11,30],[12,31],[27,31],[15,32],[23,32],[19,33]];
+  const all=[...s.skills.values()];
+  const chapter=i=>all.find(x=>x.unit===i&&x.skill===mathUnits[i]);
+  function pair(a,b,fwd,back){
+    if(!a||!b||a===b||links.get(s.group(a)).has(s.group(b)))return;
+    links.get(s.group(a)).set(s.group(b),fwd);
+    links.get(s.group(b)).set(s.group(a),back);
+  }
+  for(const [i,j] of edges)pair(chapter(i),chapter(j),'接着学','先复习');
+  for(const x of all){
+    if(x.unit!=null)pair(chapter(x.unit),x,'专项练习','所属章节');
+    const peers=all.filter(y=>x.subject===y.subject);
+    const theme=x.skill.split(' · ')[1];
+    for(const y of peers)if(theme&&theme===y.skill.split(' · ')[1]&&x.t===y.t)pair(x,y,'同主题','同主题');
+    for(const dt of [-1,1]){
+      const next=peers.filter(y=>y.t===x.t+dt&&y.skill.split(' · ')[0]===x.skill.split(' · ')[0]);
+      if(next.length)pair(x,next[0],'关联练习','关联练习');
+    }
+    if(!links.get(s.group(x)).size){
+      const i=peers.indexOf(x);
+      pair(x,peers[i+1]||peers[i-1],'同科拓展','同科拓展');
+    }
+  }
+  return links;
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{digestDeck,mockDeck,validPaper,skillLinks});

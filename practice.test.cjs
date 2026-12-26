@@ -510,3 +510,32 @@ console.log('Independent retries, next day, three-day follow-up and reset passed
  assert.equal(wrongCards(s,day,0,'英语',30).length,1);
  console.log('18 graded texts, 6 lessons, graph values, print ranges and deduplication passed');
 }
+
+{
+  const {digestDeck,mockDeck,validPaper,skillLinks,mentorStats,validSession,studyTerms}=require('./catalog');
+  const skills=mentorStats(21000,{}),links=skillLinks(skills);
+  assert.equal(links.size,skills.skills.size);
+  for(const [k,peers] of links){
+    assert.ok(peers.size);
+    for(const other of peers.keys())assert.ok(other!==k&&links.get(other).has(k));
+  }
+  for(const [t,term] of studyTerms.entries()){
+    for(let day=21000;day<21035;day++){
+      const d=digestDeck(t,day);
+      assert.deepEqual(d.map(c=>c.subject),['英语','英语','语文']);
+      assert.ok(d[1].audio&&d[1].material!==d[0].material);
+      assert.ok(d.every(c=>c.t===t&&!c.entry));
+      for(const task of ['digest','midterm','final']){
+        const deck=task==='digest'?d:mockDeck(t,task,a=>a.slice(day%20).concat(a.slice(0,day%20)));
+        if(task!=='digest'){
+          assert.ok(validPaper(t,task,deck.map(c=>c.id)));
+          assert.ok(deck.every(c=>!c.audio&&!c.entry));
+        }
+        const s={task,mode:'mentor',date:day,range:term+':'+require('./catalog').termRange(term).first+':'+require('./catalog').termRange(term).start,answers:deck.map(c=>[c.id,true]),flags:deck.map(()=>0)};
+        assert.ok(validSession('a'.repeat(32),s,day),s.range);
+        s.answers[1]=s.answers[0];assert.ok(!validSession('a'.repeat(32),s,day));
+      }
+    }
+  }
+  console.log('Skill links and 35 days of daily and exam sessions in all six books passed');
+}
