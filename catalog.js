@@ -1262,8 +1262,9 @@ function subjectDrill(day,subject){
 // 已交卷记录。仅保存题号与正误，听写输入和联系方式均不写入。
 function validSession(id,s,day){
   if(!/^[a-f0-9]{32}$/.test(id)||!s||!Number.isInteger(s.date)||s.date<10000||s.date>day+1||
-    !['listen','math','retry','verse','grammar','calc','lab'].includes(s.mode)||!parseRange(s.range)||!Array.isArray(s.answers)||
+    !['listen','math','retry','verse','grammar','calc','lab','mentor'].includes(s.mode)||!parseRange(s.range)||!Array.isArray(s.answers)||
     !s.answers.length||s.answers.length>15)return false;
+  if(s.mode==='mentor')return validMentor(s);
   const sizes={verse:verseBank.length,grammar:grammarSets.length,calc:calcLabels.length,lab:courseLabs.length};
   if(Object.hasOwn(sizes,s.mode)){
     const id=s.answers[0]?.[0],topic=Math.floor(id/16);
@@ -1331,7 +1332,9 @@ const verseBank=[
  ['渡荆门送别','李白','渡荊門送別','渡远荆门外，来从楚国游。山随平野尽，江入大荒流。月下飞天镜，云生结海楼。仍怜故乡水，万里送行舟。','沿着行舟的视线，依次想象山、江、月、云。'],
  ['黄鹤楼','崔颢','黃鶴樓_(崔顥)','昔人已乘黄鹤去，此地空余黄鹤楼。黄鹤一去不复返，白云千载空悠悠。晴川历历汉阳树，芳草萋萋鹦鹉洲。日暮乡关何处是？烟波江上使人愁。','前三句反复出现黄鹤，后半篇从白昼写到日暮。'],
  ['月夜忆舍弟','杜甫','月夜憶舍弟','戍鼓断人行，边秋一雁声。露从今夜白，月是故乡明。有弟皆分散，无家问死生。寄书长不达，况乃未休兵。','先听鼓声、雁声，再由露和月想到家人。'],
- ['酬乐天扬州初逢席上见赠','刘禹锡','酬樂天揚州初逢席上見贈','巴山楚水凄凉地，二十三年弃置身。怀旧空吟闻笛赋，到乡翻似烂柯人。沉舟侧畔千帆过，病树前头万木春。今日听君歌一曲，暂凭杯酒长精神。','记住沉舟与千帆、病树与万木两组对照。']
+ ['酬乐天扬州初逢席上见赠','刘禹锡','酬樂天揚州初逢席上見贈','巴山楚水凄凉地，二十三年弃置身。怀旧空吟闻笛赋，到乡翻似烂柯人。沉舟侧畔千帆过，病树前头万木春。今日听君歌一曲，暂凭杯酒长精神。','记住沉舟与千帆、病树与万木两组对照。'],
+ ['送杜少府之任蜀州','王勃','送杜少府之任蜀州','城阙辅三秦，风烟望五津。与君离别意，同是宦游人。海内存知己，天涯若比邻。无为在歧路，儿女共沾巾。','从两地写到同为宦游，再用天涯与比邻劝慰友人。'],
+ ['过零丁洋','文天祥','過零丁洋','辛苦遭逢起一经，干戈寥落四周星。山河破碎风飘絮，身世浮沉雨打萍。惶恐滩头说惶恐，零丁洋里叹零丁。人生自古谁无死？留取丹心照汗青。','依次回想身世、山河、两个地名与志向。古籍有异文，默写以老师指定版本为准。']
 ];
 const grammarSets=[
  ['一般现在时','第三人称单数作主语时，肯定句中的实义动词要变形。助动词后用原形。',
@@ -1409,7 +1412,8 @@ function twentyPlan(day,range,sessions,summary){
       }
     }
     const weight=Math.max(0,...scores);
-    const index=weight?scores.indexOf(weight):(day+term+i)%names.length;
+    const topics=mode==='verse'?bookPoems[term]:mode==='grammar'?[term*2,term*2+1]:mode==='lab'&&term>=2?labTerms.flatMap((n,j)=>n===term?[j]:[]):null;
+    const index=weight?scores.indexOf(weight):topics?topics[day%topics.length]:(day+term+i)%names.length;
     const topic=completed?Math.floor(completed.answers[0][0]/16):index;
     return {mode,title:twentyNames[mode],name:names[topic]||'已完成',topic,weight,done:!!completed,minutes:[4,4,5,7][i]};
   });
@@ -1431,3 +1435,148 @@ function verseDiff(expected,input){
   return changes;
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{twentyPlan,verseDiff,calcCard,grammarSets,verseBank,courseLabs,calcLabels});
+
+// 分册练习材料。按位置保留题号，更新时只在末尾追加。
+const courseBooks=[
+[
+['诫子书','誡子書','非学无以广才，非志无以成学。','广才','增长才干','广泛招人','广阔的土地','把“广”看作动词，前后两个“非……无以……”说明学习与立志的作用。'],
+['窗台','小满把花盆转了半圈。三天后，向着屋里的嫩芽又悄悄把脸贴向窗玻璃。她在观察本上画了一支弯箭头。','“把脸贴向”用了什么手法？','拟人','排比','反问','嫩芽被赋予了人的动作。箭头还记录了它朝光生长的变化。'],
+['School club','Our art club meets in Room Five on Tuesday. This week we will draw trees in the garden instead. Bring a pencil.','Where will the club meet this week?','In the garden','In Room Five','At the library','instead 提示本周的地点发生了变化。','What should students bring?','A pencil','A tree','A camera','最后一句是要带的物品。'],
+['A book','This is my new book. It ___ a blue cover. I read it ___ school every evening.','has','have','having','after','between','under','It 是第三人称单数，after school 表示放学后。'],
+['显微镜','目镜 10 倍，物镜 4 倍。总放大倍数是多少？','40 倍','14 倍','4 倍','两级镜头的放大倍数相乘。'],
+['比例尺','地图上 1 厘米代表实地 2 千米。图上 3 厘米对应多远？','6 千米','2 千米','1.5 千米','图上距离乘每厘米代表的实地距离。'],
+['秦的统一','秦统一后推行统一文字，有利于解决哪一问题？','各地文书沟通不便','各地降水差异','河流汛期不同','同一套书写规范方便跨地区传递政令与信息。']
+],
+[
+['陋室铭','陋室銘','斯是陋室，惟吾德馨。苔痕上阶绿，草色入帘青。','馨','品德美好','房间宽敞','香料昂贵','馨本指散布很远的香气，这里写品德美好。后文的清幽景色呼应了这种情趣。'],
+['回声','山路拐弯，爷爷的脚步声渐渐听不见了。走出很远，我回头看，他还站在那棵槐树下，手举着，像一面很小的旗。','末句的“小”主要暗示什么？','两人相隔已远','槐树刚刚发芽','爷爷手里有旗子','联系“走出很远”和“还站在”，距离拉长，牵挂没有变。'],
+['A lost bag','I left my green bag on the bus yesterday. The driver found it under a seat and took it to the station. Dad and I picked it up this morning.','Who found the bag?','The driver','Dad','A student','第二句的主语是 The driver。','When did the speaker get it back?','This morning','Yesterday morning','Last night','picked it up 指取回包，时间在最后。'],
+['A walk','It ___ sunny yesterday, so we walked to the lake. On the way we ___ a small bird.','was','is','were','saw','see','seeing','yesterday 和 walked 确定过去时，see 的过去式是 saw。'],
+['消化','在人体消化系统中，吸收营养物质的主要器官是？','小肠','食管','口腔','小肠较长，内表面的皱襞和绒毛扩大吸收面积。'],
+['亚洲地势','亚洲许多大河从中部向四周流，反映了怎样的地势特点？','中部高，四周低','四周高，中部低','全境等高','水向低处流，从河流总体流向推断地势。'],
+['隋朝大运河','大运河连接多个水系，最直接便利了什么？','南北物资运输','东西跨洋航行','山区梯田灌溉','河道贯通南北，为粮食等货物提供水运通道。']
+],
+[
+['答谢中书书','答謝中書書','晓雾将歇，猿鸟乱鸣；夕日欲颓，沉鳞竞跃。','歇','消散','睡眠','停工','“晓雾”是主语，雾将消散。早晚两景以鸣声和跃动写出生机。'],
+['时间的标尺','村口的大钟停了，卖豆花的铃声却仍在七点经过巷口。孩子们听到它，便背起书包。','铃声在文中起了什么作用？','替代大钟提示时间','说明孩子喜欢豆花','证明大钟已经修好','“仍在七点”和“便背起书包”把声音与作息联系起来。'],
+['Bike survey','Last year ten students rode to school. After the new bike lane opened, the number rose to eighteen. We still need a safe place to park.','How many more students ride now?','Eight','Ten','Eighteen','more 问增量，18 减去 10。','What is still needed?','A safe parking area','A new bike factory','A longer school day','still need 后面说明尚未解决的问题。'],
+['Our team','Our team practised ___ than before. Although we lost the game, we learned how to work ___.','harder','hardest','hardly','together','between','during','than 对应比较级，work together 表示合作。'],
+['动物适应','鱼鳃中密布的毛细血管主要有助于什么？','气体交换','储藏食物','支撑身体','鳃丝表面积大且血液丰富，便于与水进行气体交换。'],
+['中国地势','我国多数大江大河自西向东流，主要受什么影响？','地势西高东低','人口东多西少','东部城市较多','地势总体从西部向东部逐级降低。'],
+['洋务运动','兴办近代军事工业，在洋务运动中直接对应哪个口号？','自强','民主','科学','前期以自强为口号创办军事工业，后期还以求富为口号兴办民用企业。']
+],
+[
+['桃花源记','桃花源記','复行数十步，豁然开朗。土地平旷，屋舍俨然。','俨然','整齐的样子','好像','严厉的样子','联系土地和房屋的描写，这里写村落整齐，不能直接套用现代常用义。'],
+['河的两岸','同一场雨，水泥路很快积起了水，旁边的草地只在叶尖挂着水珠。小组决定再做一次等量浇水实验。','为什么要用等量的水？','让两种地面的比较更公平','让草地永远不积水','证明所有路面相同','要比较地面类型的影响，需要尽量保持其他条件相同。'],
+['Repair day','We have held a repair day every month since April. In June, twenty people brought broken lamps, but only twelve lamps could be fixed because we ran out of parts.','Why were some lamps left broken?','There were not enough parts','The event was cancelled','Nobody brought lamps','run out of 指用完。','How often does the event take place?','Monthly','Weekly','Once a year','every month 表示每月一次。'],
+['A project','We have worked on this project ___ March. We have already ___ three interviews.','since','for','during','finished','finish','finishing','March 是起点，have already 后用过去分词。'],
+['遗传','人的体细胞中，遗传物质主要储存在哪里？','细胞核','细胞膜','液泡','细胞核中的染色体是遗传物质的重要载体。'],
+['区域地理','黄土高原植被恢复可以直接减轻哪种现象？','水土流失','板块碰撞','昼夜更替','根系固土，植被减小雨滴和径流的冲刷。'],
+['改革开放','1980 年设立的首批经济特区中，哪个城市毗邻香港？','深圳','武汉','成都','深圳利用毗邻香港的区位条件开展对外经济合作。']
+],
+[
+['岳阳楼记','岳陽樓記','不以物喜，不以己悲。居庙堂之高，则忧其民；处江湖之远，则忧其君。','以','因为','使用','用来','“物”和“己”分别指外物和自身境遇，前两句谈情绪不随个人得失变化。'],
+['慢一点的答案','讨论会上，有人把最快举手当作最会思考的证据。小周没举手，却在纸上写出了两种解法，还指出了题目的一个隐含条件。','这段材料最能反驳哪种观点？','举手速度就能代表思考水平','解题有时需要检查条件','同一道题可以有多种做法','小周是反例。一个反例可以否定“只看举手速度”的判断。'],
+['Museum access','The town museum used to close at five. After families asked for later visits, it began staying open until eight on Fridays. Admission remains free.','When can visitors stay until eight?','On Fridays','Every day','Only on Mondays','时间变化只适用于 on Fridays。','Which policy did not change?','Free admission','Closing time on Friday','The number of evening visits','remains 指保持原状。'],
+['Recycling','Old paper is ___ into new notebooks at this factory. Students collect paper ___ would otherwise be thrown away.','made','make','making','that','who','whose','be made into 是被动结构，that 指代先行词 paper 并在从句中作主语。'],
+['生态复习','在草、兔、鹰构成的食物链中，生产者是谁？','草','兔','鹰','绿色植物通过光合作用制造有机物。'],
+['经纬网复习','从北纬 30° 沿同一经线走到北纬 40°，总体朝哪走？','北','南','东','北半球向北纬度增大。'],
+['工业革命','改良蒸汽机广泛应用后，工厂选址减少了对什么条件的依赖？','天然水力','市场需求','原料供应','蒸汽动力让许多工厂能离开必须利用水流动力的地点。']
+],
+[
+['曹刿论战','曹劌論戰','夫战，勇气也。一鼓作气，再而衰，三而竭。彼竭我盈，故克之。','再','第二次','重新开始','多次','一、再、三相互照应。“再”指第二次击鼓，说明把握战机的依据。'],
+['数字背后','学校上月图书借阅量增加了两成。同期，图书馆延长了开放时间，还举办了读书节。有人据此断言，全是新书架的功劳。','这条结论的主要问题是？','忽略了同时发生的其他变化','两成不能写成百分数','借阅量不可能上升','同期有多个因素改变，仅凭总量变化无法确认单一原因。'],
+['Wetland watch','Our volunteers counted more birds this spring than last spring. However, we also spent twice as many hours watching. We plan to compare birds seen per hour before drawing a conclusion.','Why is the team cautious?','Observation time changed','Birds were never counted','The wetland disappeared','However 引出影响两次比较的条件。','What will the team compare next?','Birds seen per hour','The size of the wetland','The cost of binoculars','per hour 统一了观察时间单位。'],
+['Planning ahead','If the weather ___ fine tomorrow, we will visit the park. Could you tell me when the bus ___?','is','will be','was','leaves','does it leave','leave','条件从句用一般现在时表将来；间接问句用陈述语序，bus 是单数。'],
+['生物多样性复习','保护野生动物及其栖息环境，最符合哪种措施？','建立自然保护区','只保存照片','移除所有植物','就地保护保留了生物与环境间原有的联系。'],
+['地图复习','等高距相同的同一幅地图上，等高线越密集说明什么？','坡度越大','海拔一定越高','坡度越小','相同高度差对应的水平距离更短，所以坡更陡。'],
+['国际合作','1945 年成立的联合国以什么为重要宗旨？','维护国际和平与安全','建立全球统一货币','消除所有国家边界','联合国成立于第二次世界大战结束之际，维护国际和平与安全是其重要宗旨。']
+]
+];
+
+const bookPoems=[[0,1],[2,3,4],[5,6],[9],[7,8],[10]];
+const labTerms=[2,4,3,5,5,4];
+const labGiven=['近轴观察水中物体，视深约为实际深度的 3/4。','定值电阻为 6 Ω。','鸡蛋平均密度按 1050 千克/立方米估算。','原有 100 克糖水，含糖 12 克。','本模型中 100 克水最多溶解 36 克盐。','水的化学式为 H₂O。'];
+const causeNames=['尚未确定','漏看条件','概念模糊','计算失误','没找到思路','词句不熟'];
+const causeAdvice=['先复述题意，再找出卡住的一步。','圈出限制词、单位和所求量，再读一次问题。','合上解析，用自己的话解释规则，再举一个例子。','每行只做一步，估算后再代回检查。','从所求量倒推，写出还缺的一个条件。','把关键词放回原句，读一遍后遮住重述。'];
+function makeMentorBank(){
+  const rows=[];
+  function add(id,t,subject,skill,material,q,opts,why,key=0,extra={}){
+    rows.push({id,t,subject,skill,material,q,opts,why,key,...extra});
+  }
+  courseBooks.forEach(([v,c,e,f,...social],t)=>{
+    const base='b'+t+'.';
+    add(base+0,t,'语文','文言文 · '+v[0],v[2],'“'+v[3]+'”在这里是什么意思？',v.slice(4,7),v[7]);
+    add(base+1,t,'语文','阅读 · '+c[0],c[1],c[2],c.slice(3,6),c[6]);
+    for(const i of [2,7])add(base+i,t,'英语',(i===2?'听力':'阅读')+' · '+e[0],e[1],e[i],e.slice(i+1,i+4),e[i+4],0,{audio:i===2});
+    for(const i of [2,5])add(base+(i+1),t,'英语','完形 · '+f[0],f[1].replace('___','(1) ___').replace(/___(?!.*___)/,'(2) ___'),'选择第 '+(i===2?1:2)+' 空',f.slice(i,i+3),i===2?['看主语 It，选一般现在时的第三人称单数。','yesterday 提示过去时，主语是 It。','than 提示用比较级。','March 表示起点，搭配 since。','纸是被加工的对象，要用过去分词。','条件从句用一般现在时表将来。'][t]:f[8]);
+    social.forEach(([title,q,a,b,c,why],i)=>add(base+(8+i),t,['生物','地理','历史'][i],title,'',q,[a,b,c],why));
+    bookPoems[t].forEach(i=>{
+      const [title,author,,poem,hint]=verseBank[i],lines=poem.split(/[，。？！]/).filter(Boolean);
+      add('v'+i,t,'语文','古诗 · '+title,author+'《'+title+'》',lines[0]+'，________。',lines.slice(1,4),hint+' 原句为“'+lines.slice(0,2).join('，')+'”。');
+    });
+  });
+  grammarSets.forEach(([name,rule,...qs],i)=>qs.forEach(([q,...opts],j)=>add('g'+i+'.'+j,i>>1,'英语','语法 · '+name,'',q,opts,rule)));
+  mathBank.forEach(([u,name,q,opts,key,why],i)=>add('m'+i,mathStarts.findIndex(n=>n>u)-1,'数学',mathUnits[u],'',q,opts,why,key,{unit:u,topic:name}));
+  courseLabs.forEach(([i,,,,,q,opts,key,why],j)=>add('l'+j,labTerms[j],i<14?'物理':'化学',campLabs[i][0],labGiven[j],q,opts,why,key));
+  return rows;
+}
+const mentorBank=makeMentorBank(),mentorById=new Map(mentorBank.map(x=>[x.id,x]));
+function validMentor(s){
+  const flags=s.flags;
+  return Array.isArray(flags)&&flags.length===s.answers.length&&s.answers.every((a,i)=>Array.isArray(a)&&a.length===2&&mentorById.has(a[0])&&typeof a[1]==='boolean'&&Number.isInteger(flags[i])&&flags[i]>=0&&flags[i]<12)&&new Set(s.answers.map(a=>a[0])).size===s.answers.length;
+}
+function mentorStats(day,sessions,daily={},scopes={}){
+  const skills=new Map(),missed=new Map(),causes=causeNames.map(()=>0),weeks=[[0,0],[0,0]];
+  const group=c=>c.t+'|'+c.subject+'|'+c.skill;
+  for(const c of mentorBank){
+    const k=group(c);
+    if(!skills.has(k))skills.set(k,{...c,cards:[],total:0,right:0,dates:new Set(),lastMiss:-1,distinct:new Set()});
+    skills.get(k).cards.push(c);
+  }
+  function record(id,d,ok,f=0){
+    const c=mentorById.get(id);
+    if(!c||d<day-29||d>day)return;
+    const s=skills.get(group(c)),solo=ok&&f<6;
+    s.total++;
+    if(solo){s.right++;s.dates.add(d);s.distinct.add(id);}
+    else s.lastMiss=Math.max(d,s.lastMiss);
+    if(!ok){missed.set(id,Math.max(d,missed.get(id)||0));causes[f%6]++;}
+    if(d>day-14){const w=weeks[d>day-7?0:1];w[1]++;if(solo)w[0]++;}
+  }
+  for(const s of Object.values(sessions))s.answers.forEach(([i,ok],j)=>{
+    if(s.mode==='mentor')record(i,s.date,ok,s.flags[j]);
+    if(s.mode==='math')record('m'+i,s.date,ok);
+    if(s.mode==='grammar')record('g'+(i>>4)+'.'+i%16,s.date,ok);
+    if(s.mode==='lab')record('l'+(i>>4),s.date,ok);
+    if(s.mode==='verse'&&i%16===1)record('v'+(i>>4),s.date,ok);
+  });
+  for(let d=Math.max(mathBankFrom,day-29);d<=day;d++){
+    if(!Array.isArray(daily[d]))continue;
+    const deck=dailyDeck(d,dailyScience,parseRange(scopes[d]));
+    daily[d].slice(0,9).forEach((a,j)=>{
+      if(j%3!==1)return;
+      const c=deck[j];
+      record('m'+mathBank.findIndex(x=>x[2]===c[0]&&mathUnits[x[0]]+' · '+x[1]===c[4]),d,a===c[2]);
+    });
+  }
+  for(const s of skills.values()){
+    const improved=[...s.dates].filter(d=>d>s.lastMiss).length>=2;
+    s.state=!s.total?'待检测':s.lastMiss>=0&&!improved?'需巩固':s.distinct.size>=3&&s.right>=5&&improved?'较稳定':'练习中';
+  }
+  return {skills,group,missed,causes,weeks};
+}
+function mentorPool(t,subject,mode,stats,day,range){
+  const term=termRange(studyTerms[t]);
+  return mentorBank.filter(c=>{
+    if(subject&&subject!==c.subject)return false;
+    if(mode==='中考综合')return true;
+    if(c.t!==t)return false;
+    if(mode==='近 7 天错题'||mode==='近 30 天错题')return stats.missed.get(c.id)>=day-(mode.includes('7')?6:29);
+    if(mode==='薄弱专项')return stats.skills.get(stats.group(c)).state==='需巩固';
+    if(mode==='数学当前进度')return c.unit!=null&&c.unit<=range.ma;
+    if(mode==='期中复习')return c.unit!=null?c.unit<=Math.floor((term.start+term.end)/2):c.id.startsWith('g')?c.id.startsWith('g'+(2*t)+'.'):!['l','v'].includes(c.id[0])||c.id==='v'+bookPoems[t][0];
+    return true;
+  });
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{mentorBank,mentorStats,mentorPool,courseBooks,validMentor});
