@@ -679,3 +679,9 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #coach .mentorSteps:empty{display:none}
 #coach output{font-weight:bold}
 #coach summary{cursor:pointer}
+
+.focusNav{background:#e0f1e6;margin-bottom:5px}
+.focusNav + .mentorNav{margin-top:0;margin-bottom:5px}
+.sprintGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(133px,1fr));gap:6px}
+.sprintGrid span{font-size:14px;line-height:1.5;padding:8px;border-radius:8px;background:#e6f1eb}
+.sprintGrid .sprintNow{background:#175e48;color:white}
