@@ -413,3 +413,36 @@ console.log('Independent retries, next day, three-day follow-up and reset passed
  assert(!validSprint({start:d,days:17,scope:'期末复习',subject:''},d));
  console.log('1620 generated prompts recomputed, spacing, sessions, daily selection and weekly feedback passed');
 }
+
+{
+ const {mentorBank,readingStudio,workedExample,journalData,mentorStats,validSession}=require('./catalog.js');
+ const d=22000,studio=mentorBank.filter(c=>c.studio!==undefined);
+ assert.equal(readingStudio.length,6);assert.equal(studio.length,30);
+ for(let t=0;t<6;t++){
+   const rows=studio.filter(c=>c.t===t);
+   assert.equal(rows.length,5);assert.equal(rows.filter(x=>x.audio).length,1);
+   assert.equal(readingStudio[t][7].length,10);
+   for(const row of rows)assert(row.why&&row.q&&row.opts.length===3&&row.opts.every(Boolean));
+ }
+ const math=mentorBank.filter(c=>c.variant&&c.subject==='数学');
+ assert.equal(math.length,990);
+ for(const c of math){
+   const step=workedExample(c);
+   assert(step.rule&&step.work&&step.trap&&!/NaN|undefined/.test(JSON.stringify(step)));
+   assert.equal(step.result,c.opts[c.key]);
+   assert(math.some(x=>x.id!==c.id&&x.t===c.t&&x.skill===c.skill));
+ }
+ const c=studio[0],events=[84,83,42,41,7,6,0].map(age=>({d:d-age,c,solo:age<7}));
+ const report=journalData(events,d,0,'语文');
+ assert.equal(report.weeks.length,12);
+ assert.equal(report.weeks[0].total,1);assert.equal(report.weeks[11].right,2);
+ assert.deepEqual(report.topics[0].states,['待巩固','跨天答对']);
+ assert.equal(journalData(events,d,1).topics.length,0);
+ assert.equal(journalData(events,d,0,'数学').topics.length,0);
+ const row={date:d-83,mode:'mentor',range:'7-1:0:0',answers:[[c.id,true]],flags:[6]};
+ assert(validSession('a'.repeat(32),row,d));
+ const s=mentorStats(d,{row});
+ assert.equal(journalData(s.events,d,0).weeks[0].right,0);
+ assert.equal(journalData(s.events,d,0).weeks[0].total,1);
+ console.log('30 studio cards, 990 math walkthroughs, 12-week boundaries and subject filters passed');
+}

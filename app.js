@@ -24,7 +24,7 @@ function element(tag, text) {
 function render() {
   const keyword = search.value.trim().toLowerCase();
   grid.replaceChildren();
-  for (const button of find('nav').children) {
+  for (const button of find('#subjectFilters').children) {
     button.setAttribute('aria-pressed', String(button.textContent === selected));
   }
   for (const {subject, title, description, url, stage} of tools) {
@@ -57,7 +57,7 @@ function render() {
 for (const subject of new Set(['全部', ...tools.map(tool => tool.subject)])) {
   const button = element('button', subject);
   button.onclick = () => { selected = subject; render(); };
-  find('nav').append(button);
+  find('#subjectFilters').append(button);
 }
 const level = find('#stage');
 level.value = '初中';
@@ -1647,6 +1647,17 @@ function renderTasks(){
   const log=sessionLog(day),daily=localData('dbb.daily');
   const steps=twentyPlan(day,currentRange(),log,learningSummary(day,daily,savedRanges(),log));
   const remaining=steps.filter(s=>!s.done);
+  if(find('#dailyLine')&&typeof mentorStats==='function'){
+    const range=currentRange(),t=studyTerms.indexOf(range.term);
+    const stats=mentorStats(day,log,daily,savedRanges());
+    const done=Object.values(log).some(x=>x.date===day&&x.task==='focus'&&parseRange(x.range)?.term===range.term);
+    const due=stats.review.filter(x=>x.c.t===t&&x.due<=day).length;
+    const record=journalData(stats.events,day,t);
+    const days=record.weeks.reduce((n,w)=>n+w.dates.size,0);
+    find('#dailyLine').textContent=range.label+' · '+(done?'今天已完成 ✓':'8 题 · 约 10 分钟');
+    find('#dueLine').textContent=due?due+' 题待复习':'暂无到期题';
+    find('#trackLine').textContent=days?'近 12 周练习 '+days+' 天':'从今天开始记录';
+  }
   find('#twentyHint').textContent=remaining.length?(4-remaining.length)+'/4 · '+remaining[0].title+' →':'4/4 · 查看今日成果 →';
   const studyCount=tasks.filter(([id,done])=>id!=='care'&&done).length;
   find('#taskBar').value=studyCount;
