@@ -228,7 +228,7 @@ console.log('100 permanent links across 31 calendar days OK');
 
 const pages=require('./pages.cjs')(read('catalog.js'));
 const sitemap=pages['/open/sitemap.xml'];
-assert.equal((sitemap.match(/<loc>/g)||[]).length,141);
+assert.equal((sitemap.match(/<loc>/g)||[]).length,149);
 for(const [key,html] of Object.entries(pages)){
   if(!key.startsWith('/open/learn/'))continue;
   assert(html.includes('rel="canonical" href="https://dunbaobao.com'+key+'"'));

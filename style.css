@@ -668,3 +668,14 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
  #coach .planStep h2{font-size:16px}
  #coach .planStep p{font-size:14px}
 }
+
+.mentorNav a{background:#e5f6ed;color:#155b49}
+#coach .mentorBlock{border:1px solid #cce2d9;border-radius:16px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;background:#f8fcf9;overflow-wrap:anywhere}
+#coach .mentorBlock a{display:block;padding:7px 2px;font-weight:650}
+#coach .mentorBlock button:not(.primary){text-align:left;white-space:normal}
+#coach .mentorBlock h2,#coach .mentorBlock p{margin:0}
+#coach .mentorArt{width:min(100%,420px);margin:auto;background:radial-gradient(#c4dbd0 1px,transparent 1px) 0 0/16px 16px}
+#coach .mentorArt svg{width:100%;display:block}
+#coach .mentorSteps:empty{display:none}
+#coach output{font-weight:bold}
+#coach summary{cursor:pointer}

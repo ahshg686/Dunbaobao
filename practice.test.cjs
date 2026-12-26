@@ -339,3 +339,36 @@ console.log('Independent retries, next day, three-day follow-up and reset passed
  assert(twentyPlan(d,r,{id:{...recent,date:d}},{weak:[]}).find(t=>t.mode==='grammar').done);
  console.log('Verse alignment, grammar, calculation variants, reachable experiments and plans passed');
 }
+
+{
+ const {mentorBank:bank,mentorStats,mentorPool,validSession,studyTerms,termRange,parseRange}=require('./catalog.js');
+ const d=22000,key='a'.repeat(32);
+ assert.equal(new Set(bank.map(x=>x.id)).size,bank.length);
+ for(const x of bank){
+   assert(x.q&&x.why&&x.opts[x.key]&&x.t>=0&&x.t<6);
+   assert.equal(new Set(x.opts).size,x.opts.length);
+ }
+ studyTerms.forEach((term,t)=>{
+   const r=termRange(term),range=parseRange([term,r.first,r.start].join(':'));
+   const s=mentorStats(d,{});
+   const pool=mentorPool(t,'','期末复习',s,d,range);
+   for(const prefix of ['v','b','g','m'])assert(pool.some(x=>x.id.startsWith(prefix)));
+   assert(pool.some(x=>x.audio));
+   assert(pool.every(x=>x.t===t));
+   assert(mentorPool(t,'','数学当前进度',s,d,range).every(x=>x.unit===r.start));
+   assert(mentorPool(t,'','期中复习',s,d,range).length<pool.length);
+ });
+ const session=(date,answers,flags)=>({date,mode:'mentor',range:'7-1:0:0',answers,flags});
+ const row=session(d-7,[['m0',false],['m1',true]],[2,6]);
+ assert(validSession(key,row,d));
+ for(const o of [{flags:[]},{flags:[0,12]},{answers:[['m0',true],['m0',false]]},{answers:[['bogus',true],['m0',false]]}])assert(!validSession(key,{...row,...o},d));
+ const s=mentorStats(d,{row});
+ assert.equal(s.causes[2],1);assert.deepEqual(s.weeks,[[0,0],[0,2]]);
+ assert.equal(mentorPool(0,'','近 7 天错题',s,d).length,0);
+ assert.equal(mentorPool(0,'','近 30 天错题',s,d).length,1);
+ assert(mentorPool(0,'数学','薄弱专项',s,d).length);
+ const answers=['m0','m1','m2'].map(k=>[k,true]);
+ const a=session(d-1,answers,[0,0,0]),b=session(d,answers,[0,0,0]);
+ assert.equal(mentorStats(d,{row,a,b}).skills.get(s.group(bank.find(x=>x.id==='m0'))).state,'较稳定');
+ console.log(bank.length+' cards, six terms, recall windows, hints, validation and mastery passed');
+}

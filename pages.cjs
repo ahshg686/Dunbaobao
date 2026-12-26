@@ -17,7 +17,7 @@ function page(path,title,description,content){
 <main class="reading">${content}</main></body></html>`;
 }
 module.exports=function build(catalog){
-  const {lessons,tools,verseBank,grammarSets}=require('node:vm').runInNewContext(catalog+'\n;({lessons,tools,verseBank,grammarSets})',{}, {timeout:3000});
+  const {lessons,tools,verseBank,grammarSets,courseBooks,studyLabels}=require('node:vm').runInNewContext(catalog+'\n;({lessons,tools,verseBank,grammarSets,courseBooks,studyLabels})',{}, {timeout:3000});
   const pages={};
   const classics=verseBank.map(([title,author,path,poem,hint],i)=>{
     const line=poem.split(/[，。？！]/),target=line[1];
@@ -41,10 +41,23 @@ module.exports=function build(catalog){
       '<a class="go" href="/open/practice.html#grammar-'+i+'">进入语法练习 →</a></article>');
     return {id,title};
   });
-  const newSections='<h2>古诗默写</h2>'+classics.map(link).join('')+'<h2>英语语法</h2>'+grammar.map(link).join('');
+  const books=courseBooks.map(([v,c,e,f,...rest],i)=>{
+    const id='course-'+i,title=studyLabels[i]+'同步选练 · '+v[0]+'与'+e[0];
+    const quiz=(q,a,why)=>'<p>'+esc(q)+'</p><details><summary>查看答案和原因</summary><p>'+esc(a)+'。'+esc(why)+'</p></details>';
+    const section=(name,body)=>'<article><h2>'+esc(name)+'</h2>'+body+'</article>';
+    pages[root+id]=page(root+id,title,c[1],'<h1>'+esc(title)+'</h1><p>分册建议顺序，原创练习。请以学校所用教材为准。</p>'+
+      '<a class="go" href="/open/practice.html#course-'+i+'">开始交互练习 →</a>'+
+      section('文言文 · '+v[0],'<p>'+esc(v[2])+'</p>'+quiz('怎样理解“'+v[3]+'”？',v[4],v[7])+'<a href="https://zh.wikisource.org/wiki/'+encodeURIComponent(v[1])+'">查看原文 ↗</a>')+
+      section('现代文 · '+c[0],'<p>'+esc(c[1])+'</p>'+quiz(c[2],c[3],c[6]))+
+      section('英语阅读 · '+e[0],'<p>'+esc(e[1])+'</p>'+quiz(e[2],e[3],e[6])+quiz(e[7],e[8],e[11]))+
+      section('完形 · '+f[0],quiz(f[1],f[2]+' / '+f[5],f[8]))+
+      rest.map(([name,q,a,,,why])=>section(name,quiz(q,a,why))).join(''));
+    return {id,title};
+  });
+  const newSections='<h2>分册选练</h2>'+books.map(link).join('')+'<h2>古诗默写</h2>'+classics.map(link).join('')+'<h2>英语语法</h2>'+grammar.map(link).join('');
   const subjects=[...new Set(lessons.map(q=>q.subject))];
   const list=subjects.map(subject=>'<h2>'+esc(subject)+'</h2>'+lessons.filter(q=>q.subject===subject).map(link).join('')).join('');
-  pages[root]=page(root,'初中知识点与科学趣题目录','按学科查找初中练习、互动实验和生活科学问题。',`<h1>初中知识点与科学趣题</h1><p>共 ${lessons.length+classics.length+grammar.length} 个主题。先试着回答，再展开解析，或直接动手做实验。</p><article class="directory">${newSections}${list}</article>`);
+  pages[root]=page(root,'初中知识点与科学趣题目录','按学科查找初中练习、互动实验和生活科学问题。',`<h1>初中知识点与科学趣题</h1><p>共 ${lessons.length+books.length+classics.length+grammar.length} 个主题。先试着回答，再展开解析，或直接动手做实验。</p><article class="directory">${newSections}${list}</article>`);
   for(const item of lessons){
     const {id,subject,title,question,choices,right,answer,hint,path,exercise,extra,solution}=item;
     assert(/^[a-z0-9-]+$/.test(id)&&!pages[root+id]&&choices[right]&&answer);
