@@ -1791,11 +1791,15 @@ function makeMentorBank(){
   addPathCards(add);
   practiceVariants(add);
   extraListening(add);
+  addAfterClass(add);
   return rows;
 }
 const mentorBank=makeMentorBank(),dictations=makeDictations(),mentorById=new Map(mentorBank.concat(dictations).map(x=>[x.id,x]));
 function validMentor(s){
-  if(['digest','midterm','final'].includes(s.task)){
+  if(typeof s.task==='string'&&/^after[0-8]$/.test(s.task)){
+    const t=studyTerms.indexOf(parseRange(s.range)?.term);
+    if(!Array.isArray(s.answers)||!s.answers.length||s.answers.length>3||s.answers.some(a=>mentorById.get(a?.[0])?.t!==t))return false;
+  }else if(['digest','midterm','final'].includes(s.task)){
     const t=studyTerms.indexOf(parseRange(s.range)?.term);
     if(t<0||!Array.isArray(s.answers))return false;
     const list=s.answers.map(a=>a?.[0]);
@@ -2105,7 +2109,7 @@ function mergeStudyFile(local,incoming){
   }
 
 function digestDeck(t,day){
-  const pool=mentorBank.filter(x=>x.t===t&&!x.entry&&!x.extra);
+  const pool=mentorBank.filter(x=>x.t===t&&!x.entry&&!x.extra&&!x.after);
   const pick=a=>a[(day+t)%a.length];
   const listen=pick(pool.filter(x=>x.audio));
   const reading=pool.filter(x=>x.subject==='英语'&&/阅读|精读/.test(x.skill)&&!x.audio);
@@ -2211,3 +2215,77 @@ function coachPlan(s,t,day,subject=''){
   return {list,due,deck,weak,recent};
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{coachPlan,dictations});
+
+// New cards keep stable IDs. The digest rotation excludes these additions.
+function addAfterClass(add){
+  const texts=[
+    ['The missing map','We met at the school gate at eight. I could not find our map. Amy drew a new one, so we reached the lake before lunch.','What did Amy do?',['Drew a map','Made lunch','Went home'],'drew 是 draw 的过去式。','Where did the group arrive?',['At the lake','At a shop','At the station'],'reach 后直接接目的地。','I lost the map, ___ Amy drew another one.',['so','or','but'],'前因后果用 so 连接。'],
+    ['A second use','Our team needed pots for small plants. Instead of buying pots, we cut old bottles in half. A week later, green leaves appeared.','What became plant pots?',['Old bottles','Boxes','Cups'],'instead of 提示他们换了一种做法。','When did leaves appear?',['After a week','That night','Before planting'],'a week later 表示一周之后。','We used bottles instead of ___ new pots.',['buying','buy','bought'],'介词 of 后接动名词。'],
+    ['An earlier train','The first train leaves at six, but our tickets are for the train at seven. Dad wants to arrive at the station half an hour before our train leaves.','When does their train leave?',['At seven','At six','At eight'],'区分首班车与票面时间。','When should they reach the station?',['At six thirty','At five thirty','At seven thirty'],'从七点往前推半小时。','Dad wants us ___ at the station early.',['to arrive','arriving','arrive'],'want somebody to do something。'],
+    ['The quiet lunch','Our school opened a quiet room for students who prefer reading during lunch. At first only four students came. After we put up a sign, the room was full.','How many students came at first?',['Four','Five','Forty'],'at first 限定最初的人数。','What probably helped more readers find the room?',['A sign','A free lunch','A louder bell'],'海报出现后人数增加。','The room is for students ___ like reading.',['who','which','where'],'先行词是人，关系词作主语。'],
+    ['A fair comparison','Lin tested two paper boats with the same number of coins. One sank quickly. Then she noticed a hole in it and decided to repeat the test with a new boat.','What did Lin notice?',['A hole','An extra coin','A wet notebook'],'注意 noticed 后的名词。','Why repeat the test?',['The hole might affect the result','She wanted more coins','Both boats were too fast'],'破洞会影响比较的公平性。','Lin decided ___ the test again.',['to do','doing','did'],'decide to do 表示决定做某事。'],
+    ['The empty shelf','A library survey showed that students rarely borrowed travel books. Before ordering fewer copies, the librarian moved them next to the entrance. In a month the number of loans tripled.','Where were the books moved?',['Near the entrance','Outside the school','Behind a desk'],'next to 表示紧邻。','What can we reasonably infer?',['Visibility may affect borrowing','Everyone likes travel','The books became cheaper'],'位置变化后借阅增加，但不能推断所有人都喜欢。','The books ___ near the entrance last month.',['were placed','placed','are placing'],'过去时间、复数主语和被动语态共同决定答案。']
+  ];
+  const ancient=[
+    ['非学无以广才','不学习就无法增长才干','不学习就没有远大志向','广是增长。'],
+    ['惟吾德馨','只是我的品德好','只有我的屋子有香味','馨在这里指品德高尚。'],
+    ['沉鳞竞跃','潜游水中的鱼争相跳出水面','落下的鱼鳞争相漂浮','沉鳞借指水中的鱼。'],
+    ['屋舍俨然','房屋整齐的样子','房屋十分庄严','俨然在此形容整齐。'],
+    ['不以物喜，不以己悲','不因外物而喜，也不因个人遭遇而悲','不让物品高兴，也不让自己伤心','以表示因为。'],
+    ['再而衰，三而竭','第二次击鼓士气减弱，第三次就耗尽了','再击鼓三次才会疲劳','再是第二次，省略了击鼓和士气。']
+  ];
+  const transfer=[
+    ['模型中实际深度翻倍，折射率不变，视深怎么变？','变为原来的两倍','变为一半','视深等于实际深度除以固定折射率。'],
+    ['电阻不变，电压变为原来的三倍，功率变为几倍？','9 倍','3 倍','功率与电压的平方成正比。'],
+    ['液体密度不变，排开液体的体积翻倍，浮力怎么变？','翻倍','不变','浮力等于排开液体的重力。'],
+    ['20 克糖与 80 克水混合，再加 100 克水，糖的质量分数为多少？','10%','20%','糖有 20 克，溶液共 200 克。'],
+    ['同温度下，饱和食盐水中还有少量未溶的盐。加少量水搅拌，剩余固体怎样变？','减少','增加','溶剂增多，能溶解更多盐。'],
+    ['5 个水分子中共有多少个氢原子？','10 个','15 个','每个水分子有两个氢原子。']
+  ];
+  const put=(id,t,sub,skill,material,q,opts,why,props={})=>add(id,t,sub,skill,material,q,opts,why,0,{after:true,...props});
+  texts.forEach(([name,text,q,a,why,r,b,proof,blank,choices,rule],t)=>{
+    const prefix='af'+t;
+    put(prefix+'a',t,'英语','听力 · '+name,text,q,a,why,{audio:true});
+    put(prefix+'r',t,'英语','阅读 · '+name,text,r,b,proof);
+    put(prefix+'c',t,'英语','完形 · '+name,'',blank,choices,rule);
+    const [line,meaning,trap,tip]=ancient[t];
+    put(prefix+'z',t,'语文','翻译 · '+courseBooks[t][0][0],line,'哪种译法更符合原文？',[meaning,trap],tip);
+    for(const n of bookPoems[t]){
+      const [title,author,,body,reason]=verseBank[n],parts=body.split(/[，。！？；]/).filter(Boolean);
+      for(let i=1;i<parts.length;i+=2)put('line'+n+'.'+i,t,'语文','默写 · '+title,author+'《'+title+'》','请写出下一句　'+parts[i-1]+'，……',[parts[i]],reason,{entry:'han'});
+    }
+    const [problem,ok,no,explanation]=transfer[t];
+    put('labplus'+t,labTerms[t],t<3?'物理':'化学',campLabs[courseLabs[t][0]][0],'',problem,[ok,no],explanation);
+    for(let j=0;j<12;j++){
+      const n=j+3;
+      const [skill,unit,ask,value,steps]=[
+        ['一元一次方程',4,'三本等价练习本和一支 4 元的笔共 '+(3*n+4)+' 元。一本多少钱？',n,'先减去笔的 4 元，再除以 3。'],
+        ['三角形内角',9,'三角形一个角是 '+(180-6*n)+'°，另外两角之比为 1∶2。较小的那个角是多少度？',2*n,'内角和减去已知角，剩下 '+6*n+'°，小角占三分之一。'],
+        ['勾股定理',12,'直角三角形的斜边是 '+5*n+'，一条直角边是 '+3*n+'。另一条直角边长多少？',4*n,'用斜边平方减去已知直角边平方，得 '+16*n*n+'，再取正平方根。'],
+        ['一元一次不等式',20,'入场费 5 元，每局 3 元。带 '+(3*n+7)+' 元最多能玩几局？',n,'解 5 + 3x ≤ '+(3*n+7)+'，局数取不超过上限的最大整数。'],
+        ['相似与周长',27,'两相似三角形面积比为 4∶9，小三角形周长为 '+2*n+'。大三角形周长是多少？',3*n,'面积比开平方得边长比 2∶3，周长也按 2∶3 变化。'],
+        ['反比例函数',32,'y 与 x 成反比例。x = 3 时 y = '+2*n+'，当 x = 6 时 y 是多少？',n,'乘积 xy 不变，x 翻倍，y 减半。']
+      ][t];
+      put('apply'+t+'.'+j,t,'数学',skill,'',ask,[value,value+1,value-1].map(String),steps,{unit,application:true});
+    }
+  });
+}
+function afterBlocks(t,day,minutes,s){
+  const pool=mentorBank.filter(c=>c.t===t),used=new Set();
+  const specs=[
+    ['间隔复习与热身',null],['数学基础',c=>c.subject==='数学'&&c.variant],['英语听读',c=>c.subject==='英语'&&c.audio],
+    ['诗文积累',c=>c.entry==='han'||c.id==='af'+t+'z'],['数学应用',c=>c.application],['阅读理解',c=>c.subject==='语文'&&/精读|阅读/.test(c.skill)],
+    ['完形填空',c=>c.subject==='英语'&&c.skill.startsWith('完形')],['跨科探究',c=>!['数学','英语','语文'].includes(c.subject)],['综合自测',()=>true]
+  ];
+  return specs.slice(0,minutes/5).map(([title,filter],i)=>{
+    const options=filter?pool.filter(c=>filter(c)&&!used.has(c.id)):coachPlan(s,t,day).deck;
+    const cards=options.length?(filter?focusDeck(options,s,day,3):options.slice(0,3)):focusDeck(pool.filter(c=>!used.has(c.id)),s,day,3);
+    if(i===2&&cards.length){
+      const read=pool.find(x=>x.subject==='英语'&&!x.audio&&x.material===cards[0].material&&!used.has(x.id));
+      if(read)cards.splice(1,1,read);
+    }
+    for(const c of cards)used.add(c.id);
+    return {title,cards,task:'after'+i};
+  });
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{afterBlocks});

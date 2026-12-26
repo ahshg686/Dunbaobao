@@ -32,3 +32,8 @@ if(fs.existsSync(main)){
   edit(main+'/res/values/styles.xml',s=>s.replace('@drawable/splash','@drawable/study_icon'));
 }
 fs.appendFileSync('www/start.js',fs.readFileSync('voice.js','utf8'));
+
+if(fs.existsSync('android/app/build.gradle')){
+  const file='android/app/build.gradle';
+  fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace(/versionCode (?:1|2)\b/,'versionCode 2').replace('versionName "1.0"','versionName "1.1"'));
+}
