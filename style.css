@@ -685,3 +685,61 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 .sprintGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(133px,1fr));gap:6px}
 .sprintGrid span{font-size:14px;line-height:1.5;padding:8px;border-radius:8px;background:#e6f1eb}
 .sprintGrid .sprintNow{background:#175e48;color:white}
+
+/* 日常入口与窄屏读写 */
+.studyStart .focusNav{display:grid;grid-template-columns:1fr 1fr;background:transparent;gap:0 14px;margin:12px 0 4px}
+#today .studyStart a{display:grid;gap:4px;padding:13px 4px 9px;text-align:left;margin:0;text-decoration:none;line-height:1.45}
+#today .studyStart a span{font-size:14px;color:#386452;margin:0}
+#today .studyStart #startFocus{grid-column:1/-1;grid-template-columns:1fr auto;background:#135941;color:white;padding:17px 21px;border-radius:16px}
+#startFocus b{font-size:21px}
+#today .studyStart #startFocus span{color:#e0f4de}
+#startFocus strong{grid-row:1/3;grid-column:2;align-self:center;font-size:26px}
+#today .studyStart a:hover b{text-decoration:underline}
+#today .studyStart a+a+a{border-left:1px solid #c6dacf;padding-left:17px}
+.studyTools.studioLinks{margin:6px 0 10px}
+.extraStudy{margin:8px auto;max-width:100%;text-align:left;color:#15593e}
+.extraStudy summary,#coach summary{cursor:pointer;min-height:44px;padding:10px 4px;font-weight:650;box-sizing:border-box}
+.extraStudy .studyTools{margin:6px 0}
+#today .familyEntry{display:block;padding:10px 0;margin:0}
+#coach textarea{display:block;box-sizing:border-box;width:100%;padding:14px;resize:vertical;font:400 17px/1.85 system-ui,sans-serif;border:1px solid #83a995;border-radius:12px;color:#163f33;background:#fff;scroll-margin:60px}
+#coach .draftCheck{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+#coach .draftCheck input{width:22px;min-height:22px;flex:none;accent-color:#175e48;margin:0}
+#coach .historyWeek{display:grid;align-items:center;grid-template-columns:7em 1fr auto;gap:10px;font-size:14px;font-variant-numeric:tabular-nums}
+#coach .historyWeek progress{min-width:0;height:14px}
+#coach{scroll-margin-top:12px}
+#coach p,#coach h2,#coach .lessonIntro{overflow-wrap:anywhere}
+@media(max-width:660px){
+ html{-webkit-text-size-adjust:100%}
+ body{padding-bottom:calc(16px + env(safe-area-inset-bottom));padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+ body.home #mast button,.practice button,.practice a{min-height:44px;box-sizing:border-box}
+ .practice a{display:inline-flex;align-items:center}
+ .practice .studyTools a{display:flex;justify-content:center}
+ #coach .historyWeek{font-size:13px;gap:5px}
+ #coach select,#today select,#coach textarea{font-size:16px}
+ #coach .mentorBlock{padding:12px}
+ #coach .mentorBlock p{line-height:1.85}
+ #coach .examChoices button{min-height:50px}
+ .practice .focusNav{margin-bottom:4px}
+ .practice .studioLinks{margin:4px 0}
+ .practice .extraStudy{margin:0}
+}
+@media(max-width:355px){
+ .studyTools a,#today .studyTools a{font-size:12px}
+ #today .studyStart a span{font-size:13px}
+}
+
+.practice .extraStudy .row{margin:0 0 6px;gap:4px 12px}
+.practice .extraStudy .row a{font-size:14px}
+.practice .extraStudy .planJump{margin:0 0 6px}
+.practice .extraStudy .planJump[hidden]{display:none}
+.practice .extraStudy .studyTools{margin:6px 0}
+#coach .examChoices button:disabled{opacity:1;color:#405d51}
+@media(max-width:660px){
+ .practice .studyTools a{padding:6px 0}
+ .practice .studyTools{gap:2px}
+ .practice .extraStudy summary{padding:8px 2px}
+ .practice #coach{margin-top:0}
+ body:not(.home)>header{margin:10px 0}
+ #today .planHead label{font-size:0}
+ #today .planHead select{font-size:16px}
+}

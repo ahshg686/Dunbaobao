@@ -1547,6 +1547,78 @@ function practiceVariants(add){
     item(5,'化学','溶液稀释',`${a*100} g 质量分数为 ${b}% 的盐水加水稀释，未损失盐，含盐多少克？`,z,'稀释时溶质质量不变，用原溶液质量乘以原质量分数。',' g');
   }
 }
+
+// 六册原创精读。题目为题干、正答、两个干扰项和文本依据。
+const readingStudio=[
+[
+['一把小凳','每天清晨，门卫室外都摆着一把小凳。下雨了，老张只把它往屋檐下挪了挪。一天我值日来得早，才看见送奶的阿姨在凳上放下沉沉的箱子，腾出双手来系鞋带。第二天，我用抹布把凳面上的水珠擦了个干净。'],
+['“只把它往屋檐下挪了挪”暗示了什么？','老张想让别人雨天也能用凳子','老张不喜欢凳子','老张打算把凳子扔掉','下雨仍留在门外，且挪到干处，为后文送奶人使用凳子埋下伏笔。'],
+['结尾的动作体现了“我”的什么变化？','从旁观到主动体贴别人','从贪玩到喜欢值日','从怕雨到喜欢雨天','开头只是看见，结尾主动擦干凳面，接续了老张的善意。'],
+['A spare seat','Our reading club meets on Fridays. This Friday, our room is busy, so we will meet outside the library at four. Please bring a book and a small chair. I have two chairs, so you can use one of mine.'],
+['When will the club meet?','At four on Friday','At five on Friday','At four on Monday','This Friday 和 at four 分别交代日期和时间。'],
+['Why does the speaker mention two chairs?','To offer a chair to a friend','To sell both chairs','To ask for another chair','use one of mine 表明愿意借出其中一把。'],
+['物主代词','You can use one of ___.','mine','my','I','空格后没有名词，mine 相当于 my chairs。'],
+['写一个让你感到温暖的小动作','人物在哪里？','动作前后有什么细节？','你后来做了什么？','她把伞往我这边挪了半寸，自己的书包却落在雨里。','Invite a friend to a club','活动时间','具体地点','要带的物品','Would you like to join us on Friday?']
+],
+[
+['慢半拍','运动会上，我把接力棒交得迟了半拍，班级只得了第四名。我躲到看台后，脚边突然滚来一根纸筒。是小程，他把节目单卷成了接力棒。“来，咱们把最后一次交接跑顺。”夕阳把两个人的影子拉长了，又合在一起。'],
+['小程为什么卷起节目单？','用临时接力棒陪同伴练习','为下一场比赛报名','收拾看台上的垃圾','纸筒的形状和他的提议共同揭示用途。'],
+['末句写影子合在一起，最能表现什么？','同伴重新并肩面对失误','比赛名次发生了改变','比赛已经到了正午','夕阳写时间，影子的靠近也写出人的靠近。'],
+['The lost glove','Yesterday I found a glove on the bus. I took it to the driver before I got off. This morning a boy thanked me. He showed me a pair of gloves with little yellow stars. I knew at once that he was the owner.'],
+['Who received the glove first?','The driver','A teacher','The boy’s mother','先发生的动作是 took it to the driver。'],
+['What helped the speaker recognize the gloves?','The yellow stars','A name on a bag','The colour of a bus','看见手套上的星星后，叙述者立即认出了它们。'],
+['时间连词','I gave it to the driver ___ I got off the bus.','before','because of','during','后接完整的时间从句，用 before 表示下车以前。'],
+['写一次失误之后的转折','交代失误','加入一句对话','用景物收尾','跑道空了，他却把鞋带又紧了紧。','Tell a lost-and-found story','交代时间','说明物品特征','写出归还经过','Yesterday I found a blue bag near the gate.']
+],
+[
+['走廊的光','给走廊换灯前，同学们连续五天在相同时间记录各处的亮度。大家原以为最暗的是拐角，表格里最低的一列却属于宣传栏旁。原来一排高柜挡住了窗。高柜搬走后，大家又按原来的方法测了一周，才把换灯申请改成了调整柜子位置的建议。'],
+['为什么在相同时间记录？','减少不同时间光照变化的影响','让每处亮度相同','保证一定能换灯','固定测量时间能减少时间差异带来的干扰，但不保证光照完全一致。'],
+['哪一步最能验证对高柜的推测？','搬走后按原方法复测','最初猜测拐角最暗','提出换灯申请','改变柜子的位置后再次观察，可以比较变化前后的结果。'],
+['Cooler streets','On Monday our class measured the temperature in two streets at noon. The street with more trees was two degrees cooler. But the buildings there were taller too. Next week we will compare streets with buildings of the same height.'],
+['How much cooler was the street with more trees?','Two degrees','Three degrees','Ten degrees','two degrees cooler 是直接给出的温差。'],
+['Why will the class choose similar buildings?','To make the comparison fairer','To count the windows','To measure tree height','楼高也会影响遮阴。控制楼高有助于比较树木的影响。'],
+['同级比较','This building is as ___ as that one.','tall','taller','tallest','as 与 as 之间用形容词原级。'],
+['用观察记录说明一个校园现象','提出猜想','给出观察依据','交代如何复核','我把两张记录表并排摆好，第一处差异出现在午后。','Compare two places','说清比较对象','给出一处数据','说明可能的其他原因','The garden was cooler, but it was also closer to the lake.']
+],
+[
+['修补','外婆缝补旧布袋，从不刻意找相同颜色的线。蓝布上，她用白线绣一条小鱼，破洞正好成了鱼眼。我说这下谁都知道袋子破过了。外婆抖开布袋说：“也让人知道，它还能装一篮子春天。”第二天，袋子里果然冒出一把带泥的荠菜。'],
+['“一篮子春天”在文中具体指向什么？','春天采来的野菜','一篮子新买的布','袋子上的白线','末句带泥的荠菜让抽象的春天有了具体形态。'],
+['外婆用异色线补袋，体现了什么？','接纳旧痕并巧妙利用','急于掩盖所有痕迹','认为旧袋没有用处','破洞成为鱼眼，修补同时创造了新的图案。'],
+['Repair day','Our school has held a repair day every month since March. Last month we fixed six bags. This month we fixed only four, but three younger students learned to sew. To us, passing on a skill matters more than the number of bags.'],
+['How many bags were fixed this month?','Four','Six','Three','注意 this month 与 last month 对比，three 指学生人数。'],
+['What matters most to the group?','Teaching others a skill','Finishing more bags','Buying new tools','最后一句用 matters more than 指出更重视传授技能。'],
+['时间起点','We have held this event ___ March.','since','for','ago','since 接时间起点，for 接一段时间。'],
+['借一件旧物写一个人','描述旧物','写人物的动作或语言','让物品再次出现','爷爷把褪色的车铃擦亮，轻轻拨了一下。','Describe a skill you shared','说明技能','写出关键一步','描述对方的进步','First I showed her how to hold the needle.']
+],
+[
+['让座给问题','讨论课上，一名同学提出反例，原本流畅的汇报停了下来。有人觉得这浪费时间。可如果一个结论只在没人追问时成立，汇报再流畅又有什么用？后来，小组补上适用条件，还把那条反例印在结论旁边。真正值得节省的，是重复犯错的时间。'],
+['作者赞成怎样的讨论？','允许追问并修正结论','尽量避免不同意见','只追求发言流畅','小组根据反例补上适用条件，说明作者肯定有依据的质疑。'],
+['文中的反问有什么作用？','强调结论需要经得起检验','要求同学回答具体时长','证明所有汇报都没有用','反问针对只重流畅的观点，并非否定汇报本身。'],
+['A quieter lunch','The school tried a quiet lunch area for one week. Only twelve students used it on the first day, but by Friday there were thirty. Before making it permanent, the school will ask those who did not use it why they stayed away.'],
+['How many students used the area on Friday?','Thirty','Twelve','Twenty','by Friday there were thirty 说明周五人数。'],
+['Whose views are still needed?','Students who stayed away','Only the first twelve users','Teachers from other schools','最后一句明确提到 those who did not use it。'],
+['定语从句','The students ___ used the area liked it.','who','which','where','先行词是人，关系词在从句中作主语。'],
+['讨论课应该给质疑留多少时间','表达立场','回应一种不同意见','给出可操作的办法','我赞成留出追问时间，因为一个反例有时比十次重复更有用。','Suggest a school improvement','提出建议','预判一个问题','说明如何收集反馈','We could try the idea for a week before making a decision.']
+],
+[
+['没有署名的地图','毕业前整理图书角，我发现一本旧地图。每条小路边都挤着不同颜色的字迹：“雨天积水”“四月有紫藤”“台阶旁有坡道”。扉页上的姓名被橡皮擦得模糊了。想了想，我也拿起笔，在校门旁添了一行：“周五放学，有人等你一起走。”'],
+['不同颜色的字迹最可能暗示什么？','地图经过多人不断补充','每处标注都是印刷错误','地图只记录了一次旅行','字迹各异、内容涉及不同季节和需要，暗示许多人留下了观察。'],
+['标题中的“没有署名”与结尾如何呼应？','“我”也加入匿名传递关心的行列','“我”决定找回原作者姓名','“我”把地图带走了','添上提醒而没有留下姓名，延续了地图记录者的做法。'],
+['A guide for new students','We planned to print a school guide in June. Then we noticed that the bus routes change every September. Instead of printing the timetable, we added a link to the bus company’s page. The rest of the guide will still be printed as planned.'],
+['When do the bus routes change?','Every September','Every June','Every Friday','June 是印刷计划时间，September 才是线路变化时间。'],
+['Why include a link instead of a printed timetable?','Readers can check updated information','The whole guide is now online','The bus company stopped running buses','时刻表会变化，而网页可以提供更新信息。其他部分仍计划印刷。'],
+['宾语从句语序','Could you tell me ___?','when the bus leaves','when does the bus leave','when leaves the bus','宾语从句使用陈述语序，主语 the bus 在谓语 leaves 前。'],
+['给下一届同学留下的一句话','选择一个校园场景','写出个人经历','从经历自然引出寄语','第一次走进那扇门时，我也在门口站了很久。','Write a guide for new students','明确读者','提供两条具体建议','给出求助方式','If you get lost, ask a volunteer at the gate.']
+]
+];
+function addStudio(add){
+  readingStudio.forEach(([cn,a,b,en,c,d,[topic,...grammar]],t)=>{
+    [a,b,c,d,grammar].forEach(([q,right,w1,w2,why],j)=>{
+      const [title,material]=j<2?cn:en;
+      add('s'+t+'.'+j,t,j<2?'语文':'英语',j===4?'语法 · '+topic:(j===2?'听力 · ':'精读 · ')+title,j===4?'':material,q,[right,w1,w2],why,0,{audio:j===2,studio:j});
+    });
+  });
+}
 function makeMentorBank(){
   const rows=[];
   function add(id,t,subject,skill,material,q,opts,why,key=0,extra={}){
@@ -1567,6 +1639,7 @@ function makeMentorBank(){
   grammarSets.forEach(([name,rule,...qs],i)=>qs.forEach(([q,...opts],j)=>add('g'+i+'.'+j,i>>1,'英语','语法 · '+name,'',q,opts,rule)));
   mathBank.forEach(([u,name,q,opts,key,why],i)=>add('m'+i,mathStarts.findIndex(n=>n>u)-1,'数学',mathUnits[u],'',q,opts,why,key,{unit:u,topic:name}));
   courseLabs.forEach(([i,,,,,q,opts,key,why],j)=>add('l'+j,labTerms[j],i<14?'物理':'化学',campLabs[i][0],labGiven[j],q,opts,why,key));
+  addStudio(add);
   practiceVariants(add);
   return rows;
 }
@@ -1709,3 +1782,55 @@ function weeklyDetails(events,day){
   return {subjects,days:days.size,recovered:rows.filter(x=>x.miss&&x.pass>x.miss),weak:rows.filter(x=>x.miss&&x.pass<=x.miss)};
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{studySchedule,focusDeck,weeklyDetails,validSprint});
+
+function journalData(events,day,t,subject=''){
+  const weeks=Array.from({length:12},()=>({total:0,right:0,dates:new Set()})),topics=new Map();
+  for(const {c,d,solo} of events){
+    const age=day-d;
+    if(age<0||age>=84||c.t!==t||subject&&c.subject!==subject)continue;
+    const w=weeks[11-Math.floor(age/7)];
+    w.total++;if(solo)w.right++;w.dates.add(d);
+    const name=c.subject+' · '+c.skill;
+    if(!topics.has(name))topics.set(name,{name,c,periods:[[],[]]});
+    topics.get(name).periods[age<42?1:0].push({d,solo});
+  }
+  function state(records){
+    if(!records.length)return '无记录';
+    const last=Math.max(-1,...records.filter(x=>!x.solo).map(x=>x.d));
+    const wins=new Set(records.filter(x=>x.solo&&x.d>last).map(x=>x.d));
+    return wins.size>=2?'跨天答对':last>=0?'待巩固':'初步答对';
+  }
+  return {weeks,topics:[...topics.values()].map(x=>({...x,states:x.periods.map(state)}))};
+}
+// 逐式说明和常见误区与变式编号一一对应。
+function workedExample(c){
+  if(c.subject!=='数学'||!c.variant)return null;
+  const [kind,i]=c.id.slice(1).split('.').map(Number),n=i+2,a=2+i%9,b=2+Math.floor(i/9),z=a*b;
+  const rows={
+    0:['把下降记为负数。','−'+a+' + (−'+b+') = −('+a+' + '+b+')','已经低于零度，继续下降会离零更远。'],
+    1:['等号两边同时减去 '+b+'。',a+'x = '+(z+b)+' − '+b+' = '+z+'，x = '+z+' ÷ '+a,'移项时常数项要变号。把结果代回原式。'],
+    2:['写出 AB = AM + MB，且 AM = MB。','2AM = '+2*n+'，AM = '+2*n+' ÷ 2','中点将全长平分，不能再乘 2。'],
+    3:['把共同的 x 提到括号外。','('+a+' + '+b+')x = '+(a+b)+'x','题目求的是系数，不要把字母也当作答案。'],
+    6:['两个角拼成一个平角。','设未知角为 x，x + '+(n+35)+'° = 180°，所以 x = 180° − '+(n+35)+'°','邻补角之和是 180°，不要用余角的 90°。'],
+    7:['三个内角的和为 180°。','先加已知角得 '+(a*5+b*8)+'°，第三个角为 180° − '+(a*5+b*8)+'°','不要只减去一个已知角。'],
+    8:['把两个幂展开，数一数因子 x 的个数。','前 '+a+' 个与后 '+b+' 个合并，指数为 '+a+' + '+b,'同底数幂相乘时指数相加，幂的乘方才用乘法。'],
+    9:['每秒行驶的距离相同。','路程 = 速度 × 时间 = '+a+' × '+b,'先看单位，米每秒乘秒才得到米。'],
+    12:['令斜边为 c，两直角边的平方和等于 c²。','c² = '+(3*n)**2+' + '+(4*n)**2+' = '+25*n*n+'，取正平方根。','平方和还要开方，长度取正值。'],
+    13:['把 x 换成 '+b+'。','y = '+a+' × '+b+' + 1 = '+z+' + 1','先乘再加，常数 1 不参与乘法。'],
+    14:['纵坐标相同，只看横坐标。','右侧减左侧，距离 = '+b+' − (−'+a+')','两个点分居纵轴两侧，减负数变成加。'],
+    15:['平均数是总和除以个数。','总和 = '+n+' + '+(n+2)+' + '+(n+7)+' = '+(3*n+9)+'，再除以 3。','中间的数是中位数，未必等于平均数。'],
+    18:['沿横轴向左走，纵坐标不变。','新横坐标 = 原横坐标 − 平移量 = '+a+' − '+b,'越过原点后横坐标可以为负，不用取绝对值。'],
+    19:['两边同时除以正数 '+a+'，不等号方向不变。','x < '+z+' ÷ '+a+'，即 x < '+b+'，取比边界小 1 的整数。','严格小于不能取边界值。'],
+    20:['把平行四边形剪拼成长方形。','面积 = 底 × 对应高 = '+a+' × '+b,'三角形才需要再除以 2。'],
+    21:['分式要求分母不为 0。','先解 x − '+b+' = 0，得到需要排除的值。','问的是不能取的值，检查代入后分母是否为 0。'],
+    24:['相似三角形的三组对应边都按相同比例变化。','新周长 = 原周长 × 倍数 = '+a*3+' × '+b,'周长比等于边长比，面积比才是它的平方。'],
+    25:['任何实数的平方都不小于 0。','当 x = '+a+' 时，括号为零，y = 0 + '+b,'最小时的 x 和最小的 y 是两个不同的量。'],
+    26:['方程两边开平方，考虑正负两个根。','x = ±√'+n*n+' = ±'+n+'，题目只取正根。','求正根时舍去负根。'],
+    30:['把 y = k/x 两边乘以 x。','k = xy = '+a+' × '+b,'检查两坐标的积，不要计算它们的比。'],
+    31:['找出同一条弧所对的两个角。','圆周角 = 圆心角 ÷ 2 = '+2*n+'° ÷ 2','圆心角较大，注意谁是谁的两倍。'],
+    32:['写出 tan A = 对边 ÷ 邻直角边。',b+' × tan A = '+b+' × ('+a+' / '+b+')','邻直角边不是斜边，正切也不是余切。']
+  };
+  const [rule,work,trap]=rows[kind];
+  return {rule,work,trap,result:c.opts[c.key]};
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{journalData,workedExample,readingStudio});
