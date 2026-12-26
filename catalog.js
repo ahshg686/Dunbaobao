@@ -1619,6 +1619,104 @@ function addStudio(add){
     });
   });
 }
+
+// 题号与册次固定，保留学生已有记录。数学按本站章节索引，语料与题干为本站原创。
+const bridgeLessons=[
+[4,'一元一次方程',
+ ['合并同类项','3x + 2x − 4 可以化简为哪一项？','5x − 4','5x² − 4','x','只合并含 x 的两项，系数相加，常数不动。'],
+ ['移项','由 5x − 4 = 16 得到哪一个等式？','5x = 20','5x = 12','x = 20','两边同时加 4，再考虑除以系数。'],
+ ['同一本练习册买 3 本再买 2 本，减免 4 元后付 16 元。每本多少元？','4 元','2.4 元','5 元','设单价为 x，3x + 2x − 4 = 16。合并得到 5x = 20，所以 x = 4。'],
+ ['两包和三包同价卡片一起买，优惠 5 元后付 25 元。每包原价多少？','6 元','4 元','5 元','5x − 5 = 25，原价总和为 30 元，除以 5。']],
+[9,'三角形内角和',
+ ['识别邻补角','一对邻补角中，一个是 125°，另一个是多少？','55°','65°','125°','两个角合成平角，180° 减去 125°。'],
+ ['内角和','一个三角形有两个内角分别为 55° 和 45°，求第三角。','80°','90°','100°','180° − 55° − 45° = 80°。'],
+ ['三角形在 A 处的外角为 115°，内角 B 为 42°，内角 C 是多少？','73°','23°','65°','内角 A 为 65°，C = 180° − 65° − 42° = 73°。'],
+ ['三角形中，顶点 P 的外角为 132°，内角 Q 为 57°，内角 R 是多少？','75°','48°','85°','P 的内角为 48°，再从 180° 中减去 48° 和 57°。']],
+[15,'一次函数',
+ ['变化率','每骑行 2 千米多付 6 元。每千米增加多少元？','3 元','12 元','6 元','把增加的费用除以增加的路程。'],
+ ['求初始值','若 y = 3x + b 经过 (2, 11)，则 b 等于多少？','5','11','17','代入得到 11 = 6 + b，因此 b = 5。'],
+ ['打印费由固定服务费和每页单价组成。打印 2 页共 7 元，5 页共 13 元，固定费用是多少？','3 元','2 元','5 元','多印 3 页多付 6 元，单价为 2 元。7 − 2 × 2 = 3 元。'],
+ ['租车费由固定费和每小时租金组成。2 小时 14 元，5 小时 26 元，固定费是多少？','6 元','4 元','8 元','每小时 (26 − 14) ÷ 3 = 4 元。固定费为 14 − 8 = 6 元。']],
+[20,'一元一次不等式',
+ ['不等号方向','将 −2x > −10 两边同时除以 −2，得到什么？','x < 5','x > 5','x < −5','除以负数，不等号要反向。'],
+ ['整数边界','满足 x < 6 的最大整数是？','5','6','7','严格小于排除端点 6。'],
+ ['一张卡有 30 元，每次消费 4 元。要使余额大于 6 元，最多消费几次？','5 次','6 次','7 次','30 − 4x > 6，除以负数后得 x < 6，最大整数为 5。'],
+ ['水箱有 52 升水，每分钟放出 5 升。要剩下超过 12 升，最多放几个整分钟？','7 分钟','8 分钟','9 分钟','52 − 5x > 12，所以 x < 8。注意不能刚好剩 12 升。']],
+[27,'相似图形',
+ ['对应边之比','小图的一条边长 4，大图对应边长 10。大图与小图的边长比是多少？','5∶2','2∶5','5∶3','按题目要求的先后顺序写出 10∶4，约成最简比。'],
+ ['面积比','相似图形的边长比是 3∶2，面积比是多少？','9∶4','3∶2','6∶4','长和宽都按相同比例缩放，面积比为边长比的平方。'],
+ ['相似海报的宽由 8 厘米变为 12 厘米。原面积 80 平方厘米，新面积是多少？','180 平方厘米','120 平方厘米','160 平方厘米','宽度比 3∶2，面积变为原来的 9/4，80 × 9/4 = 180。'],
+ ['按比例缩小照片，宽从 15 厘米变成 10 厘米。原面积 225 平方厘米，缩小后面积是多少？','100 平方厘米','150 平方厘米','125 平方厘米','长度变为 2/3，面积变为 4/9，225 × 4/9 = 100。']],
+[32,'反比例函数',
+ ['固定乘积','完成同一任务，效率翻倍且持续匀速，所需时间如何变化？','减半','翻倍','不变','任务量等于效率乘以时间，乘积保持不变。'],
+ ['求比例系数','反比例函数图像经过 (4, 9)，当 x = 6 时 y 是多少？','6','9','13.5','xy = 4 × 9 = 36，所以 y = 36 ÷ 6。'],
+ ['匀速水泵每分钟抽 12 升，15 分钟抽完。改用每分钟 20 升的水泵，抽完同样多的水需要多久？','9 分钟','25 分钟','12 分钟','水量 12 × 15 = 180 升，时间 180 ÷ 20 = 9 分钟。'],
+ ['固定路程，时速 60 千米需 4 小时。时速改为 80 千米需多久？','3 小时','5 小时','2 小时','路程为 240 千米，除以新的时速得到 3 小时。']]
+];
+const englishScenes=[
+[5,'问路',
+ 'Excuse me. How do I get to the library?',
+ ['Go past the hall and turn left.','It closes at five.','I like storybooks.','How do I get to 询问路线，回答应给出方向。'],
+ 'Thanks. Is it next to the music room?',
+ ['Yes, the two rooms share a wall.','It is a new song.','I have two lessons.','next to 问相邻位置，share a wall 提供了证据。'],
+ 'The library is closed today. Please return your books to the box outside the office, not the box near the gate.',
+ ['Where should you leave the books?','Outside the office','Near the gate','Inside the library','留意 not 后面排除的地点。'],
+ [['library','图书馆','注意中间的 r。'],['office','办公室','中间有两个 f。'],['hall','大厅','末尾是双写 l。']],
+ ['图书馆在大厅旁边。','The library is next to the hall','next to 表示紧挨着。']],
+[15,'天气与计划',
+ 'It is raining again. Shall we move the game indoors?',
+ ['Good idea. Let’s use the gym.','It was sunny yesterday.','I play every Sunday.','Shall we 是提议，回答应回应室内活动。'],
+ 'What should I bring to the gym?',
+ ['A pair of clean shoes.','At three o’clock.','By bus.','What 询问物品，时间和交通方式不合适。'],
+ 'We planned to meet at ten. Because of the rain, we will start half an hour later. The gym opens at nine.',
+ ['When will the game start?','At ten thirty','At nine','At ten','十点推迟半小时是十点半，开门时间是干扰项。'],
+ [['rain','雨（名词）','中间是 ai。'],['cloudy','多云的','cloud 后加 y。'],['weather','天气','注意 ea 和 th。']],
+ ['昨天这里下雨了。','It rained here yesterday','昨天提示一般过去时，rain 加 ed。']],
+[23,'安排时间',
+ 'I have a science report and a poster to finish. Which should I do first?',
+ ['Start with the report. It is due tomorrow.','I have a blue pen.','It was a sunny day.','Which should I do first 要求判断先后。'],
+ 'Could you check my report at lunch?',
+ ['Sure. Bring it to my desk.','The poster is red.','It takes two pages.','Could you 在此表示请求，先确认能否帮助。'],
+ 'I usually practise the piano on Friday. This week I will finish my poster on Friday and practise the piano on Saturday instead.',
+ ['What will the speaker do on Saturday?','Practise the piano','Make a poster','Write a report','instead 表示本周钢琴练习改到了周六。'],
+ [['plan','计划（四个字母）','以 pl 开头。'],['report','报告','前缀 re 后是 port。'],['poster','海报','注意词尾 er。']],
+ ['我明天会完成报告。','I will finish the report tomorrow','will 后用动词原形。']],
+[27,'健康习惯',
+ 'I keep checking my phone at bedtime. What could I change?',
+ ['Try leaving it outside your room.','It is a new phone.','I bought it on Monday.','说话人想改变习惯，需要一个可执行的建议。'],
+ 'How long have you followed that routine?',
+ ['For three weeks.','Three times a week.','Last Friday.','How long 问时长，不能用频率回答。'],
+ 'My sister walks to school every morning. I used to take the bus, but since May I have walked with her on Tuesdays and Thursdays.',
+ ['How often does the speaker walk to school with the sister?','Twice a week','Every morning','Once a month','说话人只在周二、周四同行，别把姐姐的频率当成答案。'],
+ [['habit','习惯','中间只有一个 b。'],['sleep','睡眠（五个字母）','长元音用 ee。'],['healthy','健康的','health 后加 y。']],
+ ['我已经坚持这个习惯三周了。','I have kept this habit for three weeks','have kept 表示持续至今，for 后接一段时间。']],
+[36,'学习方法',
+ 'I know the rules, but I forget them during tests. Any ideas?',
+ ['Try explaining each rule without your notes.','The test was on Monday.','I found a ruler.','提问者在找提取记忆的方法，rule 在这里是规则。'],
+ 'How will I know which parts need more work?',
+ ['Mark the parts you cannot explain yet.','Buy a longer notebook.','Ask when the bus leaves.','无法解释的部分就是可以优先练习的内容。'],
+ 'I used to copy every page twice. Now I close the book, draw a map from memory and then check it against the text.',
+ ['What does the speaker do just before checking the text?','Draws a map from memory','Copies each page twice','Asks for a new book','just before 指紧前一步，过去抄写的习惯已经改变。'],
+ [['memory','记忆力','词尾为 ory。'],['review','复习（以 re 开头，六个字母）','re 与 view 组合。'],['method','方法（以 m 开头）','注意 th。']],
+ ['这些规则是在课堂上讲解的。','These rules were explained in class','复数主语搭配 were 和过去分词。']],
+[45,'物品再利用',
+ 'This folder is torn. Should I throw it away?',
+ ['Why not use the cover to make bookmarks?','The shop opens at nine.','It was here yesterday.','Why not 提出了再利用封面的办法。'],
+ 'What if the cover is too thin?',
+ ['Stick two pieces together.','I read two books.','The paper is blue.','What if 引出问题，把两层粘起来可以增加厚度。'],
+ 'Our class collected forty jars. We gave ten to the art club and kept the rest for planting seeds. Next month we hope to collect fifty more.',
+ ['How many jars were kept for planting?','Thirty','Forty','Fifty','用本次收集的 40 减去送出的 10，下个月的目标不参与计算。'],
+ [['reuse','再次使用（一个单词）','re 加 use。'],['reduce','减少（以 r 开头）','注意 duce 的拼法。'],['recycle','回收再利用','re 加 cycle。']],
+ ['如果我们重复使用纸张，就会减少浪费。','If we reuse paper we will reduce waste','条件从句用一般现在时，主句用 will。']]
+];
+const evidenceTasks=[
+ ['校广播站招募新成员。小夏每天午休都去楼梯间读稿，却从不按下报名键。','哪一个细节最能说明小夏既期待又犹豫？','反复读稿却没有报名','广播站招募成员','故事发生在学校','“每天”说明投入，“却”后的动作体现犹豫。'],
+ ['小船离岸时，祖父始终站在原地。直到岸上的人只剩一个小点，我才敢揉一揉眼睛。','“才敢”最可能暗示什么？','不愿让祖父看到自己的不舍','船上禁止乘客走动','船靠岸后才醒来','时间限制与揉眼睛的动作相连，带出离别时克制的情感。'],
+ ['两块相同的湿布，一块摊开，一块叠起，放在同一房间。半小时后，摊开的那块更干。','哪项结论最符合这一次观察的范围？','在这次条件下摊开的湿布干得更快','所有布料半小时内都会干','室内温度决定了一切','有一次比较的证据，不宜直接推广到所有布料。'],
+ ['老桥被围起来维修，母亲绕行时仍朝那边看一眼。“从前你外公每天在那儿等我放学。”','哪句补写最能延续这段文字的情感？','她把步子放慢，像要让那段路再长一点。','新桥的载重量更大。','市区桥梁的数量在增加。','前文把桥和亲情联系起来，放慢脚步回应了留恋。'],
+ ['有人说，参加社团必然影响学习。小乔参加了合唱团，仍能按时完成作业，成绩也没有下降。','这个例子能直接质疑哪个词？','必然','参加','合唱团','反例能质疑绝对化的判断，但不能证明人人都会进步。'],
+ ['旧书交换日发出去的书增加了一倍。有人据此认为同学们的阅读时间也增加了一倍。','还需补充什么证据？','活动前后同学们实际阅读的时长','书桌的颜色','海报的尺寸','发书数量和阅读时间是不同指标，不能直接相互替代。']
+];
 function makeMentorBank(){
   const rows=[];
   function add(id,t,subject,skill,material,q,opts,why,key=0,extra={}){
@@ -1640,12 +1738,14 @@ function makeMentorBank(){
   mathBank.forEach(([u,name,q,opts,key,why],i)=>add('m'+i,mathStarts.findIndex(n=>n>u)-1,'数学',mathUnits[u],'',q,opts,why,key,{unit:u,topic:name}));
   courseLabs.forEach(([i,,,,,q,opts,key,why],j)=>add('l'+j,labTerms[j],i<14?'物理':'化学',campLabs[i][0],labGiven[j],q,opts,why,key));
   addStudio(add);
+  addPathCards(add);
   practiceVariants(add);
   return rows;
 }
 const mentorBank=makeMentorBank(),mentorById=new Map(mentorBank.map(x=>[x.id,x]));
 function validMentor(s){
-  if(s.task!==undefined&&!['focus','sprint','spaced'].includes(s.task))return false;
+  if(s.task!==undefined&&!['focus','sprint','spaced','placement','bridge','transfer'].includes(s.task))return false;
+  if(['placement','bridge','transfer'].includes(s.task)){const t=studyTerms.indexOf(parseRange(s.range)?.term);if(t<0)return false;const list=s.task==='placement'?placementDeck(t):(s.task==='bridge'?[0,1]:[3]).map(j=>mentorById.get('h'+t+'.'+j));if(s.answers.length!==list.length||s.answers.some((a,i)=>a?.[0]!==list[i]?.id))return false;}
   const flags=s.flags;
   return Array.isArray(flags)&&flags.length===s.answers.length&&s.answers.every((a,i)=>Array.isArray(a)&&a.length===2&&mentorById.has(a[0])&&typeof a[1]==='boolean'&&Number.isInteger(flags[i])&&flags[i]>=0&&flags[i]<12)&&new Set(s.answers.map(a=>a[0])).size===s.answers.length;
 }
@@ -1742,13 +1842,19 @@ function focusDeck(pool,s,day,count){
     if(!buckets.has(x.subject))buckets.set(x.subject,[]);
     buckets.get(x.subject).push(x);
   }
-  for(let i=0;i<count&&deck.length<count;i++){
+  // 先在各科选择新题，只有题量不够时才用非到期旧题补足。
+  for(const fresh of [true,false])for(let i=0;i<count&&deck.length<count;i++){
+    const before=deck.length;
     for(const q of buckets.values()){
       if(!q.length||deck.length===count)continue;
-      const j=q.findIndex(c=>!topics.has(s.group(c))&&s.seen.get(c.id)!==day);
-      const [x]=q.splice(Math.max(0,j),1);
+      const usable=c=>!fresh||!s.seen.has(c.id);
+      let j=q.findIndex(c=>usable(c)&&!topics.has(s.group(c)));
+      if(j<0)j=q.findIndex(usable);
+      if(j<0)continue;
+      const [x]=q.splice(j,1);
       topics.add(s.group(x));deck.push(x);
     }
+    if(deck.length===before)break;
   }
   return deck;
 }
@@ -1834,3 +1940,63 @@ function workedExample(c){
   return {rule,work,trap,result:c.opts[c.key]};
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{journalData,workedExample,readingStudio});
+
+function addPathCards(add){
+  bridgeLessons.forEach(([unit,skill,...items],t)=>{
+    items.forEach((item,j)=>{
+      const [q,...rest]=item.slice(j<2?1:0);
+      add('h'+t+'.'+j,t,'数学',j<2?item[0]:skill,'',q,rest.slice(0,3),rest[3],0,{unit,bridge:j,topic:skill});
+    });
+    const [index,title,line,reply,next,answer,script,listening,words,[zh,en,why]]=englishScenes[t];
+    function english(j,name,material,q,choices,meta={}){
+      add('e'+t+'.'+j,t,'英语',name+' · '+title,material,q,choices.slice(0,-1),choices.at(-1),0,{scene:j,sourceUnit:index,...meta});
+    }
+    english(0,'情景对话',line,title+' · 你会怎样回应？',reply);
+    english(1,'情景对话',next,title+' · 接下来怎么说？',answer);
+    english(2,'听力理解',script,listening[0],listening.slice(1),{audio:true});
+    words.forEach(([word,meaning,hint],j)=>english(3+j,'单词拼写','','拼写英文单词 · '+meaning,[word,hint],{entry:'spell'}));
+    english(6,'句子翻译','按中文意思排列所有词块，句首大写，按给定词块组成一句话。',zh,[en,why],{entry:'order'});
+    const [text,q,a,b,c,whyText]=evidenceTasks[t];
+    add('z'+t,t,'语文','依据与推断',text,q,[a,b,c],whyText);
+  });
+}
+function placementDeck(t){
+  return ['z'+t,'h'+t+'.2','e'+t+'.0',(t<2?'b'+t+'.8':'l'+[0,0,0,2,1,3][t]),'s'+t+'.1','g'+2*t+'.0','b'+t+'.9','b'+t+'.10'].map(id=>mentorById.get(id));
+}
+function placementAdvice(record){
+  const results=new Map();
+  record.answers.forEach(([id,ok],i)=>{
+    const c=mentorById.get(id);
+    if(!c)return;
+    const row=results.get(c.subject)||{subject:c.subject,total:0,solo:0,targets:[]};
+    row.total++;
+    if(ok&&record.flags[i]<6)row.solo++;else row.targets.push(c);
+    results.set(c.subject,row);
+  });
+  return [...results.values()].sort((a,b)=>a.solo/a.total-b.solo/b.total||b.targets.length-a.targets.length);
+}
+function errorProfile(sessions,day,t,subject=''){
+  const rows=causeNames.map((name,i)=>({name,advice:causeAdvice[i],recent:0,previous:0,skills:new Map()}));
+  for(const session of Object.values(sessions)){
+    const age=day-session.date;
+    if(age<0||age>=28||session.mode!=='mentor')continue;
+    session.answers.forEach(([id,ok],i)=>{
+      const c=mentorById.get(id);
+      if(!c||ok||c.t!==t||subject&&c.subject!==subject)return;
+      const row=rows[session.flags[i]%6];
+      if(age>=14){row.previous++;return;}
+      row.recent++;
+      const k=c.subject+' · '+c.skill;
+      const topic=row.skills.get(k)||{k,c,count:0,dates:new Set(),cards:new Map()};
+      topic.count++;topic.dates.add(session.date);topic.cards.set(id,c);row.skills.set(k,topic);
+    });
+  }
+  return rows.filter(r=>r.recent||r.previous).sort((a,b)=>b.recent-a.recent);
+}
+function sameSpelling(input,target){
+  return input.trim().toLowerCase()===target.toLowerCase();
+}
+function sceneReference(t){
+  return t===5?null:'https://www.pep.com.cn/zslth/yyptzy/czyy/'+['7s','7x','8s','8x','9s'][t]+'/';
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{bridgeLessons,englishScenes,placementDeck,placementAdvice,errorProfile,sameSpelling,sceneReference});

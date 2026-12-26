@@ -446,3 +446,46 @@ console.log('Independent retries, next day, three-day follow-up and reset passed
  assert.equal(journalData(s.events,d,0).weeks[0].total,1);
  console.log('30 studio cards, 990 math walkthroughs, 12-week boundaries and subject filters passed');
 }
+
+{
+ const {mentorBank,validSession,mentorStats,focusDeck,studyTerms,termRange,placementDeck,placementAdvice,errorProfile,sameSpelling,sceneReference,juniorUnits}=require('./catalog.js');
+ const day=22000,byId=new Map(mentorBank.map(x=>[x.id,x]));
+ const solutions=[['5x − 4','5x = 20','4 元','6 元'],['55°','80°','73°','75°'],['3 元','5','3 元','6 元'],['x < 5','5','5 次','7 分钟'],['5∶2','9∶4','180 平方厘米','100 平方厘米'],['减半','6','9 分钟','3 小时']];
+ const spellings=['library office hall','rain cloudy weather','plan report poster','habit sleep healthy','memory review method','reuse reduce recycle'];
+ for(const [t,term] of studyTerms.entries()){
+   const range=termRange(term),deck=placementDeck(t);
+   assert.equal(new Set(deck).size,8);
+   assert(deck.every(x=>x.t===t&&x.opts.length>=3));
+   const answers=deck.map(c=>[c.id,c.subject!=='数学']);
+   const test={task:'placement',date:day,mode:'mentor',range:[term,range.first,range.start].join(':'),answers,flags:[6,3,0,0,0,0,0,0]};
+   assert(validSession('a'.repeat(32),test,day));
+   assert(!validSession('a'.repeat(32),{...test,answers:[...answers].reverse()},day));
+   const report=placementAdvice(test);
+   assert.equal(report[0].subject,'数学');
+   assert.equal(report.find(x=>x.subject==='语文').solo,1);
+   const history=[0,0,13,14,27,28].map(n=>({...test,date:day-n}));
+   const [profile]=errorProfile(history,day,t,'数学');
+   assert.equal(profile.name,'计算失误');
+   assert.equal(profile.recent,3);assert.equal(profile.previous,2);
+   assert.equal([...profile.skills.values()][0].dates.size,2);
+   assert.equal(errorProfile(history,day,(t+1)%6).length,0);
+   for(const [i,answer] of solutions[t].entries()){
+     const card=byId.get('h'+t+'.'+i);
+     assert.equal(card.opts[card.key],answer);
+     assert(card.unit>=range.start&&card.unit<=range.end);
+   }
+   const scene=mentorBank.filter(x=>x.t===t&&x.scene!==undefined);
+   assert.equal(scene.length,7);
+   assert.equal(juniorUnits[scene[0].sourceUnit][2],range.label);
+   assert.equal(scene.slice(3,6).map(x=>x.opts[0]).join(' '),spellings[t]);
+   assert.equal(scene[6].entry,'order');
+   assert.equal(!!sceneReference(t),t!==5);
+   const s=mentorStats(day,{}),pool=mentorBank.filter(x=>x.t===t);
+   const today=focusDeck(pool,s,day,8);
+   const done={...test,task:'focus',answers:today.map(x=>[x.id,true]),flags:today.map(()=>0)};
+   const tomorrow=focusDeck(pool,mentorStats(day+1,{done}),day+1,8);
+   assert.equal(tomorrow.filter(c=>today.includes(c)).length,0);
+ }
+ assert(sameSpelling(' LiBRaRy ','library'));assert(!sameSpelling('libary','library'));
+ console.log('6 placement decks, 24 prerequisite and application answers, 42 scene tasks, dates, priority and variety passed');
+}
