@@ -489,3 +489,24 @@ console.log('Independent retries, next day, three-day follow-up and reset passed
  assert(sameSpelling(' LiBRaRy ','library'));assert(!sameSpelling('libary','library'));
  console.log('6 placement decks, 24 prerequisite and application answers, 42 scene tasks, dates, priority and variety passed');
 }
+
+{
+ const {mentorBank,levelTexts,mathCases,lessonY,wrongCards,mentorStats,termRange,studyTerms}=require('./catalog.js');
+ assert.equal(levelTexts.length,6);
+ assert.equal(mathCases.length,6);
+ for(let t=0;t<6;t++){
+  const levels=mentorBank.filter(c=>c.t===t&&c.level!==undefined);
+  assert.deepEqual(levels.map(x=>x.level),[0,1,2]);
+  assert(levels[0].material.length<levels[2].material.length);
+  const r=termRange(studyTerms[t]),unit=mathCases[t][1];
+  assert(unit>=r.start&&unit<=r.end);
+  const x=mentorBank.find(x=>x.id==='case'+t);
+  assert.equal(x.opts[x.key],['39 元','70°','6','BC = DA','(1, 1)','1 小时'][t]);
+ }
+ assert.equal(lessonY(2,2),5);assert.equal(lessonY(4,1),-2);assert.equal(lessonY(5,3),2);
+ const day=22000,session=(id,d)=>({date:day-d,mode:'mentor',answers:[[id,false]],flags:[0]});
+ const s=mentorStats(day,[session('case0',1),session('case0',2),session('read0.0',7),session('case1',2)]);
+ assert.deepEqual(wrongCards(s,day,0,'',7).map(c=>c.id),['case0']);
+ assert.equal(wrongCards(s,day,0,'英语',30).length,1);
+ console.log('18 graded texts, 6 lessons, graph values, print ranges and deduplication passed');
+}

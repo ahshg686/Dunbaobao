@@ -35,7 +35,7 @@ jobs:
           set -eu
           git fetch origin main
           test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
-          node release.cjs > "$RUNNER_TEMP/bundle.json"
+          node release.cjs --split "$RUNNER_TEMP/parts"
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           parent=()
@@ -43,7 +43,9 @@ jobs:
             git fetch origin site-release
             parent=(-p "$(git rev-parse FETCH_HEAD)")
           fi
-          blob=$(git hash-object -w "$RUNNER_TEMP/bundle.json")
-          tree=$(printf '100644 blob %s\tbundle.json\n' "$blob" | git mktree)
+          tree=$(for f in bank.json bundle.json lessons.json; do
+            blob=$(git hash-object -w "$RUNNER_TEMP/parts/$f")
+            printf '100644 blob %s\t%s\n' "$blob" "$f"
+          done | git mktree)
           commit=$(git commit-tree "$tree" "${parent[@]}" -m "Site $GITHUB_SHA")
           git push origin "$commit:refs/heads/site-release"
