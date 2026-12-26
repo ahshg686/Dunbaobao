@@ -287,3 +287,18 @@ console.log('Independent retries, next day, three-day follow-up and reset passed
  assert(same>=34);
  console.log('Math follow-up coverage',bank.length,'same skill',same);
 }
+
+{
+ const c=require('./catalog.js'),day=21041,id='a'.repeat(32);
+ const session={date:day-3,mode:'math',range:'7-1:0:0',answers:[[0,false],[1,true]]};
+ assert(c.validSession(id,session,day));
+ for(const answers of [[[0,1]],[[9999,true]],[[0,true],[0,false]],[]])assert(!c.validSession(id,{...session,answers},day));
+ const exam={...session,date:day-2,answers:[[0,true]]};
+ const s=c.learningSummary(day,{},{},{a:session,b:exam,c:{...exam,mode:'retry'}});
+ assert.equal(s.weak[0].name,c.mathBank[0][1]);
+ assert.equal(s.testCount,2);assert.equal(s.days,2);
+ assert.equal(s.chart.reduce((n,p)=>n+p[1],0),3);
+ assert.equal(c.learningSummary(day,{},{},{a:session,b:exam,c:{...exam,date:day}}).weak.length,0);
+ assert.equal(c.learningSummary(day,{},{},{a:session,b:exam,c:exam}).weak.length,1);
+ console.log('Session checks, weekly activity, weak skills and two-day recovery passed');
+}

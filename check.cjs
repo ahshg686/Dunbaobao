@@ -451,3 +451,14 @@ assert.throws(()=>parseFile({...scopedStudy,scopes:{21000:'7-1:40:33'}},21001));
 assert.equal(mergeFile(baseStudy,scopedStudy).conflicts,1);
 assert.equal(mergeFile({...baseStudy,daily:{}},scopedStudy).scopes[21000],'7-1:0:0');
 console.log('Scoped archive, four-choice math and legacy conflicts passed');
+
+{
+ const s={date:21000,mode:'listen',range:'7-1:0:0',answers:[[0,true]]};
+ const k='b'.repeat(32),old={...baseStudy,sessions:{[k]:s}};
+ const merged=mergeFile(baseStudy,parseFile(old,21001));
+ assert.equal(merged.sessions[k].mode,'listen');
+ assert.equal(Object.keys(mergeFile(merged,old).sessions).length,1);
+ assert.throws(()=>parseFile({...old,sessions:{[k]:{...s,answers:[[0,'secret']]}}},21001));
+ assert(missingProgressCheck({...withBooks,sessions:old.sessions},withBooks));
+ console.log('Study sessions restore, deduplication and cloud overwrite protection passed');
+}

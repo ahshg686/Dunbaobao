@@ -1258,3 +1258,58 @@ function studyPriority(rows){
 function subjectDrill(day,subject){
   return dailyDeck(day-7,dailyScience,currentRange()).filter((_,i)=>i%3===subject);
 }
+
+// 已交卷记录。仅保存题号与正误，听写输入和联系方式均不写入。
+function validSession(id,s,day){
+  if(!/^[a-f0-9]{32}$/.test(id)||!s||!Number.isInteger(s.date)||s.date<10000||s.date>day+1||
+    !['listen','math','retry'].includes(s.mode)||!parseRange(s.range)||!Array.isArray(s.answers)||
+    !s.answers.length||s.answers.length>15)return false;
+  const limit=s.mode==='math'?mathBank.length:juniorUnits.reduce((n,u)=>n+u[1],0);
+  return s.answers.every(a=>Array.isArray(a)&&a.length===2&&Number.isInteger(a[0])&&a[0]>=0&&a[0]<limit&&typeof a[1]==='boolean')&&
+    new Set(s.answers.map(a=>a[0])).size===s.answers.length;
+}
+function sessionLog(day){
+  try{
+    const rows=JSON.parse(localStorage.getItem('dbb.sessions')||'{}');
+    return Object.fromEntries(Object.entries(rows).filter(([id,s])=>validSession(id,s,day)));
+  }catch{return {};}
+}
+function learningSummary(day,history,scopes,sessions){
+  const skills=new Map(),dates=new Set(),chart=Array.from({length:7},()=>[0,0]);
+  let testCount=0;
+  function answer(d,ok,idx){
+    if(d>day||d<day-29)return;
+    if(d>=day-6){
+      dates.add(d);
+      chart[d-day+6][0]+=Number(ok);
+      chart[d-day+6][1]++;
+    }
+    if(idx==null||!mathBank[idx])return;
+    const [unit,name]=mathBank[idx],key=unit+'-'+name;
+    const skill=skills.get(key)||{unit,name,wrong:0,total:0,last:0,days:new Set()};
+    skill.total++;
+    if(!ok){skill.wrong++;skill.last=Math.max(d,skill.last);}
+    else skill.days.add(d);
+    skills.set(key,skill);
+  }
+  for(let d=day-29;d<=day;d++){
+    if(!history[d]?.length)continue;
+    const deck=dailyDeck(d,dailyScience,parseRange(scopes[d]));
+    history[d].slice(0,9).forEach((choice,i)=>{
+      if(i%3===1&&d<mathBankFrom)return;
+      const card=deck[i];
+      const index=i%3===1?mathBank.findIndex(r=>r[2]===card[0]&&mathUnits[r[0]]+' · '+r[1]===card[4]):null;
+      answer(d,choice===card[2],index);
+    });
+  }
+  for(const s of Object.values(sessions)){
+    if(s.mode==='retry')continue;
+    if(s.date>=day-6&&s.date<=day&&s.mode==='math')testCount++;
+    for(const [idx,ok] of s.answers)answer(s.date,ok,s.mode==='math'?idx:null);
+  }
+  const list=[...skills.values()];
+  const stable=list.filter(x=>[...x.days].filter(d=>d>x.last).length>=2);
+  const weak=list.filter(x=>x.wrong&&!stable.includes(x)).sort((a,b)=>b.wrong-a.wrong||b.last-a.last);
+  return {chart,days:dates.size,testCount,weak,stable};
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{validSession,learningSummary});

@@ -85,3 +85,7 @@ release.cjs 断言发布包小于 800000 字符且小于 1000000 字节，并在
 ## 动态复习与数学加练
 
 practice.js 的 reviewQuota 与独立教材站 plan.js 使用相同阈值。计算到期生词和逾期熟词，优先处理生词，当日任务不重排。阈值为产品规则，可根据学习反馈调整。mathFollowup 用知识点和章节匹配变式题，只有相同知识点才显示「同一知识点再试一题」，否则标明「同章加练」。额外答题不更改首次作答或订正计划。
+
+## 自主学习与同步
+
+practice.js 中 studyCoach 处理 #listen、#exam、#report、#insights。catalog.js 中 learningSummary 聚合三科练习和新增答题记录，validSession 校验记录。dbb.sessions 是按随机标识合并的记录字典，答案只包含题号与正误，不存原始听写输入。请保持 mathBank 和 juniorExamples 既有索引稳定。备份中 sessions 可缺省，合并时同一标识优先保留本机。手机号与邮箱仍需站主开通服务后才能真实投递。
