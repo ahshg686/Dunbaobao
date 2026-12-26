@@ -198,3 +198,15 @@ App 使用当前浏览器的本机存储，安装后的独立窗口有可能使�
 ### 教材核对范围
 
 按人教社配套目录核对 [七上](https://www.pep.com.cn/zslth/yyptypzj/czyy/7s/)、[七下](https://www.pep.com.cn/zslth/yyptypzj/czyy/7x/)、[八上](https://www.pep.com.cn/zslth/yyptzy/czyy/8s/)、[八下](https://www.pep.com.cn/zslth/yyptzy/czyy/8x/)、[九上](https://www.pep.com.cn/zslth/yyptzy/czyy/9s/) 共 42 个单元主题和顺序，标点可能不同。九下 5 个单元待核。词条、释义和自编练习不代表出版社审定内容。数学沿用站内北师大版章节索引，具体版次请对照学校用书。
+
+## 第十一阶段 · 放学后的学习安排
+
+打开 [放学学习中心](https://dunbaobao.com/open/practice.html#after)，选本册和 15、30 或 45 分钟。时长是建议值，每 5 分钟一组，以提交整组为完成标志。先热身，再练数学、英语。延长时间会加入语文、应用题、跨科探究和综合自测。当天同册可切换计划，已交的小组保留，未交小组重新开始。独立答题和提示使用情况沿用间隔复习与周报。
+
+- [英语综合训练](https://dunbaobao.com/open/practice.html#englishlab) 每册新增一篇原创短文，先听再读，做完形练习。作文使用本地草稿和自查表，未引入自动作文评分。
+- [语文专项](https://dunbaobao.com/open/practice.html#literacy) 提供 34 道古诗接句默写、文言译文对照和阅读练习。默写按字核对并忽略常见标点和空格。译文草稿只在当前页面显示。
+- [数学举一反三](https://dunbaobao.com/open/practice.html#variants) 优先找最近错过的同知识点题，再找同章题。22 个计算主题可选基础和进阶数据，6 个主题另有共 72 道应用题。
+- [模拟实验](https://dunbaobao.com/open/practice.html#sheets) 记录两组数据，比较变化量，写结论并自查，再做条件变化后的迁移题。仅供模拟学习。
+- [中考分科复习](https://dunbaobao.com/open/practice.html#prep) 按册、学科、专题查看练过的题量和近 30 天错题。以本站自编题为主，范围以学校要求为准。
+
+Android 测试版 1.1 的版本号为 2。网页 App 如仍显示上版，请关闭所有学习窗口再联网打开，等待离线准备完成。更新前建议先在「我的」导出备份。

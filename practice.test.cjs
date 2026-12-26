@@ -574,3 +574,32 @@ console.log('Independent retries, next day, three-day follow-up and reset passed
   }
   console.log('All 47 units, 1176 dictations, repeated errors, next interval and personalized plans passed');
 }
+
+{
+  const {afterBlocks,mentorStats,mentorBank,studyTerms,termRange,validSession}=require('./catalog');
+  const stats=mentorStats(21000,{});
+  for(const [t,term] of studyTerms.entries()){
+    const {first,start}=termRange(term),range=[term,first,start].join(':');
+    for(const d of [21000,21001,21008]){
+      const plan=afterBlocks(t,d,45,stats);
+      assert.equal(plan.length,9);
+      for(const minutes of [15,30])assert.deepEqual(afterBlocks(t,d,minutes,stats),plan.slice(0,minutes/5));
+      const ids=plan.flatMap(x=>x.cards.map(c=>c.id));
+      assert.equal(new Set(ids).size,ids.length);
+      for(const {cards,task} of plan){
+        assert.ok(cards.length&&cards.length<=3&&cards.every(c=>c.t===t));
+        const record={task,range,date:d,mode:'mentor',answers:cards.map(c=>[c.id,true]),flags:cards.map(()=>0)};
+        assert.ok(validSession('a'.repeat(32),record,d));
+        assert.ok(!validSession('a'.repeat(32),{...record,task:'after9'},d));
+      }
+    }
+    const cards=mentorBank.filter(c=>c.after&&c.t===t);
+    assert.ok(cards.some(c=>c.entry==='han'));
+    assert.ok(cards.some(c=>c.audio));
+    const math=cards.filter(c=>c.application);
+    assert.equal(math.length,12);
+    math.forEach((c,i)=>assert.equal(+c.opts[c.key],(i+3)*[1,2,4,1,3,1][t]));
+  }
+  assert.equal(mentorBank.filter(x=>x.id.startsWith('labplus')).length,6);
+  console.log('After-class plans, 6 terms, 72 applications and 6 lab extensions passed');
+}
