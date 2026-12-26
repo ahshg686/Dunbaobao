@@ -372,3 +372,44 @@ console.log('Independent retries, next day, three-day follow-up and reset passed
  assert.equal(mentorStats(d,{row,a,b}).skills.get(s.group(bank.find(x=>x.id==='m0'))).state,'较稳定');
  console.log(bank.length+' cards, six terms, recall windows, hints, validation and mastery passed');
 }
+
+{
+ const {mentorBank,mentorStats,focusDeck,studySchedule,weeklyDetails,validSprint,validSession}=require('./catalog.js');
+ const variants=mentorBank.filter(x=>x.variant);
+ assert.equal(variants.length,1620);
+ assert.equal(new Set(variants.map(x=>x.q)).size,1620);
+ // 从实际题干重新取数，按题型独立验算。温度负号单独处理。
+ const check=[
+   (x,y)=>-(x+y),(x,y,z)=>(z-y)/x,x=>x/2,(x,y)=>x+y,(x,y)=>x*y,(_,x,y)=>y/x,
+   x=>180-x,(x,y)=>180-(x+y),(x,y)=>x+y,(v,t)=>t*v,x=>x*2,(x,y)=>y+(8-x),
+   (x,y)=>Math.hypot(x,y),(x,one,y)=>x*y+one,(x,_,y)=>y+x,(x,y,z)=>(x+y+z)/3,
+   (t,d)=>d/t,(m,v)=>m/v,(x,_,y)=>x-y,(x,y)=>Math.ceil(y/x)-1,(x,y)=>x*y,(_,y)=>y,
+   (x,y)=>x/y,(x,y)=>x*y,(x,y)=>x*y,(_,b)=>b,x=>Math.sqrt(x),(r,v)=>v/r,
+   x=>2*x,(x,y)=>y+x,(x,y)=>x*y,x=>x/2,(x,y,m)=>x/y*m,(x,y)=>x*y,(x,y)=>x/(x+y)*100,(x,y)=>x/100*y
+ ];
+ for(const x of variants){
+   const numbers=x.q.match(/\d+/g).map(Number),fn=check[Number(x.id.slice(1).split('.')[0])];
+   assert(Math.abs(parseFloat(x.opts[x.key])-fn(...numbers))<1e-8,x.q);
+   assert(x.opts.every(y=>Number.isFinite(parseFloat(y))));
+ }
+ const d=22000,c=variants[0],events=[];
+ function attempt(offset,solo){
+   events.unshift({c,d:d+offset,solo});
+   return studySchedule(events,d+offset).review[0]?.due;
+ }
+ assert.equal(attempt(0,false),d+1);assert.equal(attempt(0,true),d+1);
+ assert.equal(attempt(1,true),d+3);assert.equal(attempt(2,true),d+3);
+ assert.equal(attempt(3,true),d+7);assert.equal(attempt(7,true),d+14);
+ assert.equal(attempt(14,true),d+29);assert.equal(attempt(29,true),undefined);
+ assert.equal(attempt(30,false),d+31);
+ assert.equal(weeklyDetails(events,d+3).recovered.length,1);
+ const task={date:d-1,mode:'mentor',range:'7-1:0:0',task:'sprint',answers:[[c.id,true]],flags:[6]};
+ assert(validSession('f'.repeat(32),task,d));
+ const s=mentorStats(d,{task});
+ assert.equal(s.review.length,1);
+ const deck=focusDeck(mentorBank.filter(x=>x.t===0),s,d,8);
+ assert.equal(deck[0].id,c.id);assert.equal(new Set(deck).size,8);
+ for(const days of [7,14])assert(validSprint({start:d,days,scope:'期末复习',subject:''},d));
+ assert(!validSprint({start:d,days:17,scope:'期末复习',subject:''},d));
+ console.log('1620 generated prompts recomputed, spacing, sessions, daily selection and weekly feedback passed');
+}

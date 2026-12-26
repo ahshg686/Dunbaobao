@@ -1499,6 +1499,54 @@ const labTerms=[2,4,3,5,5,4];
 const labGiven=['近轴观察水中物体，视深约为实际深度的 3/4。','定值电阻为 6 Ω。','鸡蛋平均密度按 1050 千克/立方米估算。','原有 100 克糖水，含糖 12 克。','本模型中 100 克水最多溶解 36 克盐。','水的化学式为 H₂O。'];
 const causeNames=['尚未确定','漏看条件','概念模糊','计算失误','没找到思路','词句不熟'];
 const causeAdvice=['先复述题意，再找出卡住的一步。','圈出限制词、单位和所求量，再读一次问题。','合上解析，用自己的话解释规则，再举一个例子。','每行只做一步，估算后再代回检查。','从所求量倒推，写出还缺的一个条件。','把关键词放回原句，读一遍后遮住重述。'];
+// 每组固定 45 个参数组合。模板序号用于跨设备存档，请勿重排。
+function practiceVariants(add){
+  for(let i=0;i<45;i++){
+    const n=i+2,a=2+i%9,b=2+Math.floor(i/9),z=a*b;
+    let k=0;
+    function item(t,u,name,q,value,why,unit='',gap=1){
+      const subject=typeof u==='number'?'数学':u;
+      const opts=[value,value+gap,value-gap].map(x=>x+unit);
+      add('p'+(k++)+'.'+i,t,subject,name,'',q,opts,why,0,{variant:true,...(subject==='数学'?{unit:u,topic:name}:{})});
+    }
+    item(0,1,'有理数减法',`气温为 −${a} ℃，又下降 ${b} ℃，现在是多少？`,-a-b,`降温向负方向移动，−${a} − ${b} = −${a+b}。`,' ℃');
+    item(0,4,'一元一次方程',`${a}x + ${b} = ${z+b}，求 x。`,b,`两边减 ${b} 得 ${a}x = ${z}，再除以 ${a}。`);
+    item(0,3,'线段中点',`AB 长 ${2*n} cm，M 是中点，AM 长多少？`,n,'中点把线段分成等长的两段。',' cm');
+    item(0,2,'合并同类项',`${a}x + ${b}x 化简后的系数是？`,a+b,'字母部分不变，系数相加。');
+    item(0,'生物','显微镜放大倍数',`目镜 ${a+3} 倍，物镜 ${b*5} 倍，总放大倍数是？`,(a+3)*b*5,'把两级镜头的放大倍数相乘。',' 倍',5);
+    item(0,'地理','图上距离',`图上 1 cm 代表 ${a} km，两地相距 ${z} km，图上几厘米？`,b,'用实地距离除以每厘米代表的距离。',' cm');
+    item(1,7,'邻补角',`已知一个角为 ${n+35}°，求它的邻补角。`,145-n,'平角为 180°，减去已知角。','°');
+    item(1,9,'三角形内角',`三角形两个内角分别是 ${a*5}° 和 ${b*8}°，第三个内角多少度？`,180-a*5-b*8,'三角形内角和为 180°。','°');
+    item(1,6,'幂的乘法',`x^${a} 与 x^${b} 相乘，积为 x 的几次幂？`,a+b,'同底数幂相乘，底数不变，指数相加。');
+    item(1,8,'速度与路程',`小车以每秒 ${a} 米匀速行驶 ${b} 秒，路程是多少？`,z,'路程等于速度乘时间。',' 米');
+    item(1,'生物','每分钟心跳',`匀速心跳，半分钟心跳 ${n+25} 次，每分钟多少次？`,2*(n+25),'一分钟有两个半分钟。',' 次',2);
+    item(1,'地理','时区换算',`东 ${b} 区为 ${a} 时整，此时东八区是几点？`,a+8-b,'向东每跨一个时区加一小时。',' 时');
+    item(2,12,'勾股定理',`直角边长 ${3*n} 和 ${4*n}，斜边长多少？`,5*n,'两直角边平方相加再开方，三边长度比为 3∶4∶5。');
+    item(2,15,'一次函数求值',`y = ${a}x + 1，x = ${b} 时 y 等于多少？`,z+1,'把 x 的值代入，先乘后加。');
+    item(2,14,'坐标距离',`点 (−${a}, 2) 与 (${b}, 2) 相距多少个单位？`,a+b,'纵坐标相同，取横坐标之差的绝对值。');
+    item(2,17,'算术平均数',`${n}、${n+2}、${n+7} 的平均数是多少？`,n+3,'三数相加后除以 3。');
+    item(2,'物理','平均速度',`骑车 ${b} 秒通过 ${z} 米，平均速度是多少？`,a,'用总路程除以总时间。',' m/s');
+    item(2,'物理','密度计算',`实心物块质量 ${z} g，体积 ${b} cm³，密度是多少？`,a,'密度等于质量除以体积。',' g/cm³');
+    item(3,21,'平移坐标',`点 (${a}, 0) 向左平移 ${b} 格后横坐标是多少？`,a-b,'向左平移，横坐标减去平移距离。');
+    item(3,20,'一元一次不等式',`${a}x < ${z}，满足条件的最大整数 x 是多少？`,b-1,`除以正数 ${a}，得 x < ${b}，严格小于不能取等号。`);
+    item(3,24,'平行四边形面积',`平行四边形底为 ${a}，对应高为 ${b}，面积是多少？`,z,'底乘对应的高。');
+    item(3,23,'分式有意义',`要使 ${a}/(x − ${b}) 有意义，x 不能等于多少？`,b,'令分母等于 0，排除这个值。');
+    item(3,'物理','压强计算',`压力 ${z} N，受力面积 ${b} m²，压强是多少？`,a,'压强等于压力除以受力面积。',' Pa');
+    item(3,'物理','机械功',`${a} N 的恒力使物体沿力的方向移动 ${b} m，该力做功多少？`,z,'力乘以在该力方向上通过的距离。',' J');
+    item(4,27,'相似与周长',`小三角形周长 ${a*3}，各边放大为原来的 ${b} 倍，新周长是多少？`,3*z,'周长比等于相似比。');
+    item(4,29,'二次函数最小值',`y = (x − ${a})² + ${b}，实数范围内最小值是多少？`,b,'平方非负，在括号内为零时取到最小值。');
+    item(4,26,'一元二次方程',`方程 x² = ${n*n} 的正根是多少？`,n,'求算术平方根，舍去负根。');
+    item(4,'物理','欧姆定律',`电阻 ${b} Ω，两端电压 ${z} V，通过的电流是多少？`,a,'电流等于电压除以电阻。',' A');
+    item(4,'化学','分子和原子',`${n} 个二氧化碳分子共含多少个氧原子？`,2*n,'CO₂ 中每个分子含 2 个氧原子。',' 个');
+    item(4,'化学','质量守恒',`密闭容器中 ${a} g 甲与 ${b} g 乙恰好完全反应，唯一产物有多少克？`,a+b,'反应前后总质量不变。',' g');
+    item(5,32,'反比例函数',`反比例函数 y = k/x 经过点 (${a}, ${b})，求 k。`,z,'等式两边乘以 x，得到 k = xy。');
+    item(5,33,'圆周角',`同弧所对的圆心角为 ${2*n}°，对应圆周角是多少？`,n,'同弧所对的圆周角等于圆心角的一半。','°');
+    item(5,31,'锐角三角函数',`直角三角形中，角 A 的对边长 ${a}，邻直角边长 ${b}，求 ${b} × tan A。`,a,'正切是对边与邻直角边的比，乘以邻直角边长就得到对边长。');
+    item(5,'物理','电能计算复习',`功率 ${a} W 的用电器工作 ${b} s，消耗多少电能？`,z,'功率乘以时间，瓦秒等于焦耳。',' J');
+    item(5,'化学','溶质质量分数',`${n} g 糖完全溶于 ${100-n} g 水中，糖的质量分数是多少？`,n,'溶质质量除以溶液总质量，再化为百分数。','%');
+    item(5,'化学','溶液稀释',`${a*100} g 质量分数为 ${b}% 的盐水加水稀释，未损失盐，含盐多少克？`,z,'稀释时溶质质量不变，用原溶液质量乘以原质量分数。',' g');
+  }
+}
 function makeMentorBank(){
   const rows=[];
   function add(id,t,subject,skill,material,q,opts,why,key=0,extra={}){
@@ -1519,15 +1567,17 @@ function makeMentorBank(){
   grammarSets.forEach(([name,rule,...qs],i)=>qs.forEach(([q,...opts],j)=>add('g'+i+'.'+j,i>>1,'英语','语法 · '+name,'',q,opts,rule)));
   mathBank.forEach(([u,name,q,opts,key,why],i)=>add('m'+i,mathStarts.findIndex(n=>n>u)-1,'数学',mathUnits[u],'',q,opts,why,key,{unit:u,topic:name}));
   courseLabs.forEach(([i,,,,,q,opts,key,why],j)=>add('l'+j,labTerms[j],i<14?'物理':'化学',campLabs[i][0],labGiven[j],q,opts,why,key));
+  practiceVariants(add);
   return rows;
 }
 const mentorBank=makeMentorBank(),mentorById=new Map(mentorBank.map(x=>[x.id,x]));
 function validMentor(s){
+  if(s.task!==undefined&&!['focus','sprint','spaced'].includes(s.task))return false;
   const flags=s.flags;
   return Array.isArray(flags)&&flags.length===s.answers.length&&s.answers.every((a,i)=>Array.isArray(a)&&a.length===2&&mentorById.has(a[0])&&typeof a[1]==='boolean'&&Number.isInteger(flags[i])&&flags[i]>=0&&flags[i]<12)&&new Set(s.answers.map(a=>a[0])).size===s.answers.length;
 }
 function mentorStats(day,sessions,daily={},scopes={}){
-  const skills=new Map(),missed=new Map(),causes=causeNames.map(()=>0),weeks=[[0,0],[0,0]];
+  const events=[],skills=new Map(),missed=new Map(),causes=causeNames.map(()=>0),weeks=[[0,0],[0,0]];
   const group=c=>c.t+'|'+c.subject+'|'+c.skill;
   for(const c of mentorBank){
     const k=group(c);
@@ -1536,7 +1586,9 @@ function mentorStats(day,sessions,daily={},scopes={}){
   }
   function record(id,d,ok,f=0){
     const c=mentorById.get(id);
-    if(!c||d<day-29||d>day)return;
+    if(!c||d>day)return;
+    events.push({c,d,solo:ok&&f<6});
+    if(d<day-29)return;
     const s=skills.get(group(c)),solo=ok&&f<6;
     s.total++;
     if(solo){s.right++;s.dates.add(d);s.distinct.add(id);}
@@ -1551,7 +1603,8 @@ function mentorStats(day,sessions,daily={},scopes={}){
     if(s.mode==='lab')record('l'+(i>>4),s.date,ok);
     if(s.mode==='verse'&&i%16===1)record('v'+(i>>4),s.date,ok);
   });
-  for(let d=Math.max(mathBankFrom,day-29);d<=day;d++){
+  for(const d of Object.keys(daily).map(Number)){
+    if(!Number.isInteger(d)||d<mathBankFrom||d>day)continue;
     if(!Array.isArray(daily[d]))continue;
     const deck=dailyDeck(d,dailyScience,parseRange(scopes[d]));
     daily[d].slice(0,9).forEach((a,j)=>{
@@ -1564,7 +1617,7 @@ function mentorStats(day,sessions,daily={},scopes={}){
     const improved=[...s.dates].filter(d=>d>s.lastMiss).length>=2;
     s.state=!s.total?'待检测':s.lastMiss>=0&&!improved?'需巩固':s.distinct.size>=3&&s.right>=5&&improved?'较稳定':'练习中';
   }
-  return {skills,group,missed,causes,weeks};
+  return {skills,group,missed,causes,weeks,events,...studySchedule(events,day)};
 }
 function mentorPool(t,subject,mode,stats,day,range){
   const term=termRange(studyTerms[t]);
@@ -1580,3 +1633,79 @@ function mentorPool(t,subject,mode,stats,day,range){
   });
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{mentorBank,mentorStats,mentorPool,courseBooks,validMentor});
+
+// 按自然日合并同一道题。当天出现错误或借助提示，隔日再试。
+function studySchedule(events,day){
+  const gaps=[1,2,4,7,15],calendar=new Map(),review=[],seen=new Map();
+  for(const {c,d,solo} of events){
+    if(d>day)continue;
+    if(!calendar.has(c.id))calendar.set(c.id,new Map());
+    const dates=calendar.get(c.id);
+    dates.set(d,(dates.get(d)??true)&&solo);
+    seen.set(c.id,Math.max(d,seen.get(c.id)||0));
+  }
+  for(const [id,dates] of calendar){
+    let stage=0,due=null;
+    for(const [d,pass] of [...dates].sort((a,b)=>a[0]-b[0])){
+      if(!pass){stage=0;due=d+1;}
+      else if(due!==null&&d>=due){
+        stage++;
+        due=stage===gaps.length?null:d+gaps[stage];
+      }
+    }
+    if(due!==null)review.push({c:mentorById.get(id),due,stage});
+  }
+  return {review:review.sort((a,b)=>a.due-b.due||a.c.id.localeCompare(b.c.id)),seen};
+}
+function focusDeck(pool,s,day,count){
+  const ids=new Set(pool.map(x=>x.id));
+  const due=s.review.filter(x=>x.due<=day&&ids.has(x.c.id)).map(x=>x.c);
+  const deck=due.slice(0,Math.ceil(count/2)),used=new Set(deck.map(x=>x.id));
+  const buckets=new Map(),topics=new Set(deck.map(s.group));
+  const score=c=>(s.seen.get(c.id)===day?100:0)+(s.skills.get(s.group(c)).state==='需巩固'?0:10)+(s.seen.has(c.id)?4:0);
+  const offset=(day*37)%Math.max(1,pool.length);
+  for(const x of pool.slice(offset).concat(pool.slice(0,offset)).sort((a,b)=>score(a)-score(b))){
+    if(used.has(x.id))continue;
+    if(!buckets.has(x.subject))buckets.set(x.subject,[]);
+    buckets.get(x.subject).push(x);
+  }
+  for(let i=0;i<count&&deck.length<count;i++){
+    for(const q of buckets.values()){
+      if(!q.length||deck.length===count)continue;
+      const j=q.findIndex(c=>!topics.has(s.group(c))&&s.seen.get(c.id)!==day);
+      const [x]=q.splice(Math.max(0,j),1);
+      topics.add(s.group(x));deck.push(x);
+    }
+  }
+  return deck;
+}
+function validSprint(p,day){
+  return p&&Object.keys(p).length===4&&[7,14].includes(p.days)&&Number.isInteger(p.start)&&p.start>=10000&&p.start<=day+1&&
+    ['期中复习','期末复习'].includes(p.scope)&&typeof p.subject==='string'&&['','语文','数学','英语','物理','化学','生物','地理','历史'].includes(p.subject);
+}
+function sprintPlans(day){
+  try{
+    const rows=JSON.parse(localStorage.getItem('dbb.sprints')||'{}');
+    return Object.fromEntries(Object.entries(rows).filter(([k,p])=>studyTerms.includes(k)&&validSprint(p,day)));
+  }catch{return {};}
+}
+function weeklyDetails(events,day){
+  const subjects=new Map(),days=new Set(),skills=new Map();
+  for(const {d,c,solo} of events){
+    if(d<day-13||d>day)continue;
+    const x=subjects.get(c.subject)||{total:0,solo:0,prior:0,before:0};
+    if(d<day-6){x.prior++;if(solo)x.before++;}
+    else{
+      days.add(d);x.total++;if(solo)x.solo++;
+      const name=studyLabels[c.t]+' · '+c.subject+' · '+c.skill;
+      const skill=skills.get(name)||{name,miss:0,pass:0};
+      if(!solo)skill.miss=Math.max(skill.miss,d);
+      else skill.pass=Math.max(skill.pass,d);
+      skills.set(name,skill);
+    }
+    subjects.set(c.subject,x);
+  }
+  const rows=[...skills.values()];
+  return {subjects,days:days.size,recovered:rows.filter(x=>x.miss&&x.pass>x.miss),weak:rows.filter(x=>x.miss&&x.pass<=x.miss)};
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{studySchedule,focusDeck,weeklyDetails,validSprint});
