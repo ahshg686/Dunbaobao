@@ -37,3 +37,8 @@ if(fs.existsSync('android/app/build.gradle')){
   const file='android/app/build.gradle';
   fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace(/versionCode (?:1|2)\b/,'versionCode 2').replace('versionName "1.0"','versionName "1.1"'));
 }
+
+const iosIcons='ios/App/App/Assets.xcassets/AppIcon.appiconset';
+if(fs.existsSync(iosIcons)){
+  fs.copyFileSync('icon-1024.png',iosIcons+'/AppIcon-512@2x.png');
+}
