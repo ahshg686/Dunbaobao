@@ -2383,3 +2383,60 @@ function dailyHome(root,t,day,sessions,base,refresh,changeBook){
 }
 
 if(typeof module!=='undefined')Object.assign(module.exports,{planState,dailySubjects});
+
+// 日历与周报沿用相同的题库事件和独立作答口径，日期为本地日序号。
+function journalCalendar(events,day,t,subject=''){
+  const days=new Map();
+  for(const e of events){
+    if(e.d>day||e.c.t!==t||subject&&e.c.subject!==subject)continue;
+    if(!days.has(e.d))days.set(e.d,[]);
+    days.get(e.d).push(e);
+  }
+  const iso=d=>new Date(d*86400000).toISOString().slice(0,10);
+  function month(d){
+    const date=new Date(d*86400000);
+    const shift=n=>Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+n,1)/86400000;
+    const first=shift(0),end=shift(1);
+    const active=[...days.keys()].filter(k=>k>=first&&k<end).sort((a,b)=>a-b);
+    return {first,end,previous:shift(-1),offset:(first+3)%7,active};
+  }
+  function csv(d){
+    const rows=['日期,学期,学科,作答数,独立答对,提示后答对,答错'];
+    for(const date of month(d).active){
+      const items=days.get(date);
+      for(const name of new Set(items.map(e=>e.c.subject))){
+        const list=items.filter(e=>e.c.subject===name);
+        const right=list.filter(e=>e.solo).length,wrong=list.filter(e=>e.wrong).length;
+        rows.push([iso(date),studyLabels[t],name,list.length,right,list.length-right-wrong,wrong].join(','));
+      }
+    }
+    return '\ufeff'+rows.join('\r\n');
+  }
+  return {days,iso,month,csv};
+}
+if(typeof module!=='undefined')module.exports.journalCalendar=journalCalendar;
+
+// 同一条记录在不同设备上的字段顺序可能不同。只比较 JSON 值。
+function sameStudyValue(a,b){
+  if(a===b)return true;
+  if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+  const keys=Object.keys(a);
+  return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&sameStudyValue(a[k],b[k]));
+}
+function studySyncPlan(local,remote,day){
+  readStudyFile(local,day);readStudyFile(remote,day);
+  const merged=mergeStudyFile(local,remote);
+  const conflicts=[];
+  if(merged.conflicts)conflicts.push('三科答案或范围 '+merged.conflicts+' 天');
+  for(const [key,label] of [['sessions','专项记录'],['sprints','冲刺计划'],['review','错题复习'],['books','教材进度']]){
+    const lhs=local[key]||{},rhs=remote[key]||{};
+    const count=Object.keys(lhs).filter(k=>Object.hasOwn(rhs,k)&&!sameStudyValue(lhs[k],rhs[k])).length;
+    if(count)conflicts.push(label+' '+count+' 项');
+  }
+  const {conflicts:ignored,...data}=merged;
+  data.books={...remote.books,...local.books};
+  data.selected=local.selected||remote.selected;
+  const additions=(a,b)=>Object.keys(a||{}).filter(k=>!Object.hasOwn(b||{},k)).length;
+  return {data,conflicts,upload:additions(local.sessions,remote.sessions),download:additions(remote.sessions,local.sessions)};
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{studySyncPlan,sameStudyValue});

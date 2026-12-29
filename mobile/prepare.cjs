@@ -35,7 +35,7 @@ fs.appendFileSync('www/start.js',fs.readFileSync('voice.js','utf8'));
 
 if(fs.existsSync('android/app/build.gradle')){
   const file='android/app/build.gradle';
-  fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace(/versionCode (?:1|2|3)\b/,'versionCode 3').replace(/versionName "1\.[01]"/,'versionName "1.2"'));
+  fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace(/versionCode (?:1|2|3|4)\b/,'versionCode 4').replace(/versionName "1\.[012]"/,'versionName "1.3"'));
 }
 
 const iosIcons='ios/App/App/Assets.xcassets/AppIcon.appiconset';

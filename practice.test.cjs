@@ -638,3 +638,28 @@ console.log('Independent retries, next day, three-day follow-up and reset passed
   }finally{if(previous===undefined)delete global.localStorage;else global.localStorage=previous;}
   console.log('Daily plan duration, resume, rollover, term isolation and nine subject routes passed');
 }
+
+{
+  const {journalCalendar,studySyncPlan,mentorBank,termRange}=require('./catalog');
+  const d=Date.UTC(2024,1,29)/86400000;
+  const c=mentorBank.find(x=>x.t===0&&x.subject==='数学');
+  const cal=journalCalendar([{c,d,solo:true},{c,d,solo:false,wrong:true},{c,d:d+1,solo:true},{c:{...c,t:1},d,solo:true}],d,0,'数学');
+  assert.equal(cal.month(d).offset,3);
+  assert.equal(cal.month(d).end,d+1);
+  assert.deepEqual(cal.month(d).active,[d]);
+  assert.ok(cal.csv(d).endsWith('2024-02-29,七上,数学,2,1,0,1'));
+  const {first,start}=termRange('7-1');
+  const session={range:'7-1:'+first+':'+start,date:d,mode:'mentor',task:'after0',answers:[[c.id,true]],flags:[0]};
+  const id='a'.repeat(32),other='b'.repeat(32);
+  const base={format:'dbb-study-1',daily:{[d]:[0]},review:{},stars:{},labs:[],sessions:{[id]:session},books:{}};
+  const remote={...base,daily:{[d]:[0,1]},sessions:{[other]:session}};
+  const plan=studySyncPlan(base,remote,d);
+  assert.deepEqual([plan.upload,plan.download,plan.conflicts.length],[1,1,0]);
+  assert.deepEqual(plan.data.daily[d],[0,1]);
+  assert.equal(Object.keys(plan.data.sessions).length,2);
+  assert.equal(studySyncPlan(plan.data,remote,d).download,0);
+  assert.equal(studySyncPlan(base,{...remote,sessions:{[id]:{...session,flags:[6]}},daily:{[d]:[1]}},d).conflicts.length,2);
+  assert.deepEqual(base.daily[d],[0]);
+  assert.throws(()=>studySyncPlan(base,{...remote,sessions:{bad:session}},d));
+  console.log('Leap day history, CSV, two-device merge, duplicate and conflict checks passed');
+}

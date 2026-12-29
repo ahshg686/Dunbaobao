@@ -907,3 +907,20 @@ body.dailyView{background:#f5f8f4;color:#193f36;max-width:1136px;padding:0 32px 
  .dhTop>a:first-child{font-size:15px}
  #dailyHome .dhQuick a{font-size:13px}
 }
+
+#coach .monthControls{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#coach .monthControls button{padding:6px 10px;width:auto;min-height:40px}
+#coach .monthDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+#coach .monthDays span{font-size:13px;color:#516b5f}
+#coach .monthDays button{display:flex;align-items:center;position:relative;min-width:0;width:100%;min-height:40px;padding:2px 0 7px;text-align:center;justify-content:center;border:1px solid transparent;border-radius:10px;background:#f5f8f4;color:#35584e;font-size:14px}
+#coach .monthDays button[aria-current]{border-color:#22745b}
+#coach .monthDays .studied{background:#d8f3e3;color:#165640;font-weight:700}
+#coach .monthDays .studied:after{content:'';position:absolute;bottom:4px;left:calc(50% - 2px);background:currentColor;border-radius:50%;width:5px;height:5px}
+#coach .monthDays button[aria-pressed=true]{background:#17664e;color:white}
+#coach .dayHistory{overflow-wrap:anywhere}
+#coach .dayList details{padding:10px 0;border-bottom:1px solid #deebe3}
+#coach .dayList summary{cursor:pointer;font-size:15px;color:#275e4d}
+#coach .dayList p{white-space:pre-wrap;font-size:15px}
+#homeSync:not([hidden]){display:block;margin:10px 0 0;color:#2c6253;font-size:14px}
+#growth .profileLinks{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+#growth .profileLinks a{background:#e5f4ea;border-radius:12px;padding:10px 14px;color:#175a45;text-decoration:none}

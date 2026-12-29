@@ -2008,7 +2008,7 @@ function studyCoach(root,tool){
     }
     function vault(){
       header('进度与备份',vault);
-      link('查看学习档案 →','#journal-'+t);
+      link('学习日历与历史记录 →','#journal-'+t);
       const files=group('本机备份');
       node('p','保存各册练习、已交卷成绩、每日积累、冲刺和实验打卡。未交卷草稿、独立背词记录和账号信息不包含在内。',files);
       const status=node('p','',files);
@@ -2077,9 +2077,70 @@ function studyCoach(root,tool){
         link('手机号或邮箱登录 · 保存与恢复 →','/open/index.html#sync',cloud);
       }
     }
+    function calendar(events){
+      const {days,month,iso,csv}=journalCalendar(events,day,t,subject);
+      const section=group('学习日历');
+      node('small','按当前学期与学科统计可匹配题库的练习，含复做。未提交的草稿与独立背词不计入。',section);
+      const controls=node('div','',section,'monthControls');
+      const prev=button('上月',()=>draw(month(selected).previous),controls);
+      const title=node('b','',controls);
+      const next=button('下月',()=>draw(month(selected).end),controls);
+      const grid=node('div','',section,'monthDays');
+      const summary=node('small','',section);
+      const detail=node('div','',section,'dayHistory');
+      detail.setAttribute('aria-live','polite');
+      const actions=node('div','',section,'coachRow');
+      button('回到今天',()=>draw(day,true),actions);
+      const download=button('导出本月 CSV',()=>{
+        const a=document.createElement('a');
+        a.href=URL.createObjectURL(new Blob([csv(selected)],{type:'text/csv;charset=utf-8'}));
+        a.download='学习记录-'+studyLabels[t]+'-'+(subject||'全部')+'-'+iso(selected).slice(0,7)+'.csv';
+        a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+      },actions);
+      link('完整备份与恢复 →','#vault-'+t,section);
+      let selected=day,earliest=day;
+      for(const d of days.keys())earliest=Math.min(earliest,d);
+      function selectDate(d){
+        selected=d;
+        for(const b of grid.querySelectorAll('button'))b.setAttribute('aria-pressed',String(+b.value===d));
+        detail.replaceChildren();
+        const list=days.get(d)||[];
+        node('b',iso(d)+' · '+(list.length?'独立答对 '+list.filter(e=>e.solo).length+' / '+list.length+' 题':'当天没有匹配的记录'),detail);
+        const history=node('div','',detail,'dayList');
+        for(const {c,solo,wrong} of list){
+          const item=node('details','',history);
+          node('summary',c.subject+' · '+c.skill+' · '+(solo?'独立答对':wrong?'答错':'提示后答对'),item);
+          if(c.material)node('p',c.material,item);
+          node('p',c.q,item);
+          node('p','参考答案 · '+c.opts[c.key],item);
+          node('small',c.why,item);
+        }
+      }
+      function draw(d,todayOnly=false){
+        const {first,end,active,offset}=month(d);
+        prev.disabled=first<=earliest;
+        next.disabled=end>day;
+        title.textContent=iso(d).slice(0,7).replace('-',' 年 ')+' 月';
+        grid.replaceChildren();
+        for(const name of '一二三四五六日')node('span',name,grid);
+        for(let j=0;j<offset;j++)node('span','',grid);
+        for(let k=first;k<end;k++){
+          const b=button(String(k-first+1),()=>selectDate(k),grid,days.has(k)?'studied':'');
+          b.value=String(k);b.disabled=k>day;
+          if(k===day)b.setAttribute('aria-current','date');
+          b.setAttribute('aria-label',iso(k)+(days.has(k)?'，作答 '+days.get(k).length+' 题':''));
+        }
+        summary.textContent='本月有 '+active.length+' 天练习记录，圆点标出练习日。';
+        download.disabled=!active.length;
+        selectDate(todayOnly?day:active.at(-1)??Math.min(end-1,day));
+      }
+      draw(day);
+    }
     function journal(){
       header('个人学习档案',journal,true);
-      const {weeks,topics}=journalData(stats().events,day,t,subject);
+      const {events}=stats();
+      calendar(events);
+      const {weeks,topics}=journalData(events,day,t,subject);
       const total=weeks.reduce((sum,w)=>sum+w.total,0),dates=weeks.reduce((sum,w)=>sum+w.dates.size,0);
       node('p','近 12 周 · '+dates+' 天有练习，共作答 '+total+' 题。含复做，使用提示后答对不计入独立答对。');
       if(!total){node('p','这个范围还没有练习记录。做完一组就能看到变化。');link('去分册学习 →','#course-'+t);return;}
