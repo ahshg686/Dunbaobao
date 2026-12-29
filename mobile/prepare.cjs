@@ -6,12 +6,12 @@ for(const f of ['catalog.js','wordmeta.js','style.css','icon-192.png','icon-512.
 }
 const html=fs.readFileSync('../practice.html','utf8')
   .replace(/<link rel="manifest"[^>]+>/,'')
-  .replace('href="index.html"','href="#hub"')
+  .replace('href="index.html"','href="#after"')
   .replace('<script src="practice.js">','<script src="start.js"></script><script src="practice.js">');
 fs.writeFileSync('www/index.html',html);
-fs.writeFileSync('www/start.js',"window.bundledStudy=true;if(!location.hash)history.replaceState(null,'','#hub');");
+fs.writeFileSync('www/start.js',"window.bundledStudy=true;if(!location.hash)history.replaceState(null,'','#after');");
 fs.writeFileSync('www/practice.js',fs.readFileSync('../practice.js','utf8')
-  .replaceAll('index.html#today','#hub').replaceAll('index.html#growth','#journal'));
+  .replaceAll('index.html#today','#after').replaceAll('index.html#growth','#journal'));
 
 // Apply only to the generated Android project after cap add.
 const main='android/app/src/main';
@@ -35,7 +35,7 @@ fs.appendFileSync('www/start.js',fs.readFileSync('voice.js','utf8'));
 
 if(fs.existsSync('android/app/build.gradle')){
   const file='android/app/build.gradle';
-  fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace(/versionCode (?:1|2)\b/,'versionCode 2').replace('versionName "1.0"','versionName "1.1"'));
+  fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace(/versionCode (?:1|2|3)\b/,'versionCode 3').replace(/versionName "1\.[01]"/,'versionName "1.2"'));
 }
 
 const iosIcons='ios/App/App/Assets.xcassets/AppIcon.appiconset';

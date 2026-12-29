@@ -3,7 +3,7 @@
   "short_name": "墩宝宝",
   "lang": "zh-CN",
   "id": "./practice.html",
-  "start_url": "./practice.html#hub",
+  "start_url": "./practice.html#after",
   "scope": "./",
   "display": "standalone",
   "theme_color": "#155d49",

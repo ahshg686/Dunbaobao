@@ -603,3 +603,38 @@ console.log('Independent retries, next day, three-day follow-up and reset passed
   assert.equal(mentorBank.filter(x=>x.id.startsWith('labplus')).length,6);
   console.log('After-class plans, 6 terms, 72 applications and 6 lab extensions passed');
 }
+
+{
+  const {planState,studyTerms,termRange,dailySubjects,mentorBank}=require('./catalog');
+  const store=new Map(),previous=global.localStorage;
+  global.localStorage={getItem:key=>store.get(key)??null};
+  try{
+    for(const [t,term] of studyTerms.entries()){
+      const day=21000,{first,start}=termRange(term);
+      const range=[term,first,start].join(':');
+      const state=(date=day,sessions={})=>planState(t,date,sessions);
+      store.clear();
+      assert.equal(state().blocks.length,3);
+      for(const m of [30,45,15,123]){
+        store.set('dbb.afterMinutes',String(m));
+        assert.equal(state().blocks.length,m===123?3:m/5);
+      }
+      const block=state().blocks[1],ids=block.cards.map(c=>c.id);
+      const draft={day,ids,answers:[[ids[0],false]],flags:[6],time:10};
+      store.set(block.key,JSON.stringify(draft));
+      assert.deepEqual(state().next.draft,draft);
+      assert.equal(state(day+1).next.task,'after0');
+      assert.equal(planState((t+1)%6,day,{}).next.task,'after0');
+      const sessions={a:{date:day,task:block.task,range,answers:ids.map(id=>[id,true])}};
+      assert.equal(state(day,sessions).count,1);
+      assert.equal(state(day,sessions).next.task,'after0');
+      store.set(block.key,JSON.stringify({...draft,ids:['invalid']}));
+      assert.equal(state().next.task,'after0');
+      for(const subject of dailySubjects){
+        const book=subject==='物理'?Math.max(t,2):subject==='化学'?Math.max(t,4):t;
+        assert.ok(mentorBank.some(c=>c.t===book&&c.subject===subject));
+      }
+    }
+  }finally{if(previous===undefined)delete global.localStorage;else global.localStorage=previous;}
+  console.log('Daily plan duration, resume, rollover, term isolation and nine subject routes passed');
+}
