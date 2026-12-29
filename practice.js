@@ -2006,21 +2006,39 @@ function studyCoach(root,tool){
         },g,'primary');
       }
     }
+    async function exportStudy(name,text,status){
+      if(new Blob([text]).size>5000000&&name.endsWith('.json')){
+        status.textContent='备份超过 5 MB，当前版本无法导入。请保留本机数据。';
+        return;
+      }
+      if(window.bundledStudy&&window.Capacitor?.getPlatform?.()==='android'){
+        const plugin=window.Capacitor.Plugins.StudyExport;
+        status.textContent='请选择文件保存位置。';
+        const choice=await plugin.choose({name});
+        if(!choice.selected){status.textContent='已取消保存。';return;}
+        await plugin.write({text});
+        status.textContent='已保存 '+name;
+        return;
+      }
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([text],{type:name.endsWith('.csv')?'text/csv;charset=utf-8':'application/json'}));
+      a.download=name;
+      a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+      status.textContent='已请求下载，请在文件中确认保存。';
+    }
     function vault(){
       header('进度与备份',vault);
       link('学习日历与历史记录 →','#journal-'+t);
       const files=group('本机备份');
-      node('p','保存各册练习、已交卷成绩、每日积累、冲刺和实验打卡。未交卷草稿、独立背词记录和账号信息不包含在内。',files);
+      node('p','保存各册练习、已交卷成绩、每日积累、冲刺和实验打卡。含今日计划的答题位置。其他草稿、独立背词记录和账号信息不包含在内。',files);
       const status=node('p','',files);
       status.setAttribute('role','status');
       const snapshot=()=>studySnapshot(today());
-      button('下载学习备份',()=>{
-        try{
-          const a=document.createElement('a');
-          a.href=URL.createObjectURL(new Blob([JSON.stringify(snapshot())],{type:'application/json'}));
-          a.download='dunbaobao-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
-          status.textContent='请确认文件已保存，再清除本机数据。';
-        }catch{status.textContent='无法导出，请检查本机数据和下载权限。';}
+      const save=button('下载学习备份',async()=>{
+        save.disabled=true;
+        try{await exportStudy('dunbaobao-'+today()+'.json',JSON.stringify(snapshot()),status);}
+        catch{status.textContent='无法导出，请检查本机数据和下载权限。';}
+        finally{save.disabled=false;}
       },files,'primary');
       button('保存本机快照',()=>{
         try{localStorage.setItem('dbb.checkpoint',JSON.stringify(snapshot()));status.textContent='快照已更新。清除网站数据也会清除快照。';}
@@ -2032,8 +2050,8 @@ function studyCoach(root,tool){
       async function preview(source){
         confirm.hidden=true;
         try{
-          const data=readStudyFile(await source(),today()),before=snapshot(),merged=mergeStudyFile(before,data);
-          status.textContent='新增 '+(Object.keys(merged.sessions).length-Object.keys(before.sessions).length)+' 次练习，'+merged.conflicts+' 天打卡冲突。冲突保留本机记录。'+(data.books?'独立词书请用官网完整恢复。':'');
+          const data=readStudyFile(await source(),today()),before=snapshot(),merged=mergeStudyFile(before,data,today());
+          status.textContent='新增 '+(Object.keys(merged.sessions).length-Object.keys(before.sessions).length)+' 次练习，'+merged.conflicts+' 天打卡冲突。今日可续学 '+Object.keys(merged.plan.drafts).length+' 组，冲突 '+merged.planConflicts+' 组。冲突保留本机记录。'+(data.books?'独立词书请用官网完整恢复。':'');
           confirm.hidden=false;
           confirm.onclick=()=>{
             confirm.hidden=true;
@@ -2042,7 +2060,7 @@ function studyCoach(root,tool){
               if(JSON.stringify(snapshot())!==JSON.stringify(before)){status.textContent='本机有新记录，请重新预览。';return;}
               const rows=['sessions','daily','sprints','stars','scopes','review'].map(k=>['dbb.'+(['scopes','review'].includes(k)?'daily.':'')+k,JSON.stringify(merged[k])]);
               for(const i of merged.labs)rows.push(['dbb.camp.v1.'+i,'done']);
-              rows.push(['dbb.autoStudy',null]);
+              rows.push(...planRestoreRows(merged.plan,today()),['dbb.autoStudy',null]);
               for(const [k,v] of rows){
                 const old=localStorage.getItem(k);
                 if(old===v)continue;
@@ -2050,6 +2068,10 @@ function studyCoach(root,tool){
                 undo.push([k,old]);
               }
               status.textContent='已合并。自动同步已暂停，请在账号页核对后重新启用。';
+              const book=studyTerms.indexOf(currentRange().term);
+              const home=document.querySelector('#studyDock [data-page="after"]');
+              if(home)home.href='#after-'+book;
+              link('返回今日计划 →','#after-'+book,files);
             }catch{
               for(const [k,v] of undo.reverse())if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);
               status.textContent='恢复失败，请检查本机空间。';
@@ -2091,11 +2113,14 @@ function studyCoach(root,tool){
       detail.setAttribute('aria-live','polite');
       const actions=node('div','',section,'coachRow');
       button('回到今天',()=>draw(day,true),actions);
-      const download=button('导出本月 CSV',()=>{
-        const a=document.createElement('a');
-        a.href=URL.createObjectURL(new Blob([csv(selected)],{type:'text/csv;charset=utf-8'}));
-        a.download='学习记录-'+studyLabels[t]+'-'+(subject||'全部')+'-'+iso(selected).slice(0,7)+'.csv';
-        a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+      const note=node('small','',section);
+      note.setAttribute('role','status');
+      const download=button('导出本月 CSV',async()=>{
+        download.disabled=true;
+        const name='学习记录-'+studyLabels[t]+'-'+(subject||'全部')+'-'+iso(selected).slice(0,7)+'.csv';
+        try{await exportStudy(name,csv(selected),note);}
+        catch{note.textContent='未能保存，请检查存储空间和保存位置。';}
+        finally{download.disabled=!month(selected).active.length;}
       },actions);
       link('完整备份与恢复 →','#vault-'+t,section);
       let selected=day,earliest=day;

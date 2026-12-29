@@ -21,6 +21,9 @@ if(fs.existsSync(main)){
   fs.copyFileSync('StudyVoice.java',pkg+'StudyVoice.java');
   edit(pkg+'MainActivity.java',s=>s.includes('registerPlugin(StudyVoice.class)')?s:
     s.replace('super.onCreate(savedInstanceState);','registerPlugin(StudyVoice.class);\n        super.onCreate(savedInstanceState);'));
+  fs.copyFileSync('StudyExport.java',pkg+'StudyExport.java');
+  edit(pkg+'MainActivity.java',s=>s.includes('registerPlugin(StudyExport.class)')?s:
+    s.replace('super.onCreate(savedInstanceState);','registerPlugin(StudyExport.class);\n        super.onCreate(savedInstanceState);'));
   fs.mkdirSync(main+'/res/drawable-nodpi',{recursive:true});
   fs.copyFileSync('www/icon-192.png',main+'/res/drawable-nodpi/study_icon.png');
   edit(main+'/AndroidManifest.xml',s=>{
@@ -35,7 +38,7 @@ fs.appendFileSync('www/start.js',fs.readFileSync('voice.js','utf8'));
 
 if(fs.existsSync('android/app/build.gradle')){
   const file='android/app/build.gradle';
-  fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace(/versionCode (?:1|2|3|4)\b/,'versionCode 4').replace(/versionName "1\.[012]"/,'versionName "1.3"'));
+  fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace(/versionCode (?:1|2|3|4|5)\b/,'versionCode 5').replace(/versionName "1\.[0123]"/,'versionName "1.3.1"'));
 }
 
 const iosIcons='ios/App/App/Assets.xcassets/AppIcon.appiconset';

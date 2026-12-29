@@ -663,3 +663,50 @@ console.log('Independent retries, next day, three-day follow-up and reset passed
   assert.throws(()=>studySyncPlan(base,{...remote,sessions:{bad:session}},d));
   console.log('Leap day history, CSV, two-device merge, duplicate and conflict checks passed');
 }
+
+{
+  const {studySnapshot,mergeStudyFile,readStudyFile,planRestoreRows,studySyncPlan,losesDraft,planState,termRange}=require('./catalog');
+  const store=new Map(),prior=global.localStorage,day=21000;
+  global.localStorage={getItem:key=>store.get(key)??null};
+  try{
+    const empty=studySnapshot(day);
+    store.set('dbb.plan.book','7-2');
+    store.set('dbb.taskBook',JSON.stringify({value:'7-2'}));
+    store.set('dbb.afterMinutes','45');
+    const b=planState(1,day,{}).blocks[5],ids=b.cards.map(c=>c.id);
+    const draft={day,ids,time:100,flags:[0],answers:[[ids[0],true]]};
+    store.set(b.key,JSON.stringify({...draft,text:'不应进入备份'}));
+    store.set('dbb.draft.1.zh','作文不应进入备份');
+    const a=studySnapshot(day);
+    assert(!JSON.stringify(a).includes('不应进入备份'));
+    assert.equal(a.plan.term,'7-2');
+    assert.equal(a.plan.minutes,45);
+    store.clear();
+    for(const [key,v] of planRestoreRows(mergeStudyFile(empty,a,day).plan,day))store.set(key,v);
+    assert.equal(planState(1,day,{}).next.task,b.task);
+    assert.deepEqual(planState(1,day,{}).next.draft,draft);
+    assert.deepEqual(studySnapshot(day),a);
+    assert(losesDraft(a,empty,day));
+    assert(!losesDraft(a,empty,day+1));
+    const longer={...draft,answers:[...draft.answers,[ids[1],false]],flags:[0,6],time:50};
+    store.set(b.key,JSON.stringify(longer));
+    const more=studySnapshot(day);
+    assert.deepEqual(studySyncPlan(a,more,day).data.plan,more.plan);
+    assert.deepEqual(studySyncPlan(more,a,day).data.plan,more.plan);
+    assert(losesDraft(more,a,day));
+    assert(!losesDraft(a,more,day));
+    store.set(b.key,JSON.stringify({...draft,flags:[6]}));
+    assert.equal(studySyncPlan(a,studySnapshot(day),day).conflicts.length,1);
+    assert.deepEqual(mergeStudyFile(a,more,day+1).plan.drafts,{});
+    const r=termRange('7-2');
+    const session={date:day,range:['7-2',r.first,r.start].join(':'),answers:ids.map(id=>[id,true]),flags:ids.map(()=>0),mode:'mentor',task:b.task};
+    const finished={...empty,sessions:{['b'.repeat(32)]:session}};
+    assert(!losesDraft(a,finished,day));
+    assert.deepEqual(studySyncPlan(finished,a,day).data.plan.drafts,{});
+    for(const bad of [{...draft,text:'x'},{...draft,flags:[99]},{...draft,ids:['missing']},{...draft,answers:[[ids[0],true,'x']]}]){
+      assert.throws(()=>readStudyFile({...empty,plan:{drafts:{'1.after5':bad}}},day));
+    }
+    assert.throws(()=>readStudyFile({...empty,plan:{drafts:{'dbb.taskBook':draft}}},day));
+    console.log('Daily drafts: portable progress, privacy, divergent devices and expiry passed');
+  }finally{if(prior===undefined)delete global.localStorage;else global.localStorage=prior;}
+}
