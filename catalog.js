@@ -1772,6 +1772,15 @@ function makeMentorBank(){
     rows.push({id,t,subject,skill,material,q,opts,why,key,...extra});
   }
   courseBooks.forEach(([v,c,e,f,...social],t)=>{
+    const civics=[
+      ['认识自己','同桌说你讲题太快，怎样回应更有助于改进？','请他指出没听懂的步骤，再慢慢讲','认定自己不擅长讲题','以后只给答案','结合具体反馈调整做法，有助于更全面地认识自己。'],
+      ['集体合作','小组展示时两位同学都想主讲，怎样协调？','按各自特长分段主讲','由声音更大的人决定','取消展示','协商分工能让成员发挥特长，共同完成任务。'],
+      ['网络生活','群里转来一条没有出处的停课通知，怎么办？','先核对学校正式通知','立即转给全班','补上自己的猜测再发','先核实信息来源，避免传播不实消息。'],
+      ['尊重他人','做班级相册时，有同学不愿公开自己的照片，怎么办？','尊重意愿并换一张照片','直接发布','投票强迫他同意','参与集体活动也应尊重他人的意愿和隐私。'],
+      ['公共参与','想改善校门口的自行车停放秩序，怎样提出建议？','记录拥堵时段并向学校提交方案','在网上抱怨','把别人的车锁起来','以事实为依据，通过合适渠道表达意见。'],
+      ['可持续发展','怎样判断班级节纸行动是否有效？','比较相同人数和天数下的用纸量','只统计宣传标语数量','只看参与者人数','在相同条件下比较实际消耗，更能反映节约效果。']
+    ][t];
+    add('civic'+t,t,'道法',civics[0],'',civics[1],civics.slice(2,5),civics[5]);
     const base='b'+t+'.';
     add(base+0,t,'语文','文言文 · '+v[0],v[2],'“'+v[3]+'”在这里是什么意思？',v.slice(4,7),v[7]);
     add(base+1,t,'语文','阅读 · '+c[0],c[1],c[2],c.slice(3,6),c[6]);
@@ -2289,3 +2298,88 @@ function afterBlocks(t,day,minutes,s){
   });
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{afterBlocks});
+
+// 官网与离线 App 共用同一份每日计划。草稿只存题号、判断和提示标记。
+const dailySubjects=['语文','数学','英语','物理','化学','生物','地理','历史','道法'];
+function planRead(key){
+  try{return JSON.parse(localStorage.getItem('dbb.'+key));}catch{return null;}
+}
+function planState(t,day,sessions){
+  const saved=planRead('afterMinutes'),minutes=[15,30,45].includes(saved)?saved:15;
+  const before={},records={};
+  for(const [id,x] of Object.entries(sessions)){
+    if(x.date!==day||!/^after[0-8]$/.test(x.task))before[id]=x;
+    else if(parseRange(x.range)?.term===studyTerms[t])records[x.task]=x;
+  }
+  const blocks=afterBlocks(t,day,minutes,mentorStats(day,before,planRead('daily')||{},savedRanges()));
+  for(const b of blocks){
+    b.record=records[b.task];
+    b.key='dbb.draft.'+t+'.'+b.task;
+    const d=planRead(b.key.slice(4));
+    if(!b.record&&d?.day===day&&Array.isArray(d.ids)&&d.ids.length===b.cards.length&&new Set(d.ids).size===d.ids.length&&
+      d.ids.every(id=>mentorById.get(id)?.t===t)&&Array.isArray(d.answers)&&Array.isArray(d.flags)&&
+      d.answers.length<=d.ids.length&&d.flags.length===d.answers.length&&
+      d.answers.every((a,i)=>a?.[0]===d.ids[i]&&typeof a[1]==='boolean'&&Number.isInteger(d.flags[i])&&d.flags[i]>=0&&d.flags[i]<12)){
+      b.cards=d.ids.map(id=>mentorById.get(id));b.draft=d;
+    }
+  }
+  const pending=blocks.filter(b=>!b.record);
+  const next=pending.slice().sort((a,b)=>(b.draft?.time||0)-(a.draft?.time||0))[0];
+  return {blocks,minutes,next,count:blocks.length-pending.length};
+}
+function dailyHome(root,t,day,sessions,base,refresh,changeBook){
+  const {blocks,minutes,next,count}=planState(t,day,sessions);
+  const hour=new Date().getHours(),hello=hour<6?'夜深了，记得早点休息':(hour<12?'早上':hour<18?'下午':'晚上')+'好，今天也进步一点吧！';
+  const path=(d)=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+d+'"/></svg>';
+  const icons=[
+    'M3 10 12 3 21 10V21H15V14H9V21H3Z',
+    'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20',
+    'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M16 8L13 13 8 16 11 11Z',
+    'M16 8A4 4 0 1 1 8 8A4 4 0 0 1 16 8M4 21A8 7 0 0 1 20 21',
+    'M3 4H21V18H3ZM10 8L15 11 10 14ZM8 21H16',
+    'M8 3H16M10 3V10L4 20Q4 21 6 21H18Q20 21 20 20L14 10V3M8 14H16',
+    'M5 3H19V21H5ZM9 9L15 15M15 9L9 15M3 7H6M3 17H6',
+    'M3 3V21H22M8 16V11M13 16V6M18 16V9'
+  ].map(path);
+  const url=k=>base+'#'+k+'-'+t;
+  const action=b=>url('after')+'-'+blocks.indexOf(b);
+  const mine=base?'#growth':url('vault');
+  const nav=[['首页',base?'#today':url('after')],['学习',url('hub')],['探索',base?'#explore':url('graph')],['我的',mine]];
+  const quick=[['数学微课',url('lesson')],['趣味实验',base?'#camp':base+'#lab'],['我的错题本',url('clinic')],['学习报告',base+'#report']];
+  const start=next?.draft||count?'继续学习':'开始学习';
+  root.innerHTML=`
+  <div class="dhTop"><a href="${nav[0][1]}"><img alt="">墩宝宝学习屋</a>
+    <nav aria-label="主导航">${nav.map(([s,u],i)=>`<a href="${u}" ${i?'':'aria-current="page"'}>${icons[i]}${s}</a>`).join('')}</nav>
+    <a href="${mine}">${icons[3]}我的学习</a></div>
+  <div class="dhWelcome"><div><h1>${hello.replace("，","，<wbr>")}</h1>
+  <select aria-label="切换年级与学期">${studyLabels.map((s,i)=>`<option value="${i}" ${t===i?'selected':''}>${s[0]}年级${s[1]}册</option>`).join('')}</select></div>
+  <img alt="竹笔熊猫"></div>
+  <div class="dhGrid"><div class="dhPlan">
+  <div class="dhLine"><h2>今日学习计划</h2><div role="group" aria-label="每日学习时长">${[15,30,45].map(m=>`<button aria-pressed="${minutes===m}" value="${m}">${m} 分钟</button>`).join('')}</div></div>
+  <div class="dhMeter" role="status">已完成 <b>${count} / ${blocks.length}</b><progress value="${count}" max="${blocks.length}" aria-label="今日完成组数"></progress></div>
+  ${blocks.map(b=>{
+    const n=b.draft?.answers.length||0;
+    const info=b.record?'答对 '+b.record.answers.filter(a=>a[1]).length+' / '+b.record.answers.length:n===b.cards.length?'待保存':n?'第 '+(n+1)+' 题续学':b.cards.length+' 题 · 约 5 分钟';
+    const tag=b.record?'div':'a';
+    return `<${tag} class="dhTask ${b.record?'dhDone':b===next?'dhNext':''}" ${b.record?'':'href="'+action(b)+'"'}><i>${b.record?'✓':''}</i>${b.title}<small>${info}</small></${tag}>`;
+  }).join('')}
+  ${next?`<a class="dhGo" href="${action(next)}">${start} · ${next.title} →</a>`:'<p>今天的计划已完成，休息一下吧！</p>'}
+  </div><div class="dhSide"><div><h2>常用工具</h2><div class="dhQuick">${quick.map(([s,u],i)=>`<a href="${u}">${icons[i+4]}${s}</a>`).join('')}</div></div>
+  <div><div class="dhLine"><h2>分科学习</h2><a href="${base?'#library':url('hub')}">全部工具 →</a></div>
+  <div class="dhSubjects">${dailySubjects.map((s,i)=>{
+    const term=s==='物理'?Math.max(2,t):s==='化学'?Math.max(4,t):t;
+    return `<a href="${base}#prep-${term}-${i}">${s}${term!==t?'<small>预习</small>':''}</a>`;
+  }).join('')}</div></div></div></div>`;
+  const icon=new URL('icon-192.png',base||document.baseURI);
+  for(const img of root.querySelectorAll('img'))img.src=icon.href;
+  const go=root.querySelector('.dhGo');
+  if(minutes>15&&go)root.querySelector('.dhMeter').after(go);
+  root.querySelector('select').onchange=e=>changeBook(+e.target.value);
+  for(const btn of root.querySelectorAll('button'))btn.onclick=()=>{
+    try{localStorage.setItem('dbb.afterMinutes',btn.value);}
+    catch{btn.parentElement.setAttribute('aria-label','无法保存时长');btn.textContent='保存失败';return;}
+    refresh();root.querySelector('button[aria-pressed=true]')?.focus({preventScroll:true});
+  };
+}
+
+if(typeof module!=='undefined')Object.assign(module.exports,{planState,dailySubjects});

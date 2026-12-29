@@ -2703,3 +2703,36 @@ function connectAuth(){
   open();
 }
 connectAuth();
+
+function setupDailyHome(home){
+  const growth=find('#growth');
+  document.body.append(growth);
+  function renderHome(){
+    const show=['','#today','#growth','#sync'].includes(location.hash);
+    home.hidden=!show;
+    document.body.classList.toggle('dailyView',show);
+    if(!show)return;
+    const day=calendarDay(new Date());
+    const t=studyTerms.indexOf(currentRange().term);
+    const practice=find('#quiz').href.split('#')[0];
+    dailyHome(home,t,day,sessionLog(day),practice,renderHome,i=>{
+      selectTaskBook(studyTerms[i]);
+      renderHome();
+      home.querySelector('select').focus({preventScroll:true});
+    });
+  }
+  window.addEventListener('hashchange',()=>{
+    renderHome();
+    if(location.hash==='#growth')find('#growthOpen').click();
+    if(location.hash==='#today')window.scrollTo(0,0);
+    else if(home.hidden)document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  });
+  growth.addEventListener('close',()=>{
+    if(['#growth','#sync'].includes(location.hash))history.replaceState(null,'','#today');
+  });
+  window.addEventListener('pageshow',renderHome);
+  window.addEventListener('storage',e=>{if(!e.key||e.key.startsWith('dbb.'))renderHome();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderHome();});
+  renderHome();
+}
+if(document.body&&typeof location!=='undefined'&&typeof dailyHome==='function'&&find('#dailyHome'))setupDailyHome(find('#dailyHome'));
