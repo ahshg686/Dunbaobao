@@ -372,7 +372,8 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 #mast,.brand,#jumps,#weekPeek,#peekDays,.bookLine{display:flex;align-items:center}
 #mast{margin:0 0 24px;padding:22px 0;border-bottom:1px solid #dbe4da;gap:16px}
 .brand{font-size:22px;font-weight:800;gap:10px;color:#124b3a}
-.brand svg{width:42px}
+.brand img{width:48px;border-radius:50%}
+.footerLogo{width:140px;height:140px;background:white url("icon-512.png") center/contain no-repeat;margin:0 0 12px;border-radius:20px}
 #jumps{gap:clamp(16px,2.5vw,44px);font-weight:600}
 #jumps a{padding:8px 0;color:#375f51}
 #jumps a:hover,.brand:hover{text-decoration:underline;text-underline-offset:6px}
@@ -469,7 +470,7 @@ dialog a{text-decoration:underline;text-underline-offset:4px}
 }
 @media(max-width:560px){
  #mast .brand{font-size:17px;gap:5px}
- .brand svg{width:32px}
+ .brand img{width:36px}
  #mast #shortcuts{gap:5px}
  #mast button{padding:6px 10px;font-size:13px;min-height:38px}
  #dailyTitle{font-size:23px}
