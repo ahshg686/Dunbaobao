@@ -2183,9 +2183,9 @@ function setupStudyFiles(){
       if(input.files[0]!==file)return;
       const preview=data.books?await transferBooks('check',data.books):null;
       if(input.files[0]!==file)return;
-      previous=snapshot();pending=mergeStudyFile(previous,data);
+      previous=snapshot();pending=mergeStudyFile(previous,data,calendarDay(new Date()));
       if(preview){pending.books=data.books;pending.selected=data.selected;}
-      info.textContent='文件含 '+Object.keys(data.sessions||{}).length+' 次专项与测验、'+Object.keys(data.daily).length+' 天练习、'+Object.keys(data.review).length+' 条订正、'+Object.keys(data.stars).length+' 颗学习星、'+data.labs.length+' 个实验。'+pending.conflicts+' 天答案冲突。冲突时保留本机答案和订正，合并后刷新。';
+      info.textContent='文件含 '+Object.keys(data.sessions||{}).length+' 次专项与测验、'+Object.keys(data.daily).length+' 天练习、'+Object.keys(data.review).length+' 条订正、'+Object.keys(data.stars).length+' 颗学习星、'+data.labs.length+' 个实验。'+pending.conflicts+' 天答案冲突。合并后今日可续学 '+Object.keys(pending.plan.drafts).length+' 组，冲突 '+pending.planConflicts+' 组。冲突保留本机，合并后刷新。';
       if(preview)info.textContent+=' 可恢复 '+preview.added+' 册教材，保留本机进度不同的 '+preview.conflicts+' 册。请先关闭教材页。';
       restore.hidden=false;
     }catch{info.textContent='文件无效或无法读取，请选择本站下载的学习备份。';}
@@ -2195,7 +2195,7 @@ function setupStudyFiles(){
     const undo=[];
     try{
       if(JSON.stringify(previous)!==JSON.stringify(snapshot())){info.textContent='本机记录已变化，请重新选择文件。';return;}
-      const rows=[['dbb.sprints',JSON.stringify(pending.sprints||{})],['dbb.sessions',JSON.stringify(pending.sessions||{})],['dbb.daily.scopes',JSON.stringify(pending.scopes||{})],['dbb.daily',JSON.stringify(pending.daily)],['dbb.daily.review',JSON.stringify(pending.review)],['dbb.stars',JSON.stringify(pending.stars)],...pending.labs.map(i=>['dbb.camp.v1.'+i,'done'])];
+      const rows=[...planRestoreRows(pending.plan,calendarDay(new Date())),['dbb.sprints',JSON.stringify(pending.sprints||{})],['dbb.sessions',JSON.stringify(pending.sessions||{})],['dbb.daily.scopes',JSON.stringify(pending.scopes||{})],['dbb.daily',JSON.stringify(pending.daily)],['dbb.daily.review',JSON.stringify(pending.review)],['dbb.stars',JSON.stringify(pending.stars)],...pending.labs.map(i=>['dbb.camp.v1.'+i,'done'])];
       for(const [key,value] of rows){
         const old=localStorage.getItem(key);
         if(old===value)continue;
@@ -2215,7 +2215,7 @@ function setupStudyFiles(){
       localStorage.removeItem('dbb.autoStudy');
       if(pending.books){
         await transferBooks('restore',pending.books);
-        if(!localStorage.getItem('dbb.taskBook')&&Object.hasOwn(guides,pending.selected))localStorage.setItem('dbb.taskBook',JSON.stringify({value:pending.selected,time:Date.now()}));
+
       }
       apply(previous,pending);
     }catch(e){info.textContent=e.message||'无法恢复，请重新选择文件。';}
@@ -2244,7 +2244,7 @@ function autoMatches(auth,current){
   return !!auth?.device&&!!auth.revision&&['owner','student'].includes(current.role)&&current.device===auth.device&&current.revision===auth.revision;
 }
 function missingProgress(old,data,day=calendarDay(new Date())){
-  return Object.keys(old.sprints||{}).some(k=>!data.sprints?.[k])||Object.keys(old.sessions||{}).some(id=>!data.sessions?.[id])||Object.keys(old.books).some(id=>{
+  return losesDraft(old,data,day)||Object.keys(old.sprints||{}).some(k=>!data.sprints?.[k])||Object.keys(old.sessions||{}).some(id=>!sameStudyValue(old.sessions[id],data.sessions?.[id]))||Object.keys(old.books).some(id=>{
     const a=old.books[id],b=data.books[id];
     if(!b||a.days>b.days||Object.keys(a.history).some(word=>!Object.hasOwn(b.history,word)))return true;
     if(a.days===b.days&&!a.task?.done&&a.task?.status.some(Boolean)){
@@ -2259,12 +2259,16 @@ function setupCloud(snapshot,apply){
   const tools=find('#accountTools'),info=find('#accountInfo'),notice=find('#cloudNotice');
   const check=find('#accountCheck'),consent=find('#accountConsent'),save=find('#cloudSave'),load=find('#cloudLoad'),remove=find('#cloudRemove');
   let session;
+  const merge=find('#cloudMerge');
   const choice=find('#autoChoice'),stop=find('#autoStop'),status=find('#autoStatus');
   const autoKey='dbb.autoStudy';
   stop.hidden=!localData(autoKey).device;
   function showAuto(message){
     status.textContent=message;
     status.hidden=!message;
+    const homeSync=find('#homeSync');
+    homeSync.textContent=message;
+    homeSync.hidden=!message||find('#dailyHome').hidden;
     stop.hidden=!localData(autoKey).device;
   }
   function disableAuto(message=''){
@@ -2287,7 +2291,7 @@ function setupCloud(snapshot,apply){
     choice.checked=!!row.device&&localData(autoKey).device===row.device;
     tools.hidden=!['owner','student'].includes(row.role);
     consent.checked=false;
-    load.hidden=!row.revision;remove.hidden=!row.revision||row.role!=='owner';
+    merge.hidden=load.hidden=!row.revision;remove.hidden=!row.revision||row.role!=='owner';
     info.textContent=tools.hidden?'请先使用手机号或邮箱登录。':
       '学生账号'+(row.saved?' · 上次保存 '+new Date(row.saved).toLocaleString('zh-CN'):' · 还没有存档');
   }
@@ -2295,7 +2299,7 @@ function setupCloud(snapshot,apply){
     button.onclick=async()=>{
       if(location.hostname!=='dunbaobao.com'){notice.textContent='账号存档请在 dunbaobao.com 主站使用。';return;}
       if(button!==check&&!consent.checked){notice.textContent='请先核对学生身份并勾选同意。';return;}
-      const buttons=[check,save,load,remove];
+      const buttons=[check,save,load,merge,remove];
       buttons.forEach(b=>b.disabled=true);
       notice.textContent='正在检查…';
       try{notice.textContent=await action()||'';}
@@ -2314,14 +2318,14 @@ function setupCloud(snapshot,apply){
     data.books=(await transferBooks('export')).plans;
     data.selected=find('#taskBook').value;
     const n=Object.keys(data.books).length,days=Object.keys(data.daily).length;
-    if(!n&&!days&&!Object.keys(data.sprints||{}).length&&!Object.keys(data.sessions).length&&!data.labs.length&&!Object.keys(data.stars).length)return '本机还没有可保存的记录。';
+    if(!n&&!days&&!Object.keys(data.plan.drafts).length&&!Object.keys(data.sprints||{}).length&&!Object.keys(data.sessions).length&&!data.labs.length&&!Object.keys(data.stars).length)return '本机还没有可保存的记录。';
     if(session.revision){
       const old=(await call('read')).data;
       if(missingProgress(old,data))
         return '云端有本机缺少的学习进度，已停止覆盖。请先恢复或用原设备保存。';
     }
     const enable=choice.checked;
-    if(!confirm((enable?'保存并开启本机自动上传。':'手动保存，关闭本机自动上传。')+'将本机冲刺计划、'+n+' 册英语、'+days+' 天三科练习、'+Object.keys(data.sessions).length+' 次专项与测验上传到当前学生账号。'+(session.revision?'这会替换上次存档。':'')+'确认保存？'))return '已取消。';
+    if(!confirm((enable?'保存并开启本机自动上传。':'手动保存，关闭本机自动上传。')+'将本机冲刺计划、'+n+' 册英语、'+days+' 天三科练习、'+Object.keys(data.sessions).length+' 次专项与测验、'+Object.keys(data.plan.drafts).length+' 组今日续学进度上传到当前学生账号。'+(session.revision?'这会替换上次存档。':'')+'确认保存？'))return '已取消。';
     const payload={data,consent:true};
     if(new Blob([JSON.stringify(payload)]).size>730000)return '存档过大，请下载本地备份。';
     const result=await call('save',payload);
@@ -2329,17 +2333,42 @@ function setupCloud(snapshot,apply){
     display(result);
     return '云端存档已保存。新设备登录同一账号后即可恢复。';
   });
+  bind(merge,async()=>{
+    const auth=session,before=snapshot();
+    const [remote,books]=await Promise.all([call('read',{},auth),transferBooks('export')]);
+    const local={...before,books:books.plans,selected:find('#taskBook').value};
+    const plan=studySyncPlan(local,remote.data,calendarDay(new Date()));
+    if(plan.conflicts.length)return '未修改记录。两边有不同的'+plan.conflicts.join('、')+'，请先分别下载备份，核对后再选择保存或恢复。';
+    const preview=await transferBooks('check',remote.data.books);
+    if(preview.conflicts)return '两边教材进度不同，已停止合并。';
+    const payload={data:plan.data,consent:true};
+    if(new Blob([JSON.stringify(payload)]).size>730000)return '合并后超过存档大小限制，请分别下载本地备份。';
+    if(!auth||auth!==session||!consent.checked)return '请重新确认账号。';
+    if(!confirm('本机将新增 '+plan.download+' 次专项与测验、'+preview.added+' 册教材。账号将新增 '+plan.upload+' 次专项与测验。合并后共有 '+Object.keys(plan.data.daily).length+' 天三科记录，今日可续学 '+Object.keys(plan.data.plan.drafts).length+' 组。将更新本机和云端，暂停自动上传。确认合并？'))return '已取消。';
+    const unchangedLocal=async()=>sameStudyValue((await transferBooks('export')).plans,local.books)&&sameStudyValue(before,snapshot())&&auth===session&&consent.checked;
+    if(!await unchangedLocal())return '本机记录或账号已变化，请重新预览。';
+    disableAuto();
+    const saved=await call('save',payload,auth);
+    const retry='账号已合并，本机尚未完全恢复。请重新查看账号并恢复到本机。';
+    try{
+      if(!await unchangedLocal())return retry;
+      const result=await transferBooks('restore',remote.data.books);
+      if(auth!==session||!consent.checked||result.conflicts||!apply(before,plan.data))return retry;
+      display(saved);
+      return '合并完成，正在刷新。';
+    }catch{return retry;}
+  });
   bind(load,async()=>{
     const before=snapshot(),row=await call('read');
     const data=readStudyFile(row.data,calendarDay(new Date()));
-    const merged=mergeStudyFile(before,data);
+    const merged=mergeStudyFile(before,data,calendarDay(new Date()));
     const preview=await transferBooks('check',data.books);
-    if(!confirm('将恢复 '+preview.added+' 册英语，保留本机进度不同的 '+preview.conflicts+' 册。冲刺计划同册保留本机。合并 '+Object.keys(data.daily).length+' 天三科练习、'+Object.keys(data.sessions||{}).length+' 次专项与测验，'+merged.conflicts+' 天答案冲突时保留本机。确认后刷新页面。'))return '已取消。';
+    if(!confirm('将恢复 '+preview.added+' 册英语，保留本机进度不同的 '+preview.conflicts+' 册。冲刺计划同册保留本机。合并 '+Object.keys(data.daily).length+' 天三科练习、'+Object.keys(data.sessions||{}).length+' 次专项与测验，'+merged.conflicts+' 天答案冲突。今日可续学 '+Object.keys(merged.plan.drafts).length+' 组，冲突 '+merged.planConflicts+' 组。冲突保留本机，确认后刷新页面。'))return '已取消。';
     if(JSON.stringify(before)!==JSON.stringify(snapshot()))return '本机进度已变化，请重新恢复。';
     disableAuto();
     const result=await transferBooks('restore',data.books);
     if(result.conflicts!==preview.conflicts)throw Error('教材进度有变化，已保留本机记录。请重新核对。');
-    if(!localStorage.getItem('dbb.taskBook')&&Object.hasOwn(guides,data.selected))localStorage.setItem('dbb.taskBook',JSON.stringify({value:data.selected,time:Date.now()}));
+
     if(!apply(before,merged))return '教材已处理，三科记录未合并，请检查本机存储空间后重试。';
     return '已恢复，正在刷新。';
   });
@@ -2551,12 +2580,12 @@ async function setupAuth(box,hooks={}){
       tabs.append(button);
       options[channel]=button;
     }
-    if(!channels.length)status.textContent='验证码登录筹备中。学习进度仍保存在本机，换设备前请下载本地备份。';
+    if(!channels.length&&!logged)status.textContent='验证码登录筹备中。学习进度仍保存在本机，换设备前请下载本地备份。';
     if(logged){
-      if(available.length&&!canBind)status.textContent+=' 如需新增绑定，请退出后重新登录。';
+      if(!canBind)status.textContent+=' 如需绑定其他方式或注销账号，请退出后重新登录。';
       const end=async path=>{
         if(path==='delete'&&!ask('确定永久注销账号并删除所有云端学习存档和绑定？无法撤销，本机记录保留。'))return;
-        try{await api('',{},path);reload();}catch(error){status.textContent=error.message;}
+        try{await api('',{},path);hooks.onSignedOut?.();reload();}catch(error){status.textContent=error.message;}
       };
       const logout=make('button','退出登录');
       logout.type='button';
@@ -2694,7 +2723,7 @@ function connectAuth(){
   const open=()=>{
     if(!panel?.open||started)return;
     started=true;
-    setupAuth(box).catch(()=>{
+    setupAuth(box,{onSignedOut:()=>{try{localStorage.removeItem('dbb.autoStudy');}catch{}}}).catch(()=>{
       started=false;
       box.textContent='暂时无法查看登录状态，请重新展开。';
     });
@@ -2710,6 +2739,7 @@ function setupDailyHome(home){
   function renderHome(){
     const show=['','#today','#growth','#sync'].includes(location.hash);
     home.hidden=!show;
+    find('#homeSync').hidden=!show||!find('#homeSync').textContent;
     document.body.classList.toggle('dailyView',show);
     if(!show)return;
     const day=calendarDay(new Date());

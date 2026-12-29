@@ -2,6 +2,7 @@
   "appId": "com.dunbaobao.study",
   "appName": "墩宝宝学习屋",
   "webDir": "www",
+  "loggingBehavior": "none",
   "server": {
     "androidScheme": "https"
   },

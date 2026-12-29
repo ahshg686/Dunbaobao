@@ -2080,6 +2080,7 @@ function readStudyFile(data,day){
   for(const [k,row] of Object.entries(data.daily)){
     if(!validDate(k)||!Array.isArray(row)||row.length>9||!row.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=(i%3===1?3:1)))fail();
   }
+  if(data.plan!==undefined&&!validPlanArchive(data.plan,day))fail();
   if(data.sprints!==undefined&&(!dict(data.sprints)||Object.entries(data.sprints).some(([term,p])=>!studyTerms.includes(term)||!validSprint(p,day))))fail();
   if(data.sessions!==undefined&&(!dict(data.sessions)||Object.entries(data.sessions).some(([id,s])=>!validSession(id,s,day))))fail();
   if(data.scopes!==undefined){
@@ -2095,7 +2096,7 @@ function readStudyFile(data,day){
   if(data.labs.some(n=>!Number.isInteger(n)||n<0||n>=campLabs.length))fail();
   return data;
 }
-function mergeStudyFile(local,incoming){
+function mergeStudyFile(local,incoming,day){
   const daily={...local.daily},review={...local.review},scopes={...local.scopes};
   let conflicts=0;
   for(const [day,row] of Object.entries(incoming.daily)){
@@ -2109,12 +2110,15 @@ function mergeStudyFile(local,incoming){
       if(r&&!review[id])review[id]={passes:r.passes,due:r.due};
     });
   }
-  return {format:'dbb-study-1',sprints:{...incoming.sprints,...local.sprints},sessions:{...incoming.sessions,...local.sessions},daily,review,scopes,stars:{...incoming.stars,...local.stars},labs:[...new Set([...local.labs,...incoming.labs])],conflicts};
+  const sessions={...incoming.sessions,...local.sessions};
+  const {plan,conflicts:planConflicts}=mergePlanArchive(local,incoming,sessions,day);
+  return {format:'dbb-study-1',plan,planConflicts,sprints:{...incoming.sprints,...local.sprints},sessions,daily,review,scopes,stars:{...incoming.stars,...local.stars},labs:[...new Set([...local.labs,...incoming.labs])],conflicts};
 }
   function studySnapshot(day){
     const get=k=>JSON.parse(localStorage.getItem('dbb.'+k)||'{}');
     const labs=campLabs.map((_,i)=>i).filter(i=>localStorage.getItem('dbb.camp.v1.'+i)==='done');
-    return readStudyFile({format:'dbb-study-1',sprints:get('sprints'),daily:get('daily'),sessions:get('sessions'),scopes:get('daily.scopes'),review:get('daily.review'),stars:get('stars'),labs},day);
+    const sessions=get('sessions');
+    return readStudyFile({format:'dbb-study-1',plan:planArchive(day,sessions),sprints:get('sprints'),daily:get('daily'),sessions,scopes:get('daily.scopes'),review:get('daily.review'),stars:get('stars'),labs},day);
   }
 
 function digestDeck(t,day){
@@ -2316,10 +2320,7 @@ function planState(t,day,sessions){
     b.record=records[b.task];
     b.key='dbb.draft.'+t+'.'+b.task;
     const d=planRead(b.key.slice(4));
-    if(!b.record&&d?.day===day&&Array.isArray(d.ids)&&d.ids.length===b.cards.length&&new Set(d.ids).size===d.ids.length&&
-      d.ids.every(id=>mentorById.get(id)?.t===t)&&Array.isArray(d.answers)&&Array.isArray(d.flags)&&
-      d.answers.length<=d.ids.length&&d.flags.length===d.answers.length&&
-      d.answers.every((a,i)=>a?.[0]===d.ids[i]&&typeof a[1]==='boolean'&&Number.isInteger(d.flags[i])&&d.flags[i]>=0&&d.flags[i]<12)){
+    if(!b.record&&validPlanDraft(d,t,day)){
       b.cards=d.ids.map(id=>mentorById.get(id));b.draft=d;
     }
   }
@@ -2383,3 +2384,141 @@ function dailyHome(root,t,day,sessions,base,refresh,changeBook){
 }
 
 if(typeof module!=='undefined')Object.assign(module.exports,{planState,dailySubjects});
+
+// 日历与周报沿用相同的题库事件和独立作答口径，日期为本地日序号。
+function journalCalendar(events,day,t,subject=''){
+  const days=new Map();
+  for(const e of events){
+    if(e.d>day||e.c.t!==t||subject&&e.c.subject!==subject)continue;
+    if(!days.has(e.d))days.set(e.d,[]);
+    days.get(e.d).push(e);
+  }
+  const iso=d=>new Date(d*86400000).toISOString().slice(0,10);
+  function month(d){
+    const date=new Date(d*86400000);
+    const shift=n=>Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+n,1)/86400000;
+    const first=shift(0),end=shift(1);
+    const active=[...days.keys()].filter(k=>k>=first&&k<end).sort((a,b)=>a-b);
+    return {first,end,previous:shift(-1),offset:(first+3)%7,active};
+  }
+  function csv(d){
+    const rows=['日期,学期,学科,作答数,独立答对,提示后答对,答错'];
+    for(const date of month(d).active){
+      const items=days.get(date);
+      for(const name of new Set(items.map(e=>e.c.subject))){
+        const list=items.filter(e=>e.c.subject===name);
+        const right=list.filter(e=>e.solo).length,wrong=list.filter(e=>e.wrong).length;
+        rows.push([iso(date),studyLabels[t],name,list.length,right,list.length-right-wrong,wrong].join(','));
+      }
+    }
+    return '\ufeff'+rows.join('\r\n');
+  }
+  return {days,iso,month,csv};
+}
+if(typeof module!=='undefined')module.exports.journalCalendar=journalCalendar;
+
+// 同一条记录在不同设备上的字段顺序可能不同。只比较 JSON 值。
+function sameStudyValue(a,b){
+  if(a===b)return true;
+  if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+  const keys=Object.keys(a);
+  return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&sameStudyValue(a[k],b[k]));
+}
+function studySyncPlan(local,remote,day){
+  readStudyFile(local,day);readStudyFile(remote,day);
+  const merged=mergeStudyFile(local,remote,day);
+  const conflicts=[];
+  if(merged.conflicts)conflicts.push('三科答案或范围 '+merged.conflicts+' 天');
+  for(const [key,label] of [['sessions','专项记录'],['sprints','冲刺计划'],['review','错题复习'],['books','教材进度']]){
+    const lhs=local[key]||{},rhs=remote[key]||{};
+    const count=Object.keys(lhs).filter(k=>Object.hasOwn(rhs,k)&&!sameStudyValue(lhs[k],rhs[k])).length;
+    if(count)conflicts.push(label+' '+count+' 项');
+  }
+  const {conflicts:ignored,planConflicts,...data}=merged;
+  if(planConflicts)conflicts.push('今日续学 '+planConflicts+' 组');
+  data.books={...remote.books,...local.books};
+  data.selected=local.selected||remote.selected;
+  const additions=(a,b)=>Object.keys(a||{}).filter(k=>!Object.hasOwn(b||{},k)).length;
+  return {data,conflicts,upload:additions(local.sessions,remote.sessions),download:additions(remote.sessions,local.sessions)};
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{studySyncPlan,sameStudyValue});
+
+// 仅迁移今日计划中的结构化答题进度。作文、录音、表单和其他本机数据不在此清单内。
+function validPlanDraft(d,t,day){
+  return d?.day===day&&Number.isSafeInteger(d.time)&&d.time>=0&&
+    Array.isArray(d.ids)&&d.ids.length>=1&&d.ids.length<=3&&new Set(d.ids).size===d.ids.length&&
+    d.ids.every(id=>typeof id==='string'&&mentorById.get(id)?.t===t)&&
+    Array.isArray(d.answers)&&Array.isArray(d.flags)&&d.answers.length<=d.ids.length&&
+    d.flags.length===d.answers.length&&d.answers.every((a,i)=>Array.isArray(a)&&a.length===2&&
+      a[0]===d.ids[i]&&typeof a[1]==='boolean'&&Number.isInteger(d.flags[i])&&d.flags[i]>=0&&d.flags[i]<12);
+}
+function validPlanArchive(p,day){
+  return !!p&&Object.keys(p).every(k=>['term','minutes','drafts'].includes(k))&&
+    (p.term===undefined||studyTerms.includes(p.term))&&(p.minutes===undefined||[15,30,45].includes(p.minutes))&&
+    p.drafts&&typeof p.drafts==='object'&&!Array.isArray(p.drafts)&&
+    Object.entries(p.drafts).every(([key,d])=>/^[0-5]\.after[0-8]$/.test(key)&&
+      Number.isInteger(d?.day)&&d.day>=10000&&d.day<=day+1&&validPlanDraft(d,+key[0],d.day)&&
+      Object.keys(d).every(k=>['day','time','ids','answers','flags'].includes(k)));
+}
+function finishedGroups(sessions,day){
+  const done=new Set();
+  for(const s of Object.values(sessions||{})){
+    if(s.date===day&&/^after[0-8]$/.test(s.task))done.add(studyTerms.indexOf(parseRange(s.range)?.term)+'.'+s.task);
+  }
+  return done;
+}
+function planArchive(day,sessions){
+  const drafts={},done=finishedGroups(sessions,day);
+  for(let t=0;t<studyTerms.length;t++)for(let i=0;i<9;i++){
+    const key=t+'.after'+i;
+    if(done.has(key))continue;
+    const d=planRead('draft.'+key);
+    if(!validPlanDraft(d,t,day))continue;
+    const {ids,answers,flags,time}=d;
+    drafts[key]={ids,answers,flags,time,day};
+  }
+  const plan={drafts},minutes=planRead('afterMinutes');
+  if([15,30,45].includes(minutes))plan.minutes=minutes;
+  if(studyTerms.includes(planRead('taskBook')?.value)||Object.keys(drafts).length)plan.term=currentRange().term;
+  return plan;
+}
+function draftExtends(a,b){
+  return !b.answers.length||sameStudyValue(a.ids,b.ids)&&b.answers.every((v,i)=>sameStudyValue(v,a.answers[i])&&b.flags[i]===a.flags[i]);
+}
+function mergePlanArchive(local,incoming,sessions,day){
+  const done=finishedGroups(sessions,day),drafts={};
+  let conflicts=0;
+  for(const source of [local,incoming]){
+    for(const [key,d] of Object.entries(source.plan?.drafts||{})){
+      if(done.has(key)||d.day!==day)continue;
+      const old=drafts[key];
+      if(!old||draftExtends(d,old)&&(d.answers.length>old.answers.length||d.time>old.time))drafts[key]=d;
+      else if(!draftExtends(old,d))conflicts++;
+    }
+  }
+  const plan={...incoming.plan,...local.plan,drafts};
+  if(!plan.term&&studyTerms.includes(incoming.selected))plan.term=incoming.selected;
+  return {plan,conflicts};
+}
+function planRestoreRows(plan,day){
+  if(!plan)return [];
+  const rows=[];
+  if(plan.term){
+    rows.push(['dbb.plan.book',plan.term],['dbb.guide.book',plan.term]);
+    if(planRead('taskBook')?.value!==plan.term)rows.push(['dbb.taskBook',JSON.stringify({value:plan.term,time:Date.now()})]);
+  }
+  if(plan.minutes)rows.push(['dbb.afterMinutes',String(plan.minutes)]);
+  for(const [key,d] of Object.entries(plan.drafts)){
+    if(d.day===day)rows.push(['dbb.draft.'+key,JSON.stringify(d)]);
+  }
+  return rows;
+}
+function losesDraft(old,data,day){
+  const done=finishedGroups(data.sessions,day);
+  return Object.entries(old.plan?.drafts||{}).some(([key,d])=>{
+    if(d.day!==day||done.has(key)||!d.answers.length)return false;
+    const next=data.plan?.drafts[key];
+    return !next||next.day!==day||!draftExtends(next,d);
+  });
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{studySnapshot,planRestoreRows,losesDraft,readStudyFile,mergeStudyFile});
